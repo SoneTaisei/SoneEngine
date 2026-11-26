@@ -1,0 +1,10 @@
+{
+    "seq":  178,
+    "moveX":  1,
+    "moveY":  1,
+    "jump":  true,
+    "dash":  false,
+    "cling":  false,
+    "durationMs":  500,
+    "reason":  "壁にぶつかり続けているため、ジャンプして前に進む"
+}
