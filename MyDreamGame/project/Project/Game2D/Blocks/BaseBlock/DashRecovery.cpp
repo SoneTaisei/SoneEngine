@@ -288,6 +288,7 @@ void DashRecovery::SetProperties(const nlohmann::json& properties) {
 
 void DashRecovery::Reset() {
     BaseMapObject::Reset();
+    sGlobalCollectCooldown_ = 0.0f;
     isActive_ = true;
     respawnTimer_ = 0.0f;
     respawnAnimTimer_ = 0.0f;

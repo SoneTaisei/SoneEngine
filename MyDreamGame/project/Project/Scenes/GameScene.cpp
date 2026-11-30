@@ -256,9 +256,9 @@ void GameScene::Update(SceneManager *sceneManager) {
             cameraController_->Update(dt, player_, map_.get(), isClear, ReplayManager::GetInstance()->IsPlaying());
         }
 
-        // プレイ中の場合、リプレイ録画を行う
+        // プレイ中の場合、操作可能になってからリプレイ録画を行う（READY演出中の静止フレームが混入して再生時とズレるのを防止）
         if (replayController_) {
-            replayController_->UpdateRecording(player_, map_.get(), GetGameCamera(), isCurrentlyPlaying);
+            replayController_->UpdateRecording(player_, map_.get(), GetGameCamera(), isCurrentlyPlaying && canControl);
         }
     }
 

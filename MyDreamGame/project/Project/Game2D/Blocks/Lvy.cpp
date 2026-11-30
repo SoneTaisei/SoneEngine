@@ -21,7 +21,7 @@ namespace {
     // フレーム更新の判定
     void UpdateLvyFrameCounter() {
         auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - s_lastLvyFrameTime).count() >= 1) {
+        if (std::chrono::duration_cast<std::chrono::microseconds>(now - s_lastLvyFrameTime).count() >= 50) {
             s_lastLvyFrameTime = now;
             s_lvyGlobalFrame++;
             if (s_lvyGlobalFrame == 0) s_lvyGlobalFrame = 1;
