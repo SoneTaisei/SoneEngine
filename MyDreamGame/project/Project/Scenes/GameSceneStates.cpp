@@ -1,4 +1,5 @@
 #include "GameSceneStates.h"
+#include "Editor/Replay/ReplayManager.h"
 #include "Graphics/Camera/GameCamera.h"
 #include "Input/GamepadInput.h"
 #include "Input/KeyboardInput.h"
@@ -14,6 +15,10 @@ void GameStartReadyState::Enter(GameScene *owner) {
 }
 
 void GameStartReadyState::Update(GameScene *owner, float deltaTime) {
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        owner->ChangeState(std::make_unique<GamePlayingState>());
+        return;
+    }
     if (auto *ui = owner->GetReadyGoUI()) {
         ui->Update();
         if (ui->IsFinished()) {
@@ -95,6 +100,10 @@ void GameClearState::Enter(GameScene *owner) {
 }
 
 void GameClearState::Update(GameScene *owner, float deltaTime) {
+    if (ReplayManager::GetInstance()->IsPlaying() && owner->GetPlayer() && !owner->GetPlayer()->IsGoalComplete()) {
+        owner->ChangeState(std::make_unique<GamePlayingState>());
+        return;
+    }
     if (auto *ui = owner->GetClearUI()) {
         ui->Update();
         if (ui->IsReturnRequested() && owner->GetSceneManager()) {

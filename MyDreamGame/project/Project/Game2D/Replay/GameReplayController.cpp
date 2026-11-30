@@ -36,8 +36,12 @@ void GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 int curFrame = ReplayManager::GetInstance()->GetCurrentFrame();
 
                 // 1. マップを初期状態（文字列）から復元
-                if (!replayData.mapDataStr.empty() && map) {
-                    map->LoadFromString(replayData.mapDataStr);
+                if (map) {
+                    if (!replayData.mapDataStr.empty()) {
+                        map->LoadFromString(replayData.mapDataStr);
+                    } else {
+                        map->ResetBlocks();
+                    }
                 }
 
                 // 2. プレイヤー状態(速度含む)とスコアをリセット
