@@ -198,6 +198,9 @@ private:
     // 更新・描画用のユニークなブロックリスト
     std::vector<std::shared_ptr<BaseMapObject>> updateBlocks_;
 
+    // コインブロックのキャッシュ（所有権はupdateBlocks_が保持）
+    std::vector<class CoinBlock*> coinBlocks_;
+
     // カスタムパレット（自作ブロック定義リスト）
     std::vector<CustomBlockDef> customPalette_;
     

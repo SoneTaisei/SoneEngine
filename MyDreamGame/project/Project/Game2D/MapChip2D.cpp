@@ -389,6 +389,7 @@ void MapChip2D::RebuildChipObjects() {
     activeBlocks_.clear();
     activeBlocks_.resize(mapHeight_, std::vector<std::shared_ptr<BaseMapObject>>(mapWidth_, nullptr));
     updateBlocks_.clear();
+    coinBlocks_.clear();
 
     std::vector<std::vector<bool>> visited(mapHeight_, std::vector<bool>(mapWidth_, false));
 
@@ -455,6 +456,9 @@ void MapChip2D::RebuildChipObjects() {
             std::shared_ptr<BaseMapObject> newBlock = InstantiateBlock(x, y, type, spanWidth, spanHeight, boxPrimitive);
             if (newBlock) {
                 updateBlocks_.push_back(newBlock);
+                if (auto* coin = dynamic_cast<CoinBlock*>(newBlock.get())) {
+                    coinBlocks_.push_back(coin);
+                }
 
                 for (int h = 0; h < spanHeight; ++h) {
                     for (int w = 0; w < spanWidth; ++w) {
@@ -1168,14 +1172,12 @@ void MapChip2D::ResetBlocks() {
     if (needsFullRebuild) {
         mapData_ = initialMapData_;
         RebuildChipObjects();
-        for (auto& block : updateBlocks_) {
-            if (auto* coin = dynamic_cast<CoinBlock*>(block.get())) {
-                const Vector3& initPos = coin->GetInitialPosition();
-                for (const auto& savedPos : savedCoinPositions_) {
-                    if (std::abs(initPos.x - savedPos.x) < 0.01f && std::abs(initPos.y - savedPos.y) < 0.01f) {
-                        coin->ApplySavedState();
-                        break;
-                    }
+        for (auto* coin : coinBlocks_) {
+            const Vector3& initPos = coin->GetInitialPosition();
+            for (const auto& savedPos : savedCoinPositions_) {
+                if (std::abs(initPos.x - savedPos.x) < 0.01f && std::abs(initPos.y - savedPos.y) < 0.01f) {
+                    coin->ApplySavedState();
+                    break;
                 }
             }
         }
@@ -1189,21 +1191,19 @@ void MapChip2D::ResetBlocks() {
 }
 
 void MapChip2D::SaveCollectedCoins() {
-    for (auto& block : updateBlocks_) {
-        if (auto* coin = dynamic_cast<CoinBlock*>(block.get())) {
-            if (coin->IsCollected()) {
-                coin->SaveCollected();
-                const Vector3& initPos = coin->GetInitialPosition();
-                bool alreadyRecorded = false;
-                for (const auto& savedPos : savedCoinPositions_) {
-                    if (std::abs(initPos.x - savedPos.x) < 0.01f && std::abs(initPos.y - savedPos.y) < 0.01f) {
-                        alreadyRecorded = true;
-                        break;
-                    }
+    for (auto* coin : coinBlocks_) {
+        if (coin->IsCollected()) {
+            coin->SaveCollected();
+            const Vector3& initPos = coin->GetInitialPosition();
+            bool alreadyRecorded = false;
+            for (const auto& savedPos : savedCoinPositions_) {
+                if (std::abs(initPos.x - savedPos.x) < 0.01f && std::abs(initPos.y - savedPos.y) < 0.01f) {
+                    alreadyRecorded = true;
+                    break;
                 }
-                if (!alreadyRecorded) {
-                    savedCoinPositions_.push_back(initPos);
-                }
+            }
+            if (!alreadyRecorded) {
+                savedCoinPositions_.push_back(initPos);
             }
         }
     }
@@ -1211,30 +1211,20 @@ void MapChip2D::SaveCollectedCoins() {
 
 void MapChip2D::ClearSavedCoins() {
     savedCoinPositions_.clear();
-    for (auto& block : updateBlocks_) {
-        if (auto* coin = dynamic_cast<CoinBlock*>(block.get())) {
-            coin->ClearSavedState();
-        }
+    for (auto* coin : coinBlocks_) {
+        coin->ClearSavedState();
     }
 }
 
 int MapChip2D::GetTotalCoinCount() const {
-    int count = 0;
-    for (const auto& block : updateBlocks_) {
-        if (dynamic_cast<CoinBlock*>(block.get())) {
-            count++;
-        }
-    }
-    return count;
+    return static_cast<int>(coinBlocks_.size());
 }
 
 int MapChip2D::GetCollectedCoinCount() const {
     int count = 0;
-    for (const auto& block : updateBlocks_) {
-        if (auto* coin = dynamic_cast<CoinBlock*>(block.get())) {
-            if (coin->IsCollected()) {
-                count++;
-            }
+    for (const auto* coin : coinBlocks_) {
+        if (coin->IsCollected()) {
+            count++;
         }
     }
     return count;

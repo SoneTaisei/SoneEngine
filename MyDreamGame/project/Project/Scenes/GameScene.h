@@ -125,4 +125,5 @@ private:
     static std::string s_TargetMapFilePath;
 
     std::vector<IGameUI *> allUIs_;
+    std::vector<IGameUI *> hudUIs_;
 };

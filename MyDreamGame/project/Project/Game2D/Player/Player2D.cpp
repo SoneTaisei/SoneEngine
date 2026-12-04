@@ -355,15 +355,8 @@ void Player2D::DisplayImGui() {
         ImGui::DragFloat3("速度", &state_.velocity_.x, 0.1f);
 
         if (currentState_) {
-            if (dynamic_cast<PlayerNormalState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.2f, 1.0f), "現在の状態: 通常 (PlayerNormalState)");
-            } else if (dynamic_cast<PlayerDeadState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(1.0f, 0.2f, 0.2f, 1.0f), "現在の状態: 死亡演出 (PlayerDeadState)");
-            } else if (dynamic_cast<PlayerRespawnState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f), "現在の状態: リスポーン演出 (PlayerRespawnState)");
-            } else if (dynamic_cast<PlayerGoalState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "現在の状態: ゴール演出 (PlayerGoalState)");
-            }
+            const Vector4 c = currentState_->GetDebugColor();
+            ImGui::TextColored(ImVec4(c.x, c.y, c.z, c.w), "現在の状態: %s", currentState_->GetStateName());
         }
         
         ImGui::Text("接地状態: %s", state_.isOnGround_ ? "True" : "False");

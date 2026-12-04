@@ -139,6 +139,7 @@ void GameScene::Initialize() {
     staminaHUD_ = std::make_unique<StaminaHUD>();
     staminaHUD_->SetPlayer(player_);
     allUIs_ = {readyGoUI_.get(), clearUI_.get(), pauseMenu_.get(), coinHUD_.get(), staminaHUD_.get()};
+    hudUIs_ = {coinHUD_.get(), staminaHUD_.get()};
     for (IGameUI *ui : allUIs_) {
         ui->Initialize(GetSpriteCommon());
     }
@@ -265,11 +266,14 @@ void GameScene::Update(SceneManager *sceneManager) {
     // UI関連のUpdate
     if (map_ && coinHUD_) {
         coinHUD_->SetCoinCounts(map_->GetCollectedCoinCount(), map_->GetTotalCoinCount());
-        coinHUD_->Update();
     }
     if (staminaHUD_) {
         staminaHUD_->SetPlayer(player_);
-        staminaHUD_->Update();
+    }
+    for (IGameUI *hud : hudUIs_) {
+        if (hud) {
+            hud->Update();
+        }
     }
 }
 
@@ -429,11 +433,10 @@ void GameScene::Draw2D() {
     if (isPlayingOrReplaying && !isPaused) {
         if (GetSpriteCommon()) {
             GetSpriteCommon()->PreDraw();
-            if (coinHUD_) {
-                coinHUD_->Draw();
-            }
-            if (staminaHUD_) {
-                staminaHUD_->Draw();
+            for (IGameUI *hud : hudUIs_) {
+                if (hud) {
+                    hud->Draw();
+                }
             }
         }
     }
