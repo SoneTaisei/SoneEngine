@@ -14,7 +14,6 @@ void SkeletonDebugRenderer::Draw(const Skeleton& skeleton, const Matrix4x4& worl
     size_t jointCount = skeleton.joints.size();
 
     // 球体(関節)はモンスターボールのように見えて邪魔なため描画しない
-    // jointSpheres_.clear();
 
     while (boneCylinders_.size() < jointCount) {
         auto cylinder = std::make_unique<PrimitiveObject>();

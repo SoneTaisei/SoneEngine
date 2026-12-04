@@ -665,7 +665,7 @@ bool MapChip2D::LoadFromString(const std::string& data) {
             }
         }
         
-        // customPalette_.clear(); // クリアせず統合する
+        // customPalette_ はクリアせず統合する
         if (j.contains("customPalette")) {
             auto paletteArray = j["customPalette"];
             for (const auto& p : paletteArray) {
@@ -754,7 +754,7 @@ bool MapChip2D::LoadFromString(const std::string& data) {
                 }
             }
         }
-        // customPalette_.clear(); // 古い形式のテキスト読み込みでもクリアしない
+        // 古い形式のテキスト読み込みでも customPalette_ はクリアしない
         RebuildChipObjects();
         SaveInitialMapState();
         return true;
