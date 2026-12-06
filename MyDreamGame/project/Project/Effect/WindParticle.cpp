@@ -1,6 +1,6 @@
-#include "windowParticle.h"
+#include "WindParticle.h"
 
-void windowParticle::Update() {
+void WindParticle::Update() {
     // -------------------------------------------------
     // 1. 新しいパーティクルの発生処理 (Emitter)
     // -------------------------------------------------
@@ -43,7 +43,7 @@ void windowParticle::Update() {
             continue;
         }
 
-        // --- 移動処理 (ここがWindowParticle独自の挙動になります) ---
+        // --- 移動処理 (ここがWindParticle独自の挙動になります) ---
 
         if (IsCollision(GetAccelerationField().area, it->transform.translate)) {
             // エリア内なら、風の加速度を加える
