@@ -420,6 +420,9 @@
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveStar.cpp">
       <Filter>Engine\Resource\Primitive\Primitive</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\AutoDebug\AutoPlayBridge.cpp">
+      <Filter>Project\Game2D\Player</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\Player\PlayerInput.cpp">
       <Filter>Project\Game2D\Player</Filter>
     </ClCompile>
@@ -955,6 +958,9 @@
     </ClInclude>
     <ClInclude Include="Engine\Editor\Replay\LevelEvolutionAI.h">
       <Filter>Engine\Editor\Replay</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\AutoDebug\AutoPlayBridge.h">
+      <Filter>Project\Game2D\Player</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Player\PlayerInput.h">
       <Filter>Project\Game2D\Player</Filter>

@@ -315,6 +315,7 @@
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveTorus.cpp" />
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveTriangle.cpp" />
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveStar.cpp" />
+    <ClCompile Include="Project\Game2D\AutoDebug\AutoPlayBridge.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerInput.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerPhysics.cpp" />
     <ClCompile Include="Project\Game2D\Player\Physics\PlayerMovement.cpp" />
@@ -600,6 +601,7 @@
     <ClInclude Include="Engine\Editor\Animation\AnimationInspector.h" />
     <ClInclude Include="Engine\Editor\Replay\ReplayTester.h" />
     <ClInclude Include="Engine\Editor\Replay\LevelEvolutionAI.h" />
+    <ClInclude Include="Project\Game2D\AutoDebug\AutoPlayBridge.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerInput.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerPhysics.h" />
     <ClInclude Include="Project\Game2D\Player\Physics\PlayerMovement.h" />

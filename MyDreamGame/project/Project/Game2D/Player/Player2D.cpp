@@ -256,6 +256,8 @@ void Player2D::UpdateWithMap(MapChip2D& map, bool isTransitioning, bool canContr
     if (!canControl) {
         currentInput_ = InputState{};
         state_.velocity_.x = 0.0f;
+    } else if (!isTransitioning && !(ReplayManager::GetInstance()->IsPlaying() && ReplayManager::GetInstance()->IsPaused())) {
+        autoPlayBridge_.Update(state_, map, currentInput_, TimeManager::GetInstance().GetDeltaTime());
     }
     // パラメータに基づいてPrimitiveObjectのスケールを常に反映させる（JSONロード時のバグ対策）
     // リプレイ再生中でかつ一時停止中の場合、物理演算や各種タイマー進行を停止する
@@ -472,6 +474,8 @@ void Player2D::DisplayImGui() {
             visuals_.DisplayImGui();
             ImGui::TreePop();
         }
+
+        autoPlayBridge_.DisplayImGui();
 
         ImGui::TreePop();
     }

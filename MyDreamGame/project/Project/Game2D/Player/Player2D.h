@@ -1,6 +1,7 @@
 #pragma once
 #include "PlayerConfig.h"
 #include "PlayerInput.h"
+#include "../AutoDebug/AutoPlayBridge.h"
 #include "PlayerPhysics.h"
 
 #include "Component/IComponent.h"
@@ -164,6 +165,7 @@ private:
     PlayerState state_;
     PlayerVisuals visuals_;
     PlayerInput input_;
+    AutoPlayBridge autoPlayBridge_;
     InputState currentInput_;
     PlayerPhysics physics_;
 
