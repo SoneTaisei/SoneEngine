@@ -77,7 +77,7 @@ void GamePauseState::Update(GameScene *owner, float deltaTime) {
                 owner->GetCameraController()->ResetView();
             }
             if (owner->GetSceneManager()) {
-                owner->GetSceneManager()->ChangeScene(SceneFactory::CreateScene(SceneType::kStageSelect));
+                owner->GetSceneManager()->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kStageSelect));
             }
         }
     }
@@ -108,7 +108,7 @@ void GameClearState::Update(GameScene *owner, float deltaTime) {
         ui->Update();
         if (ui->IsReturnRequested() && owner->GetSceneManager()) {
             ui->Reset(); // ← Update() から Reset() に戻す！
-            owner->GetSceneManager()->ChangeScene(SceneFactory::CreateScene(SceneType::kTitle));
+            owner->GetSceneManager()->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kTitle));
         }
     }
 }

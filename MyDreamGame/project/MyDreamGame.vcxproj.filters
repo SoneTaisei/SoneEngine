@@ -49,28 +49,28 @@
       <Filter>Engine\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorCommandManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorConfigManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorHierarchy.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorInspector.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorLayoutManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorMenuBar.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorReplayUI.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="externals\imgui\backends\imgui_impl_dx12.cpp">
       <Filter>externals\imgui\backends</Filter>
@@ -535,10 +535,10 @@
       <Filter>Project\Game2D\Blocks</Filter>
     </ClCompile>
     <ClCompile Include="Project\Scenes\GameSceneStates.cpp">
-      <Filter>Project\Scenes\States</Filter>
+      <Filter>Project\Scenes</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.cpp">
-      <Filter>Project\Game2D\Blocks</Filter>
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -561,28 +561,28 @@
       <Filter>Engine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorCommandManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorConfigManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorHierarchy.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorInspector.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorLayoutManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorMenuBar.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorReplayUI.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\Replay\PhysicsAStar.h">
       <Filter>Engine\Editor\Replay</Filter>
@@ -1077,13 +1077,17 @@
       <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
     <ClInclude Include="Project\Scenes\GameSceneStates.h">
-      <Filter>Project\Scenes\States</Filter>
+      <Filter>Project\Scenes</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.h">
-      <Filter>Project\Game2D\Blocks</Filter>
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClInclude>
-    <ClInclude Include="Project\Game2D\IGameUI.h" />
-    <ClInclude Include="Engine\Core\Utility\AABB2D.h" />
+    <ClInclude Include="Project\Game2D\IGameUI.h">
+      <Filter>Project\Game2D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Core\Utility\AABB2D.h">
+      <Filter>Engine\Core\Utility</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="externals\imgui\.editorconfig">
@@ -1141,6 +1145,9 @@
     </Filter>
     <Filter Include="Engine\Editor\GPUParticle">
       <UniqueIdentifier>{ac0ac9c3-2e92-4907-83f1-b4f9b30d41e5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Editor\EditorManager">
+      <UniqueIdentifier>{9f3c8e21-4a7b-4c5d-8e9f-1a2b3c4d5e6f}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Editor\LightEditor">
       <UniqueIdentifier>{df0a492a-9c58-4d46-b9e1-34551eb1fadf}</UniqueIdentifier>
@@ -1277,11 +1284,10 @@
     <Filter Include="Engine\Resource\Texture">
       <UniqueIdentifier>{1ca24662-3236-45f5-85e5-a79da4eb95d5}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Project\Scenes\States">
-      <UniqueIdentifier>{1a6c4c41-d940-40d1-87e1-7ef58dbd40f1}</UniqueIdentifier>
-    </Filter>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="externals\imgui\LICENSE.txt" />
+    <Text Include="externals\imgui\LICENSE.txt">
+      <Filter>externals\imgui</Filter>
+    </Text>
   </ItemGroup>
 </Project>

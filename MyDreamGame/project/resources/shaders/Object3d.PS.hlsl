@@ -19,7 +19,7 @@ struct PixelShaderOutput {
 
 float4 main(VertexShaderOutput input) : SV_TARGET {
     // 3D Infinite Procedural Floor Grid (enableBoxMapping == 2.0)
-    if (gMaterial.enableBoxMapping > 1.5f) {
+    if (gMaterial.enableBoxMapping > 1.5f && gMaterial.enableBoxMapping < 2.5f) {
         float2 coord = input.worldPosition.xz;
         float2 deriv = max(fwidth(coord), 0.0001f);
         
@@ -82,8 +82,61 @@ float4 main(VertexShaderOutput input) : SV_TARGET {
     float4 outputColor;
     
     float4 transformedUV;
+    float2 uvGradX = float2(0.0f, 0.0f);
+    float2 uvGradY = float2(0.0f, 0.0f);
+    bool useCustomGrad = false;
     
-    if (gMaterial.enableBoxMapping > 0.5f) {
+    if (gMaterial.enableBoxMapping > 2.5f) {
+        // Cross Net Cube Mapping (3x4 when ~3.0, 4x4 with side margins when ~4.0)
+        bool is4x4 = (gMaterial.enableBoxMapping > 3.5f);
+        float spanWidth = gMaterial.uvTransform._11;
+        float spanHeight = gMaterial.uvTransform._22;
+        float spanDepth = gMaterial.uvTransform._33;
+        float3 scaledPos = input.localPosition * float3(spanWidth, spanHeight, spanDepth);
+
+        float2 cellScale = is4x4 ? float2(0.25f, 0.25f) : float2(1.0f / 3.0f, 0.25f);
+        float colLeft = is4x4 ? 0.125f : 0.0f;
+        float colMid = is4x4 ? 0.375f : (1.0f / 3.0f);
+        float colRight = is4x4 ? 0.625f : (2.0f / 3.0f);
+
+        float2 faceUV = float2(0.0f, 0.0f);
+        float2 cellOffset = float2(colMid, 0.25f);
+
+        if (input.normal.y > 0.5f) {
+            // Top (+Y) -> row=0
+            faceUV = float2(scaledPos.x + 0.5f * spanWidth, scaledPos.z + 0.5f * spanDepth);
+            cellOffset = float2(colMid, 0.0f);
+        } else if (input.normal.y < -0.5f) {
+            // Bottom (-Y) -> row=2 in 4x4, row=3 in 3x4
+            faceUV = float2(scaledPos.x + 0.5f * spanWidth, -scaledPos.z + 0.5f * spanDepth);
+            cellOffset = float2(colMid, is4x4 ? 0.50f : 0.75f);
+        } else if (input.normal.z < -0.5f) {
+            // Front-facing side in 2D camera (-Z) -> row=1
+            faceUV = float2(scaledPos.x + 0.5f * spanWidth, -scaledPos.y + 0.5f * spanHeight);
+            cellOffset = float2(colMid, 0.25f);
+        } else if (input.normal.z > 0.5f) {
+            // Back side (+Z) -> row=3 in 4x4, row=2 in 3x4
+            faceUV = float2(-scaledPos.x + 0.5f * spanWidth, -scaledPos.y + 0.5f * spanHeight);
+            cellOffset = float2(colMid, is4x4 ? 0.75f : 0.50f);
+        } else if (input.normal.x < -0.5f) {
+            // Left (-X) -> colLeft, row=1
+            faceUV = float2(-scaledPos.z + 0.5f * spanDepth, -scaledPos.y + 0.5f * spanHeight);
+            cellOffset = float2(colLeft, 0.25f);
+        } else {
+            // Right (+X) -> colRight, row=1
+            faceUV = float2(scaledPos.z + 0.5f * spanDepth, -scaledPos.y + 0.5f * spanHeight);
+            cellOffset = float2(colRight, 0.25f);
+        }
+
+        // Compute continuous gradients before frac() to avoid mipmap seams at tile edges
+        uvGradX = ddx(faceUV) * cellScale;
+        uvGradY = ddy(faceUV) * cellScale;
+        useCustomGrad = true;
+
+        // Tile per unit block and clamp slightly inside the cell to prevent bleeding
+        float2 tiledUV = clamp(frac(faceUV), 0.004f, 0.996f);
+        transformedUV = float4(cellOffset + tiledUV * cellScale, 0.0f, 1.0f);
+    } else if (gMaterial.enableBoxMapping > 0.5f) {
         float3 absNormal = abs(input.normal);
         float2 finalUV = float2(0.0f, 0.0f);
         // The object scale is embedded in the uvTransform's first two diagonal elements
@@ -106,7 +159,9 @@ float4 main(VertexShaderOutput input) : SV_TARGET {
         transformedUV = mul(float4(input.texcoord, 0.0f, 1.0f), gMaterial.uvTransform);
     }
     
-    float4 textureColor = gTexture.Sample(gSampler, transformedUV.xy);
+    float4 textureColor = useCustomGrad
+        ? gTexture.SampleGrad(gSampler, transformedUV.xy, uvGradX, uvGradY)
+        : gTexture.Sample(gSampler, transformedUV.xy);
     
     // Perform alpha discard using threshold from material
     if (textureColor.a <= gMaterial.alphaReference) {

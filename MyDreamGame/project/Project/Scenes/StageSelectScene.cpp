@@ -154,6 +154,9 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
         inputDelayTimer_ -= dt;
         canInput = false;
     }
+    if (sceneManager->IsFadingOut()) {
+        canInput = false;
+    }
 
     if (canInput) {
         auto keyboard = KeyboardInput::GetInstance();
@@ -198,7 +201,7 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
             }
             GameScene::SetTargetMapFilePath(fullPath);
             sceneManager->SetData("SelectedStagePath", fullPath);
-            sceneManager->ChangeScene(SceneFactory::CreateScene(SceneType::kGame));
+            sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kGame));
             return;
         }
 
@@ -207,7 +210,7 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
                       gamepad->IsButtonPressed(GamepadButton::B) ||
                       gamepad->IsButtonPressed(GamepadButton::Back);
         if (cancel) {
-            sceneManager->ChangeScene(SceneFactory::CreateScene(SceneType::kTitle));
+            sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kTitle));
             return;
         }
     }

@@ -3,9 +3,9 @@
         {
             "color": {
                 "a": 1.0,
-                "b": 0.3019607961177826,
-                "g": 0.7019608020782471,
-                "r": 0.3019607961177826
+                "b": 1.0,
+                "g": 1.0,
+                "r": 1.0
             },
             "id": 1,
             "modelName": "",
@@ -17,7 +17,9 @@
                 "z": 3.0
             },
             "shaderMode": 0,
-            "textureName": "",
+            "textureMappingMode": 3,
+            "textureName": "Sprite/Original/GameBlock/NormalBlock.png",
+            "topTextureName": "Sprite/Original/GameBlock/NormalBlockTop.png",
             "type": "NormalBlock"
         },
         {
@@ -37,7 +39,9 @@
                 "z": 3.0
             },
             "shaderMode": 2,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "DeathBlock"
         },
         {
@@ -60,7 +64,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "GoalBlock"
         },
         {
@@ -80,7 +86,9 @@
                 "z": 0.699999988079071
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "CoinBlock"
         },
         {
@@ -100,7 +108,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "OneWayBlock"
         },
         {
@@ -128,7 +138,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "LiftBlock"
         },
         {
@@ -148,7 +160,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "RailBlock"
         },
         {
@@ -171,7 +185,9 @@
                 "z": 0.5
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "JumpBlock"
         },
         {
@@ -193,7 +209,9 @@
                 "z": 0.5
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "Object/Original/enemy/monsterBall.png",
+            "topTextureName": "",
             "type": "PatrolEnemyBlock"
         },
         {
@@ -215,7 +233,9 @@
                 "z": 3.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "BreakableBlock"
         },
         {
@@ -235,7 +255,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "DashRecovery"
         },
         {
@@ -263,7 +285,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "FallBlock"
         },
         {
@@ -283,7 +307,9 @@
                 "z": 1.0
             },
             "shaderMode": 0,
+            "textureMappingMode": 0,
             "textureName": "",
+            "topTextureName": "",
             "type": "Lvy"
         }
     ]

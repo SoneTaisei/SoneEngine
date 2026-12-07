@@ -154,10 +154,11 @@ void BlenderLevelTestScene::Update(SceneManager* sceneManager) {
     auto gamepad = GamepadInput::GetInstance();
 
     // 戻る操作（タイトルへ）
-    if (keyboard->IsKeyPressed(DIK_ESCAPE) ||
-        gamepad->IsButtonPressed(GamepadButton::Back) ||
-        gamepad->IsButtonPressed(GamepadButton::B)) {
-        sceneManager->ChangeScene(SceneFactory::CreateScene(SceneType::kTitle));
+    if (!sceneManager->IsFadingOut() &&
+        (keyboard->IsKeyPressed(DIK_ESCAPE) ||
+         gamepad->IsButtonPressed(GamepadButton::Back) ||
+         gamepad->IsButtonPressed(GamepadButton::B))) {
+        sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kTitle));
         return;
     }
 

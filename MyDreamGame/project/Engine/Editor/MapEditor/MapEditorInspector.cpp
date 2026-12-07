@@ -129,72 +129,95 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
         ImGui::EndCombo();
     }
 
-    // --- テクスチャ選択UI ---
+    // --- テクスチャ選択UI（メイン / 最上段用） ---
     std::vector<std::string> assocTextures;
     if (!targetDef->modelName.empty()) {
         assocTextures = context_->GetAssociatedTexturesForModel(targetDef->modelName);
     }
     const auto& availableTextures = context_->GetAvailableTextures();
 
-    std::string currentTexPreview = targetDef->textureName.empty() ? "なし (None)" : targetDef->textureName;
-    if (ImGui::BeginCombo("テクスチャ (Texture)", currentTexPreview.c_str())) {
-        bool isTexNoneSelected = targetDef->textureName.empty();
-        if (ImGui::Selectable("なし (None)", isTexNoneSelected)) {
-            targetDef->textureName = "";
-            changed = true;
-        }
-        if (isTexNoneSelected) {
-            ImGui::SetItemDefaultFocus();
-        }
+    auto drawTextureSelector = [&](const char* label, std::string& targetTex, bool showAssocButton) {
+        std::string currentTexPreview = targetTex.empty() ? "なし (None)" : targetTex;
+        if (ImGui::BeginCombo(label, currentTexPreview.c_str())) {
+            bool isTexNoneSelected = targetTex.empty();
+            if (ImGui::Selectable("なし (None)", isTexNoneSelected)) {
+                targetTex = "";
+                changed = true;
+            }
+            if (isTexNoneSelected) {
+                ImGui::SetItemDefaultFocus();
+            }
 
-        // モデル推奨テクスチャ
-        if (!assocTextures.empty()) {
+            // モデル推奨テクスチャ
+            if (!assocTextures.empty()) {
+                ImGui::Separator();
+                ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f), "--- モデル推奨テクスチャ ---");
+                for (const auto& texPath : assocTextures) {
+                    bool isSelected = (targetTex == texPath);
+                    if (ImGui::Selectable(("[推奨] " + texPath).c_str(), isSelected)) {
+                        targetTex = texPath;
+                        changed = true;
+                    }
+                    if (isSelected) {
+                        ImGui::SetItemDefaultFocus();
+                    }
+                }
+            }
+
+            // 全テクスチャ一覧
             ImGui::Separator();
-            ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f), "--- モデル推奨テクスチャ ---");
-            for (const auto& texPath : assocTextures) {
-                bool isSelected = (targetDef->textureName == texPath);
-                if (ImGui::Selectable(("[推奨] " + texPath).c_str(), isSelected)) {
-                    targetDef->textureName = texPath;
+            ImGui::TextDisabled("--- すべてのテクスチャ ---");
+            for (const auto& texPath : availableTextures) {
+                bool isSelected = (targetTex == texPath);
+                if (ImGui::Selectable(texPath.c_str(), isSelected)) {
+                    targetTex = texPath;
                     changed = true;
                 }
                 if (isSelected) {
                     ImGui::SetItemDefaultFocus();
                 }
             }
+            ImGui::EndCombo();
         }
 
-        // 全テクスチャ一覧
-        ImGui::Separator();
-        ImGui::TextDisabled("--- すべてのテクスチャ ---");
-        for (const auto& texPath : availableTextures) {
-            bool isSelected = (targetDef->textureName == texPath);
-            if (ImGui::Selectable(texPath.c_str(), isSelected)) {
-                targetDef->textureName = texPath;
+        if (!targetTex.empty()) {
+            std::string fullTex = (targetTex.find("resources/") == 0) ? targetTex : ("resources/" + targetTex);
+            uint32_t handle = TextureManager::GetInstance()->Load(fullTex);
+            D3D12_GPU_DESCRIPTOR_HANDLE gpuH = TextureManager::GetInstance()->GetGpuHandle(handle);
+            if (gpuH.ptr != 0) {
+                ImGui::SameLine();
+                ImGui::Image((ImTextureID)gpuH.ptr, ImVec2(22.0f, 22.0f));
+            }
+        }
+        if (showAssocButton && !assocTextures.empty()) {
+            ImGui::SameLine();
+            if (ImGui::SmallButton("推奨テクスチャを適用")) {
+                targetTex = assocTextures[0];
                 changed = true;
             }
-            if (isSelected) {
-                ImGui::SetItemDefaultFocus();
-            }
         }
-        ImGui::EndCombo();
+    };
+
+    drawTextureSelector("テクスチャ (Texture)", targetDef->textureName, true);
+    if (targetDef->modelName.empty()) {
+        drawTextureSelector("最上段テクスチャ (Top)", targetDef->topTextureName, false);
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip("上に同種ブロックがない（一番上の）ブロックに自動で使うテクスチャ。\n「なし」の場合は通常テクスチャのみ使われます。");
+        }
     }
 
-    // サムネイル表示およびモデル初期テクスチャリセットボタン
-    if (!targetDef->textureName.empty()) {
-        std::string fullTex = (targetDef->textureName.find("resources/") == 0) ? targetDef->textureName : ("resources/" + targetDef->textureName);
-        uint32_t handle = TextureManager::GetInstance()->Load(fullTex);
-        D3D12_GPU_DESCRIPTOR_HANDLE gpuH = TextureManager::GetInstance()->GetGpuHandle(handle);
-        if (gpuH.ptr != 0) {
-            ImGui::SameLine();
-            ImGui::Image((ImTextureID)gpuH.ptr, ImVec2(22.0f, 22.0f));
-        }
+    // --- テクスチャマッピング方式UI ---
+    const char* mappingItems[] = { "通常 (Boxタイリング)", "1枚スプライト (面ごと)", "十字展開図 (3x4)", "十字展開図 (4x4)" };
+    int currentMapping = targetDef->textureMappingMode;
+    if (currentMapping < 0 || currentMapping >= IM_ARRAYSIZE(mappingItems)) {
+        currentMapping = 0;
     }
-    if (!assocTextures.empty()) {
-        ImGui::SameLine();
-        if (ImGui::SmallButton("推奨テクスチャを適用")) {
-            targetDef->textureName = assocTextures[0];
-            changed = true;
-        }
+    if (ImGui::Combo("貼り方 (Mapping)", &currentMapping, mappingItems, IM_ARRAYSIZE(mappingItems))) {
+        targetDef->textureMappingMode = currentMapping;
+        changed = true;
+    }
+    if (ImGui::IsItemHovered()) {
+        ImGui::SetTooltip("通常: 1枚画像を各面にタイリング\n1枚スプライト: 1枚画像をそのまま各面に貼る\n十字展開図 (3x4): 余白なし3x4展開図\n十字展開図 (4x4): 正方形4x4展開図(左右余白あり)");
     }
 
     // --- シェーダー設定UI ---
@@ -371,7 +394,9 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
                 targetDef->scale = t.scale;
                 targetDef->modelName = t.modelName;
                 targetDef->textureName = t.textureName;
+                targetDef->topTextureName = t.topTextureName;
                 targetDef->shaderMode = t.shaderMode;
+                targetDef->textureMappingMode = t.textureMappingMode;
                 targetDef->properties = t.properties;
                 changed = true;
                 break;

@@ -383,6 +383,13 @@ void MapChip2D::ResetMap() {
     }
 }
 
+bool MapChip2D::IsTopBlockCell(int x, int y, ChipType type) const {
+    if (y + 1 >= mapHeight_) {
+        return true;
+    }
+    return mapData_[y + 1][x] != type;
+}
+
 void MapChip2D::RebuildChipObjects() {
     if (!isRebuildEnabled_) return;
 
@@ -432,8 +439,12 @@ void MapChip2D::RebuildChipObjects() {
             }
 
             if (canMerge) {
+                bool useTopTex = (def && !def->topTextureName.empty() && def->modelName.empty());
+                bool baseIsTop = useTopTex ? IsTopBlockCell(x, y, type) : false;
+
                 // 水平方向のスパンを探索
-                while (x + spanWidth < mapWidth_ && mapData_[y][x + spanWidth] == type && !visited[y][x + spanWidth]) {
+                while (x + spanWidth < mapWidth_ && mapData_[y][x + spanWidth] == type && !visited[y][x + spanWidth] &&
+                       (!useTopTex || IsTopBlockCell(x + spanWidth, y, type) == baseIsTop)) {
                     spanWidth++;
                 }
 
@@ -442,7 +453,8 @@ void MapChip2D::RebuildChipObjects() {
                 while (y + spanHeight < mapHeight_ && canExpandUp) {
                     // 追加する行が全て同じ種類で未訪問かチェック
                     for (int w = 0; w < spanWidth; ++w) {
-                        if (mapData_[y + spanHeight][x + w] != type || visited[y + spanHeight][x + w]) {
+                        if (mapData_[y + spanHeight][x + w] != type || visited[y + spanHeight][x + w] ||
+                            (useTopTex && IsTopBlockCell(x + w, y + spanHeight, type) != baseIsTop)) {
                             canExpandUp = false;
                             break;
                         }
@@ -635,7 +647,9 @@ std::string MapChip2D::GetMapDataAsString() const {
         p["scale"] = {{"x", def.scale.x}, {"y", def.scale.y}, {"z", def.scale.z}};
         p["modelName"] = def.modelName;
         p["textureName"] = def.textureName;
+        p["topTextureName"] = def.topTextureName;
         p["shaderMode"] = def.shaderMode;
+        p["textureMappingMode"] = def.textureMappingMode;
         p["properties"] = def.properties;
         paletteArray.push_back(p);
     }
@@ -686,7 +700,9 @@ bool MapChip2D::LoadFromString(const std::string& data) {
                 }
                 if (p.contains("modelName")) def.modelName = p["modelName"];
                 if (p.contains("textureName")) def.textureName = p["textureName"];
+                if (p.contains("topTextureName")) def.topTextureName = p["topTextureName"];
                 if (p.contains("shaderMode")) def.shaderMode = p["shaderMode"];
+                if (p.contains("textureMappingMode")) def.textureMappingMode = p["textureMappingMode"];
                 if (p.contains("properties")) def.properties = p["properties"];
                 if (def.type == "LiftBlock" && !def.properties.contains("inertiaTime")) {
                     def.properties["inertiaTime"] = 0.5f;
@@ -846,7 +862,9 @@ bool MapChip2D::SaveTemplatesToFile(const std::string& filepath) {
         p["scale"] = {{"x", def.scale.x}, {"y", def.scale.y}, {"z", def.scale.z}};
         p["modelName"] = def.modelName;
         p["textureName"] = def.textureName;
+        p["topTextureName"] = def.topTextureName;
         p["shaderMode"] = def.shaderMode;
+        p["textureMappingMode"] = def.textureMappingMode;
         p["properties"] = def.properties;
         templatesArray.push_back(p);
     }
@@ -888,7 +906,9 @@ bool MapChip2D::LoadTemplatesFromFile(const std::string& filepath) {
                 }
                 if (p.contains("modelName")) def.modelName = p["modelName"];
                 if (p.contains("textureName")) def.textureName = p["textureName"];
+                if (p.contains("topTextureName")) def.topTextureName = p["topTextureName"];
                 if (p.contains("shaderMode")) def.shaderMode = p["shaderMode"];
+                if (p.contains("textureMappingMode")) def.textureMappingMode = p["textureMappingMode"];
                 if (p.contains("properties")) def.properties = p["properties"];
                 if (def.type == "LiftBlock" && !def.properties.contains("inertiaTime")) {
                     def.properties["inertiaTime"] = 0.5f;
@@ -994,8 +1014,13 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                 if (auto* prc = newBlock->GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
                     prc->SetColor(def->color);
                     
-                    if (!def->textureName.empty()) {
-                        uint32_t handle = TextureManager::GetInstance()->Load("resources/" + def->textureName);
+                    std::string activeTexName = def->textureName;
+                    if (!def->topTextureName.empty() && IsTopBlockCell(x, y, type)) {
+                        activeTexName = def->topTextureName;
+                    }
+                    if (!activeTexName.empty()) {
+                        std::string fullTex = (activeTexName.find("resources/") == 0) ? activeTexName : ("resources/" + activeTexName);
+                        uint32_t handle = TextureManager::GetInstance()->Load(fullTex);
                         prc->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(handle));
                     }
                     
@@ -1139,8 +1164,19 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                             if (isSolidNonMiasmaNeighbor(x, y + 1)) neighborMask |= 2048;
                             uvTrans.m[3][1] = static_cast<float>(neighborMask + 256);
                         }
-                        prc->SetUVTransform(uvTrans);
-                        prc->SetEnableBoxMapping(1.0f);
+                        if (def && def->textureMappingMode == kMappingSprite) {
+                            prc->SetUVTransform(TransformFunctions::MakeIdentity4x4());
+                            prc->SetEnableBoxMapping(0.0f);
+                        } else if (def && def->textureMappingMode == kMappingCrossNet) {
+                            prc->SetUVTransform(uvTrans);
+                            prc->SetEnableBoxMapping(3.0f);
+                        } else if (def && def->textureMappingMode == kMappingCrossNet4x4) {
+                            prc->SetUVTransform(uvTrans);
+                            prc->SetEnableBoxMapping(4.0f);
+                        } else {
+                            prc->SetUVTransform(uvTrans);
+                            prc->SetEnableBoxMapping(1.0f);
+                        }
                     }
                 } else {
                     prc->SetUVTransform(TransformFunctions::MakeIdentity4x4());
