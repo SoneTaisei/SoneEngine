@@ -6,6 +6,8 @@
 #include "Editor/Replay/ReplayManager.h"
 #include <cmath>
 #include <algorithm>
+#include <queue>
+#include <unordered_set>
 
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -215,13 +217,8 @@ void FallBlock::Update() {
         // 地面（Solidブロック）に着地する設定の場合
         float groundY = 0.0f;
         if (stopOnGround_ && CheckGroundCollision(nextY, groundY)) {
-            currentPos_.y = groundY;
-            velocity_ = { 0.0f, 0.0f, 0.0f };
-            state_ = State::Landed;
-            stateTimer_ = 0.0f;
-            if (prc) {
-                prc->SetColor(defaultColor_);
-            }
+            float offsetY = groundY - initialPos_.y;
+            LandConnectedGroup(offsetY);
         } else {
             currentPos_.y = nextY;
 
@@ -355,13 +352,18 @@ bool FallBlock::CheckGroundCollision(float nextY, float& outGroundY) {
         BaseMapObject* underBlock = GetMap()->GetBlock(chipX, chipY);
         // 自分自身以外のSolidブロックかつ移動中でない床に着地
         if (underBlock && underBlock != this && underBlock->IsSolid() && !underBlock->IsOneWay()) {
-            // 接続された同じグループのFallBlockでないかも判定（未着地の接続FallBlockは接地対象外）
-            auto it = std::find(connectedFallBlocks_.begin(), connectedFallBlocks_.end(), underBlock);
-            if (it != connectedFallBlocks_.end()) {
-                auto* connectedFall = static_cast<FallBlock*>(underBlock);
-                if (connectedFall->GetState() != State::Landed) {
+            // 他のFallBlockは初期グリッド位置から移動しているため、初期セル基準の着地対象から除外する
+            if (auto* otherFall = dynamic_cast<FallBlock*>(underBlock)) {
+                if (otherFall->GetState() != State::Landed) {
                     continue;
                 }
+                // 着地済みの別FallBlockの場合は現在位置の上面を基準にする
+                float otherTopY = otherFall->currentPos_.y + otherFall->height_ * 0.5f;
+                if (nextBottomY <= otherTopY && currentPos_.y - halfH >= otherTopY - 0.2f) {
+                    outGroundY = otherTopY + halfH;
+                    return true;
+                }
+                continue;
             }
 
             float blockTopY = GetMap()->ChipToWorldY(chipY) + GetMap()->GetChipSize();
@@ -373,6 +375,43 @@ bool FallBlock::CheckGroundCollision(float nextY, float& outGroundY) {
     }
 
     return false;
+}
+
+void FallBlock::LandConnectedGroup(float offsetY) {
+    std::unordered_set<FallBlock*> visited;
+    std::queue<FallBlock*> q;
+    visited.insert(this);
+    q.push(this);
+
+    while (!q.empty()) {
+        FallBlock* curr = q.front();
+        q.pop();
+
+        curr->currentPos_.y = curr->initialPos_.y + offsetY;
+        curr->velocity_ = { 0.0f, 0.0f, 0.0f };
+        curr->state_ = State::Landed;
+        curr->stateTimer_ = 0.0f;
+
+        if (auto* go = curr->GetGameObject()) {
+            if (auto* tc = go->GetComponent<TransformComponent>()) {
+                tc->SetPosition(curr->currentPos_);
+            }
+            if (auto* prc = go->GetComponent<PrimitiveRendererComponent>()) {
+                prc->SetColor(curr->defaultColor_);
+            }
+            if (auto* cc = go->GetComponent<BoxColliderComponent>()) {
+                cc->SetVelocity({ 0.0f, 0.0f, 0.0f });
+                cc->SetBoxOffset({ 0.0f, 0.0f, 0.0f });
+            }
+        }
+
+        for (FallBlock* neighbor : curr->connectedFallBlocks_) {
+            if (neighbor && visited.find(neighbor) == visited.end()) {
+                visited.insert(neighbor);
+                q.push(neighbor);
+            }
+        }
+    }
 }
 
 void FallBlock::SetProperties(const nlohmann::json& properties) {

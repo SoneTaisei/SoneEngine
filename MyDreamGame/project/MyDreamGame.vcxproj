@@ -21,7 +21,8 @@
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.h" />
     <ClInclude Include="Project\Game2D\Blocks\FallBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h" />
-  </ItemGroup>
+      <ClInclude Include="Project\Game2D\Blocks\MapUI.h" />
+</ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
@@ -228,6 +229,7 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\MapUI.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\Lvy.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\FallBlock.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.cpp" />

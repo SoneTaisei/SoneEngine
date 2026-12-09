@@ -50,6 +50,10 @@ public:
     virtual void SetProperties(const nlohmann::json& properties) {}
     virtual void GetProperties(nlohmann::json& properties) const {}
 
+    // JSON/エディタ定義のベースカラー・スケールをブロックへ反映
+    virtual void SetBaseColor(const Vector4& color) {}
+    virtual void SetBaseScale(const Vector3& scale) {}
+
     // リセット処理（プレイヤー死亡時・リトライ時等）
     virtual void Reset() {}
 

@@ -266,6 +266,7 @@ void GameScene::Update(SceneManager *sceneManager) {
     // UI関連のUpdate
     if (map_ && coinHUD_) {
         coinHUD_->SetCoinCounts(map_->GetCollectedCoinCount(), map_->GetTotalCoinCount());
+        coinHUD_->SetPlayer(player_);
     }
     if (staminaHUD_) {
         staminaHUD_->SetPlayer(player_);

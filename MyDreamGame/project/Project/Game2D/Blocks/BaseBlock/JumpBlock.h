@@ -34,6 +34,7 @@ public:
 
     // Jsonプロパティの受け取り
     void SetProperties(const nlohmann::json& properties) override;
+    void SetBaseScale(const Vector3& scale) override { baseScale_ = scale; }
 
     // 設置状況からばねの向きを判定
     BounceDirection DetermineFacingDirection() const;

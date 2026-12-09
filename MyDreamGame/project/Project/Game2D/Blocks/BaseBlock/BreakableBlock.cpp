@@ -430,6 +430,34 @@ void BreakableBlock::SetProperties(const nlohmann::json& properties) {
     }
 }
 
+void BreakableBlock::GetProperties(nlohmann::json& properties) const {
+    properties["breakConnected"] = breakConnected_;
+    properties["requireDirectionalDash"] = requireDirectionalDash_;
+    properties["respawnTime"] = respawnTime_;
+    properties["hitstopDuration"] = hitstopDuration_;
+    properties["cameraShakePower"] = cameraShakePower_;
+    properties["cameraShakeDuration"] = cameraShakeDuration_;
+}
+
+void BreakableBlock::SetBaseColor(const Vector4& color) {
+    blockColor_ = color;
+    if (GetGameObject()) {
+        if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+            prc->SetColor(blockColor_);
+        }
+        if (auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>()) {
+            mrc->SetColor(blockColor_);
+        }
+    }
+    for (auto& debris : debrisList_) {
+        if (debris.gameObject) {
+            if (auto* dprc = debris.gameObject->GetComponent<PrimitiveRendererComponent>()) {
+                dprc->SetColor(blockColor_);
+            }
+        }
+    }
+}
+
 void BreakableBlock::Reset() {
     Respawn();
 }

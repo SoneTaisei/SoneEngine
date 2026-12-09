@@ -543,6 +543,9 @@
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.cpp">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\MapUI.cpp">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.h">
@@ -1093,6 +1096,9 @@
     </ClInclude>
     <ClInclude Include="Engine\Core\Utility\AABB2D.h">
       <Filter>Engine\Core\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\MapUI.h">
+      <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

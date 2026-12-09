@@ -56,6 +56,7 @@ public:
 
     // デフォルトカラーの設定
     void SetDefaultColor(const Vector4& color);
+    void SetBaseColor(const Vector4& color) override { SetDefaultColor(color); }
     const Vector4& GetDefaultColor() const { return defaultColor_; }
 
 #ifdef USE_IMGUI
@@ -66,6 +67,9 @@ public:
 private:
     // 地面（Solidブロック）との衝突判定と接地処理
     bool CheckGroundCollision(float nextY, float& outGroundY);
+
+    // 接続グループの全ブロックを相対位置を保ったまま一斉に着地させる
+    void LandConnectedGroup(float offsetY);
 
     // デフォルト色から予兆色（警告色）を自動生成
     void UpdateShakeColor();
@@ -102,7 +106,7 @@ private:
     float stateTimer_ = 0.0f;           // 各状態での経過時間
 
     // 外見演出用
-    Vector4 defaultColor_{ 0.189f, 0.448f, 0.168f, 1.0f }; // 通常カラー（JSON/エディタ保存色と同期）
+    Vector4 defaultColor_{ 1.0f, 1.0f, 1.0f, 1.0f }; // 通常カラー（JSON/エディタ保存色と同期）
     Vector4 shakeColor_{ 0.85f, 0.45f, 0.20f, 1.0f };     // 予兆時カラー
     bool colorInitialized_ = false;                       // エディタ色キャプチャフラグ
 };

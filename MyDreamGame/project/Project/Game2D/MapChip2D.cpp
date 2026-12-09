@@ -1010,6 +1010,7 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
         
         if (def) {
             newBlock->SetProperties(def->properties);
+            newBlock->SetBaseColor(def->color);
             if (newBlock->GetGameObject()) {
                 if (auto* prc = newBlock->GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
                     prc->SetColor(def->color);
@@ -1044,6 +1045,7 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                             tc->GetScale().y * def->scale.y, 
                             tc->GetScale().z * def->scale.z 
                         });
+                        newBlock->SetBaseScale(tc->GetScale());
                     }
                 }
             }
@@ -1092,6 +1094,7 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                         }
                     }
                     mrc->SetColor(def->color);
+                    newBlock->SetBaseColor(def->color);
 
                     if (def->shaderMode == kShaderGem) {
                         mrc->SetLightingType(2);
@@ -1106,6 +1109,7 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                     if (auto* tc = newBlock->GetGameObject()->GetComponent<TransformComponent>()) {
                         tc->SetPosition({ worldX, worldY, 0.0f });
                         tc->SetScale(def->scale);
+                        newBlock->SetBaseScale(tc->GetScale());
                     }
                     
                     // モデルがある場合はプリミティブを非表示または削除（コンポーネントを取り除く機能がない場合はアルファ0にする等）

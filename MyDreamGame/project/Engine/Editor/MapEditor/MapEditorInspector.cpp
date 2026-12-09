@@ -7,6 +7,8 @@
 #include "Game2D/Blocks/BlockFactory.h"
 #include "Game2D/Blocks/BaseBlock.h"
 #include "Game2D/Blocks/FallBlock.h"
+#include "Game2D/Blocks/BaseBlock/BreakableBlock.h"
+#include "Game2D/Blocks/BaseBlock/DashRecovery.h"
 #include "Graphics/TextureManager.h"
 #include <string>
 #include <algorithm>
@@ -90,8 +92,10 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
     }
 
     float col[4] = { targetDef->color.x, targetDef->color.y, targetDef->color.z, targetDef->color.w };
+    bool colorEditedInMainUI = false;
     if (ImGui::ColorEdit4("色 (Color)", col)) {
         targetDef->color = { col[0], col[1], col[2], col[3] };
+        colorEditedInMainUI = true;
         changed = true;
     }
 
@@ -308,6 +312,7 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
         checkProp("respawnTime", 0.0f);
     }
 
+    bool propsEditedInMainUI = false;
     if (targetDef->type != "FallBlock") {
         for (auto& [key, value] : targetDef->properties.items()) {
         std::string jpKey = getJpKey(key);
@@ -317,6 +322,7 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
             if (ImGui::DragFloat(jpKey.c_str(), &v, dragSpeed, (key == "inertiaTime") ? 0.0f : -1000.0f, 1000.0f, "%.2f")) {
                 if (key == "inertiaTime" && v < 0.0f) v = 0.0f;
                 value = v;
+                propsEditedInMainUI = true;
                 changed = true;
             }
             if (key == "inertiaTime" && ImGui::IsItemHovered()) {
@@ -328,12 +334,14 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
             strcpy_s(buf, sizeof(buf), v.c_str());
             if (ImGui::InputText(jpKey.c_str(), buf, sizeof(buf))) {
                 value = buf;
+                propsEditedInMainUI = true;
                 changed = true;
             }
         } else if (value.is_boolean()) {
             bool v = value.get<bool>();
             if (ImGui::Checkbox(jpKey.c_str(), &v)) {
                 value = v;
+                propsEditedInMainUI = true;
                 changed = true;
             }
         }
@@ -352,6 +360,14 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
             lastTargetId = targetDef->id;
             if (previewBlock) {
                 previewBlock->SetProperties(targetDef->properties);
+                previewBlock->SetBaseColor(targetDef->color);
+            }
+        } else {
+            if (propsEditedInMainUI && previewBlock) {
+                previewBlock->SetProperties(targetDef->properties);
+            }
+            if (colorEditedInMainUI && previewBlock) {
+                previewBlock->SetBaseColor(targetDef->color);
             }
         }
         if (previewBlock) {
@@ -367,6 +383,30 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
                     targetDef->properties[k] = v;
                 }
                 changed = true;
+            }
+
+            // BreakableBlock の場合、プレビューでの色変更を targetDef->color に同期
+            if (auto* bb = dynamic_cast<BreakableBlock*>(previewBlock.get())) {
+                const Vector4& bbColor = bb->GetBlockColor();
+                if (std::abs(bbColor.x - targetDef->color.x) > 0.001f ||
+                    std::abs(bbColor.y - targetDef->color.y) > 0.001f ||
+                    std::abs(bbColor.z - targetDef->color.z) > 0.001f ||
+                    std::abs(bbColor.w - targetDef->color.w) > 0.001f) {
+                    targetDef->color = bbColor;
+                    changed = true;
+                }
+            }
+
+            // DashRecovery の場合、プレビューでの色変更を targetDef->color に同期
+            if (auto* dr = dynamic_cast<DashRecovery*>(previewBlock.get())) {
+                const Vector4& drColor = dr->GetColor();
+                if (std::abs(drColor.x - targetDef->color.x) > 0.001f ||
+                    std::abs(drColor.y - targetDef->color.y) > 0.001f ||
+                    std::abs(drColor.z - targetDef->color.z) > 0.001f ||
+                    std::abs(drColor.w - targetDef->color.w) > 0.001f) {
+                    targetDef->color = drColor;
+                    changed = true;
+                }
             }
 
             // FallBlock の場合、プレビューでの色変更を targetDef->color に同期
