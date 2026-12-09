@@ -97,6 +97,7 @@ void PlayerCollisionSolver::ResetHorizontalOnWallHit(PlayerState& state, bool cl
 }
 
 void PlayerCollisionSolver::ResolveCollisionY(PlayerState& state, const PlayerParams& params, float prevPosY, float moveDeltaY) {
+    ColliderComponent* prevStandingCollider = (state.isOnGround_ && state.isOnMovingPlatform_) ? state.standingPlatformCollider_ : nullptr;
     state.isOnGround_ = false;
     state.isOnMovingPlatform_ = false;
     state.standingPlatformCollider_ = nullptr;
@@ -113,7 +114,7 @@ void PlayerCollisionSolver::ResolveCollisionY(PlayerState& state, const PlayerPa
 
     // 1. まず胴体パーツで床・天井を判定
     ResolveStaticCollisionY(state, params, parts[0], prevPosY, moveDeltaY, bodyPrevBottomOffset);
-    ResolveDynamicCollisionY(state, params, parts[0], prevPosY, moveDeltaY, bodyPrevBottomOffset);
+    ResolveDynamicCollisionY(state, params, parts[0], prevPosY, moveDeltaY, bodyPrevBottomOffset, prevStandingCollider);
 
     // 壁掴み中に床へ着地した場合は立ち姿勢の足元高さに戻してから頭判定を行う
     if (isWallPose && state.isOnGround_ && params.bodyWallBottomShrink_ > 0.0f) {
@@ -126,7 +127,7 @@ void PlayerCollisionSolver::ResolveCollisionY(PlayerState& state, const PlayerPa
 
     // 2. 頭パーツで天井・床を判定
     ResolveStaticCollisionY(state, params, parts[1], prevPosY, moveDeltaY, 0.0f);
-    ResolveDynamicCollisionY(state, params, parts[1], prevPosY, moveDeltaY, 0.0f);
+    ResolveDynamicCollisionY(state, params, parts[1], prevPosY, moveDeltaY, 0.0f, nullptr);
 }
 
 void PlayerCollisionSolver::ResolveStaticCollisionY(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosY, float moveDeltaY, float prevBottomOffset) {
@@ -198,7 +199,7 @@ void PlayerCollisionSolver::ResolveStaticCollisionY(PlayerState& state, const Pl
     }
 }
 
-void PlayerCollisionSolver::ResolveDynamicCollisionY(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosY, float moveDeltaY, float prevBottomOffset) {
+void PlayerCollisionSolver::ResolveDynamicCollisionY(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosY, float moveDeltaY, float prevBottomOffset, ColliderComponent* prevStandingCollider) {
     (void)moveDeltaY;
     AABB2D aabb = MakePartAABB(state.position_, part);
     AABB2D shrunkAABBY = aabb;
@@ -215,14 +216,25 @@ void PlayerCollisionSolver::ResolveDynamicCollisionY(PlayerState& state, const P
     float prevBottom = partPrevPosY - part.halfHeight + prevBottomOffset;
     float prevTop = partPrevPosY + part.halfHeight;
 
-    auto colliders = CollisionManager::GetInstance()->GetCollidersInAABB(shrunkAABBY, kLayerBlock);
+    // 落下ブロック等の下向き移動足場に乗っている際、加速分で足が浮かないよう下方向にスナップ許容を設ける
+    constexpr float kDownwardPlatformSnap = 0.12f;
+    AABB2D queryAABBY = shrunkAABBY;
+    if (prevStandingCollider && state.velocity_.y <= 0.0f) {
+        queryAABBY.bottom -= kDownwardPlatformSnap;
+    }
+
+    auto colliders = CollisionManager::GetInstance()->GetCollidersInAABB(queryAABBY, kLayerBlock);
     for (auto* collider : colliders) {
         if (!collider->IsSolid() || !collider->IsMoving()) continue;
 
         AABB2D blockAABB = collider->GetAABB();
-        if (!shrunkAABBY.IntersectsInclusive(blockAABB)) continue;
+        bool isSnappingToPrev = (collider == prevStandingCollider && state.velocity_.y <= 0.0f && collider->GetVelocity().y < 0.0f &&
+                                 shrunkAABBY.right >= blockAABB.left && shrunkAABBY.left <= blockAABB.right &&
+                                 shrunkAABBY.bottom >= blockAABB.top && shrunkAABBY.bottom <= blockAABB.top + kDownwardPlatformSnap &&
+                                 shrunkAABBY.top >= blockAABB.bottom);
+        if (!shrunkAABBY.IntersectsInclusive(blockAABB) && !isSnappingToPrev) continue;
 
-        bool wasAbove = (prevBottom >= blockAABB.top - 0.15f);
+        bool wasAbove = (prevBottom >= blockAABB.top - 0.15f) || isSnappingToPrev;
         bool wasBelow = (prevTop <= blockAABB.bottom + 0.15f);
 
         if (!wasAbove && !wasBelow) {

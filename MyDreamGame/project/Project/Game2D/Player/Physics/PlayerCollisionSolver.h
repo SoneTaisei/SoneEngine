@@ -34,7 +34,7 @@ private:
     static AABB2D MakePartAABB(const Vector3& position, const HitPart& part);
 
     void ResolveStaticCollisionY(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosY, float moveDeltaY, float prevBottomOffset = 0.0f);
-    void ResolveDynamicCollisionY(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosY, float moveDeltaY, float prevBottomOffset = 0.0f);
+    void ResolveDynamicCollisionY(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosY, float moveDeltaY, float prevBottomOffset = 0.0f, ColliderComponent* prevStandingCollider = nullptr);
 
     void ResolveStaticCollisionX(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosX, float moveDeltaX);
     void ResolveDynamicCollisionX(PlayerState& state, const PlayerParams& params, const HitPart& part, float prevPosX, float moveDeltaX, float deltaTime);

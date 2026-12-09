@@ -154,8 +154,15 @@ void FallBlock::Update() {
         
         // 左右の激しいガタガタ振動（周波数を高く）
         shakeOffset.x = std::sin(fallDelayTimer_ * 90.0f) * shakeIntensity_ * (0.5f + 0.5f * progress);
-        // 徐々に下へ沈み込む演出
-        shakeOffset.y = -sinkAmount_ * (1.0f - std::cos(progress * 1.5707963f));
+        // 徐々に下へ沈み込む演出（コライダーも一緒に滑らかに沈めてプレイヤーの浮きを防止）
+        float prevY = currentPos_.y;
+        float targetY = initialPos_.y - sinkAmount_ * (1.0f - std::cos(progress * 1.5707963f));
+        currentPos_.y = targetY;
+        if (dt > 0.0001f) {
+            velocity_ = { 0.0f, (targetY - prevY) / dt, 0.0f };
+        } else {
+            velocity_ = { 0.0f, 0.0f, 0.0f };
+        }
 
         // 色を少し警戒色・ひび割れ予兆風に変化
         if (prc) {
@@ -183,8 +190,7 @@ void FallBlock::Update() {
                 }
                 velocity_ = { 0.0f, initVy, 0.0f }; // 落ち始めのわずかな初速
             }
-            currentPos_ = initialPos_;
-            currentPos_.y -= sinkAmount_;
+            currentPos_.y = initialPos_.y - sinkAmount_;
             if (prc) {
                 prc->SetColor(shakeColor_);
             }
@@ -277,8 +283,8 @@ void FallBlock::Update() {
     // コライダーの更新（速度をプレイヤーのプラットフォーム追従に渡す）
     if (cc) {
         cc->SetVelocity(velocity_);
-        // 揺れによる不要なコリジョンズレを防ぐためコライダーオフセットで補正
-        cc->SetBoxOffset({ -shakeOffset.x, -shakeOffset.y, 0.0f });
+        // 揺れによる不要なコリジョンズレを防ぐためX方向のシェイクのみオフセットで補正
+        cc->SetBoxOffset({ -shakeOffset.x, 0.0f, 0.0f });
     }
 
     // 毎フレームの接触フラグをリセット
