@@ -14,6 +14,8 @@
       <Platform>x64</Platform>
     </ProjectConfiguration>
     <ClInclude Include="Engine\Core\Utility\AABB2D.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h" />
     <ClInclude Include="Project\Game2D\IGameUI.h" />
     <ClInclude Include="Project\Scenes\GameSceneStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.h" />
@@ -23,8 +25,8 @@
     <ClInclude Include="Project\Game2D\Blocks\FallBlockStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h" />
-      <ClInclude Include="Project\Game2D\Blocks\MapUI.h" />
-</ItemGroup>
+    <ClInclude Include="Project\Game2D\Blocks\MapUI.h" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>

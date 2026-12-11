@@ -35,19 +35,19 @@ struct Skinned {
 Skinned Skinning(SkinningVertexShaderInput input) {
     Skinned skinned;
     
-    // 位置の変換
+    // Transform vertex position
     skinned.position = mul(input.position, gPalette[input.index.x].skeletonSpaceMatrix) * input.weight.x;
     skinned.position += mul(input.position, gPalette[input.index.y].skeletonSpaceMatrix) * input.weight.y;
     skinned.position += mul(input.position, gPalette[input.index.z].skeletonSpaceMatrix) * input.weight.z;
     skinned.position += mul(input.position, gPalette[input.index.w].skeletonSpaceMatrix) * input.weight.w;
-    skinned.position.w = 1.0f; // 確実に1を入れる
+    skinned.position.w = 1.0f; // Force w to 1.0
     
-    // 法線の変換
+    // Transform vertex normal
     skinned.normal = mul(input.normal, (float3x3)gPalette[input.index.x].skeletonSpaceInverseTransposeMatrix) * input.weight.x;
     skinned.normal += mul(input.normal, (float3x3)gPalette[input.index.y].skeletonSpaceInverseTransposeMatrix) * input.weight.y;
     skinned.normal += mul(input.normal, (float3x3)gPalette[input.index.z].skeletonSpaceInverseTransposeMatrix) * input.weight.z;
     skinned.normal += mul(input.normal, (float3x3)gPalette[input.index.w].skeletonSpaceInverseTransposeMatrix) * input.weight.w;
-    skinned.normal = normalize(skinned.normal); // 正規化して戻してあげる
+    skinned.normal = normalize(skinned.normal); // Renormalize after weighted blend
     
     return skinned;
 }
@@ -55,9 +55,9 @@ Skinned Skinning(SkinningVertexShaderInput input) {
 VertexShaderOutput main(SkinningVertexShaderInput input) {
     VertexShaderOutput output;
     
-    Skinned skinned = Skinning(input); // まずSkinning計算を行って、Skinning後の頂点情報を手に入れる
+    Skinned skinned = Skinning(input); // Compute skinned vertex position and normal first
     
-    // Skinning結果を使って変換
+    // Transform using the skinned result
     output.position = mul(skinned.position, gTransformationMatrix.WVP);
     output.worldPosition = mul(skinned.position, gTransformationMatrix.World).xyz;
     output.localPosition = input.position.xyz;

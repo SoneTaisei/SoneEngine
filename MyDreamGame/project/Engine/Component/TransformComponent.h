@@ -48,8 +48,15 @@ public:
     const Matrix4x4& GetWorldMatrix() const { return worldMatrix_; }
 
 private:
-    EulerTransform transform_{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} }; // ローカル変換情報（スケール・回転[rad]・座標）
-    Matrix4x4 worldMatrix_{};              // 親の変換を含む最終的なワールド行列
-    TransformComponent* parent_ = nullptr; // 親トランスフォームへの参照（非所有、未設定時はnullptr）
-    bool isDirty_ = true;                  // 行列の再計算が必要かどうかのダーティフラグ
+    // ローカル変換情報（スケール・回転[rad]・座標）
+    EulerTransform transform_{ {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f} };
+
+    // 親の変換を含む最終的なワールド行列
+    Matrix4x4 worldMatrix_{};
+
+    // 親トランスフォームへの参照（非所有、未設定時はnullptr）
+    TransformComponent* parent_ = nullptr;
+
+    // 値が変わったときだけ行列を再計算するためのフラグ（trueなら次のUpdateで再計算）
+    bool isDirty_ = true;
 };
