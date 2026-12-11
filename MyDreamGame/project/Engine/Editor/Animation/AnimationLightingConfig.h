@@ -3,11 +3,11 @@
 #include "Core/Utility/Vector3.h"
 #include "Core/Utility/Vector4.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <string>
 #include <fstream>
 #include <filesystem>
 #include <cmath>
-#include <numbers>
 #include <nlohmann/json.hpp>
 
 // アニメーションエディター専用のスタジオライティング設定
@@ -41,9 +41,8 @@ struct AnimationLightingConfig {
 
     // 水平角・仰角から方向ベクトルを自動再計算
     void RecalculateDirection() {
-        constexpr float kPi = static_cast<float>(std::numbers::pi);
-        float radH = horizontalAngleDeg * kPi / 180.0f;
-        float radE = elevationDeg * kPi / 180.0f;
+        float radH = horizontalAngleDeg * MathConstants::kDegToRad;
+        float radE = elevationDeg * MathConstants::kDegToRad;
         float cosE = std::cos(radE);
         float sinE = std::sin(radE);
 

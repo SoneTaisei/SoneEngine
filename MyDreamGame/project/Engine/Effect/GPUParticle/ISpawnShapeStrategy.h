@@ -1,8 +1,8 @@
 #pragma once
 #include <random>
-#include <numbers>
 #include <cmath>
 #include "GPUParticleData.h"
+#include "Core/MathConstants.h"
 
 // 発生形状の計算用インターフェース(Strategyの親)
 class ISpawnShapeStrategy {
@@ -29,7 +29,7 @@ public:
         std::uniform_real_distribution<float> distMinus1To1(-1.0f, 1.0f);
 
         // 水平方向の角度
-        float theta = dist01(rng) * 2.0f * std::numbers::pi_v<float>;
+        float theta = dist01(rng) * MathConstants::kTwoPi;
         // 垂直方向の角度
         float phi = std::acos(distMinus1To1(rng));
         // 中心からの距離
@@ -61,7 +61,7 @@ class ConeSpawnShape : public ISpawnShapeStrategy {
 public:
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
-        float theta = dist01(rng) * 2.0f * std::numbers::pi_v<float>;
+        float theta = dist01(rng) * MathConstants::kTwoPi;
         float r = std::sqrt(dist01(rng)) * data.shapeConeRadius;
         // 円錐の各軸方向のランダムなオフセットを計算
         return {r * std::cos(theta), 0.0f, r * std::sin(theta)};
@@ -73,7 +73,7 @@ class RingSpawnShape : public ISpawnShapeStrategy {
 public:
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
-        float theta = dist01(rng) * 2.0f * std::numbers::pi_v<float>;
+        float theta = dist01(rng) * MathConstants::kTwoPi;
         // リングの各軸方向のランダムなオフセットを計算
         return {data.shapeRadius * std::cos(theta), 0.0f, data.shapeRadius * std::sin(theta)};
     }

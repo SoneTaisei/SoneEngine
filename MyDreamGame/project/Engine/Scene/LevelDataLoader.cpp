@@ -1,6 +1,7 @@
 #include "LevelDataLoader.h"
 #include "Resource/Model/ModelManager.h"
 #include "Core/Utility/LogManager.h"
+#include "Core/MathConstants.h"
 #include <fstream>
 #include <sstream>
 #include <filesystem>
@@ -14,7 +15,7 @@
 using namespace LevelDataStructs;
 namespace fs = std::filesystem;
 
-constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
+using MathConstants::kDegToRad;
 
 // UTF-8 の std::string パスを Windows Unicode API 用の std::wstring に変換する
 static std::wstring Utf8ToWide(const std::string& str) {

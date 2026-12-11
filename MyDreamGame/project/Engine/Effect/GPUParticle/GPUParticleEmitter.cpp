@@ -2,8 +2,8 @@
 #include "Graphics/TextureManager.h"
 #include "Renderer/SrvManager.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <cmath>
-#include <numbers>
 #include <algorithm>
 #include <filesystem>
 
@@ -143,7 +143,7 @@ void GPUParticleEmitter::SpawnParticle() {
     }
 
     // 散開角度
-    float spreadRad = (data_.velocitySpread * std::numbers::pi_v<float>) / 180.0f;
+    float spreadRad = data_.velocitySpread * MathConstants::kDegToRad;
     Vector3 randDir = { distMinus1To1(randomEngine_), distMinus1To1(randomEngine_), distMinus1To1(randomEngine_) };
     float rLen = std::sqrt(randDir.x * randDir.x + randDir.y * randDir.y + randDir.z * randDir.z);
     if (rLen > 0.0001f) {
@@ -240,7 +240,7 @@ void GPUParticleEmitter::Update(float deltaTime, bool allowEmit) {
         if (axLen > 0.0001f) {
             orbitAxisNorm = { ax.x / axLen, ax.y / axLen, ax.z / axLen };
         }
-        float orbitAngle = (data_.orbitalSpeed * std::numbers::pi_v<float> / 180.0f) * deltaTime;
+        float orbitAngle = (data_.orbitalSpeed * MathConstants::kDegToRad) * deltaTime;
         orbitCosA = std::cos(orbitAngle);
         orbitSinA = std::sin(orbitAngle);
         orbitOneMinusCos = 1.0f - orbitCosA;

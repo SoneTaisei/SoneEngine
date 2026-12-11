@@ -10,6 +10,7 @@ Player2D::~Player2D() = default;
 #include "Editor/Replay/ReplayManager.h"
 #include "Resource/Model/ModelManager.h"
 #include "Component/ColliderComponent.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
@@ -201,7 +202,7 @@ void Player2D::Initialize() {
     Log("Player2D::Initialize: Loading Texture\n");
     uint32_t texHandle = TextureManager::GetInstance()->Load("resources/Object/School/human/white.png");
     Log("Player2D::Initialize: Getting Ring Primitive\n");
-    Primitive* ringPrimitive = PrimitiveManager::GetInstance()->GetRing(0.8f, 1.0f, 32, 0.0f, 2.0f * 3.14159f, {1,1,1,1}, {1,1,1,1}, false);
+    Primitive* ringPrimitive = PrimitiveManager::GetInstance()->GetRing(0.8f, 1.0f, 32, 0.0f, MathConstants::kTwoPi, {1,1,1,1}, {1,1,1,1}, false);
     
     Log("Player2D::Initialize: Loading Player 3D Model\n");
     Model* playerModel = ModelManager::GetInstance()->GetModel("resources/Object/Original/gaikotu", "scene.gltf");

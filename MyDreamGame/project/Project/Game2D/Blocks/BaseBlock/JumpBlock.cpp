@@ -2,6 +2,7 @@
 #include "Game2D/Player/Player2D.h"
 #include "Game2D/MapChip2D.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #ifdef USE_IMGUI
@@ -40,11 +41,11 @@ float JumpBlock::GetRotationZForDirection(BounceDirection dir) const {
     case BounceDirection::kCenter:
         return 0.0f;
     case BounceDirection::kRight:
-        return -1.570796327f; // -π/2 (時計回り90度)
+        return -MathConstants::kHalfPi; // -π/2 (時計回り90度)
     case BounceDirection::kLeft:
-        return 1.570796327f;  // +π/2 (反時計回り90度)
+        return MathConstants::kHalfPi;  // +π/2 (反時計回り90度)
     case BounceDirection::kDown:
-        return 3.141592654f;  // π (180度)
+        return MathConstants::kPi;      // π (180度)
     default:
         return 0.0f;
     }

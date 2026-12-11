@@ -1,4 +1,5 @@
 #include "Fullscreen.hlsli"
+#include "MathConstants.hlsli"
 
 Texture2D<float32_t4> gTexture : register(t0);
 SamplerState gSampler : register(s0);
@@ -13,8 +14,6 @@ ConstantBuffer<GaussianParams> gGaussianParams : register(b0);
 struct PixelShaderOutput {
     float32_t4 color : SV_TARGET0;
 };
-
-static const float32_t PI = 3.14159265f;
 
 // 2D Gaussian function
 float gauss(float x, float y, float sigma) {

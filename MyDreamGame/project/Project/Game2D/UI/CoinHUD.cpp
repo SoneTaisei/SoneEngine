@@ -10,6 +10,7 @@
 #include <cmath>
 #include <string>
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 
 void CoinHUD::Initialize(SpriteCommon* spriteCommon) {
     spriteCommon_ = spriteCommon;
@@ -124,7 +125,7 @@ void CoinHUD::Draw() {
     float scaleAnim = 1.0f;
     if (coinPopAnimTimer_ > 0.0f) {
         float progress = coinPopAnimTimer_ / 0.35f;
-        scaleAnim = 1.0f + 0.4f * std::sin(progress * 3.14159265f);
+        scaleAnim = 1.0f + 0.4f * std::sin(progress * MathConstants::kPi);
     }
 
     float currentIconSize = iconSize * scaleAnim;

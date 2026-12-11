@@ -1,9 +1,8 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
-#include <numbers>
-#include "GPUParticleData.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 
 class IBillboardStrategy {
 public:
@@ -36,7 +35,7 @@ class AllAxisBillboard : public IBillboardStrategy {
 public:
     void Prepare(const Matrix4x4 &cameraMatrix) override {
         // カメラの向きに完全追従 (Y180度反転 + カメラ回転)
-        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(std::numbers::pi_v<float>);
+        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(MathConstants::kPi);
         billboardMatrix_ = TransformFunctions::Multiply(backToFrontMatrix, cameraMatrix);
         // 平行移動成分を0にして回転成分だけ取り出す
         billboardMatrix_.m[3][0] = 0.0f;
@@ -64,7 +63,7 @@ public:
         float camForwardX = cameraMatrix.m[2][0];
         float camForwardZ = cameraMatrix.m[2][2];
         float angleY = std::atan2(camForwardX, camForwardZ);
-        billboardMatrix_ = TransformFunctions::MakeRoteYMatrix(angleY + std::numbers::pi_v<float>);
+        billboardMatrix_ = TransformFunctions::MakeRoteYMatrix(angleY + MathConstants::kPi);
     }
 
     Matrix4x4 CalculateStateMatrix(

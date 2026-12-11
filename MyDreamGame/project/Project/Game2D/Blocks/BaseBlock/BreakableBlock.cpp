@@ -4,6 +4,7 @@
 #include "Game2D/MapChip2D.h"
 #include "Graphics/Camera/GameCamera.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <random>
 #include <cmath>
 #include <algorithm>
@@ -313,7 +314,7 @@ void BreakableBlock::BreakInternal(Player2D* player, const Vector3& inheritedDas
 
     // 破片を四方に射出
     std::mt19937 rng(1337 + GetChipX() * 100 + GetChipY());
-    std::uniform_real_distribution<float> distAngle(-3.14159f, 3.14159f);
+    std::uniform_real_distribution<float> distAngle(-MathConstants::kPi, MathConstants::kPi);
     std::uniform_real_distribution<float> distSpeed(4.0f, 9.0f);
     std::uniform_real_distribution<float> distRot(-12.0f, 12.0f);
     std::uniform_real_distribution<float> distOffset(-0.2f, 0.2f);

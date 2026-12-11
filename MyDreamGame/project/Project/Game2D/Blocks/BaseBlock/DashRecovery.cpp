@@ -9,6 +9,7 @@
 #include "Effect/GPUParticle/GPUParticleSystem.h"
 #include "Core/Utility/TransformFunctions.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <format>
 #ifdef USE_IMGUI
@@ -95,7 +96,7 @@ void DashRecovery::Update() {
             respawnAnimTimer_ -= animDeltaTime;
             float t = 1.0f - (respawnAnimTimer_ / respawnAnimDuration_);
             // 0 -> 1.25 -> 1.0 のバウンド拡縮
-            float scalePop = 1.0f + 0.25f * std::sin(t * 3.14159265f);
+            float scalePop = 1.0f + 0.25f * std::sin(t * MathConstants::kPi);
             currentScale.x *= scalePop;
             currentScale.y *= scalePop;
         }

@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/Utility/Vector3.h"
+#include "Core/MathConstants.h"
 #include <cmath>
-#include <numbers>
 
 #ifdef USE_IMGUI
 #include "imgui.h"
@@ -27,10 +27,10 @@ struct VisionCone {
 
     // 度数法での角度設定ヘルパー
     void SetAngleDegree(float halfAngleDeg) {
-        halfAngleRad = halfAngleDeg * (std::numbers::pi_v<float> / 180.0f);
+        halfAngleRad = halfAngleDeg * MathConstants::kDegToRad;
     }
     float GetAngleDegree() const {
-        return halfAngleRad * (180.0f / std::numbers::pi_v<float>);
+        return halfAngleRad * MathConstants::kRadToDeg;
     }
 
     // Y軸回転（3D左右旋回）から前方向を設定（ラジアン）

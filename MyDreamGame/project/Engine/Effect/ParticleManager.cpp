@@ -4,7 +4,7 @@
 #include "Renderer/SrvManager.h"
 #include "Core/Utility/TransformFunctions.h"
 #include "Core/TimeManager.h"
-#include <numbers>
+#include "Core/MathConstants.h"
 
 ParticleManager::~ParticleManager() {
     if(particleCommon_) {
@@ -245,7 +245,7 @@ void ParticleManager::TransferToGPU(const Matrix4x4 &viewProjection) {
 
     if(isBillboard_) {
         // ONの場合 カメラの向きに合わせて回転を作る (既存の処理)
-        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(std::numbers::pi_v<float>);
+        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(MathConstants::kPi);
         billboardMatrix = TransformFunctions::Multiply(backToFrontMatrix, cameraMatrix);
         billboardMatrix.m[3][0] = 0.0f;
         billboardMatrix.m[3][1] = 0.0f;

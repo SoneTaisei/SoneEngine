@@ -8,6 +8,7 @@
 
 #include "GameObject/Object3D.h"
 #include "Component/AnimatorComponent.h"
+#include "Core/MathConstants.h"
 
 class GPUParticleSystem;
 
@@ -96,7 +97,7 @@ private:
     std::vector<DashRingParticle> dashRingParticles_;
 
     float visualTime_ = 0.0f;
-    float currentRotationY_ = -1.57079632f;
+    float currentRotationY_ = -MathConstants::kHalfPi;
     float climbBlendFactor_ = 0.0f;
     float wallClimbAnimTime_ = 0.0f;
     float holdingWallAnimTime_ = 0.0f;

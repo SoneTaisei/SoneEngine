@@ -1,5 +1,6 @@
 #include "MapUI.h"
 #include "BlockFactory.h"
+#include "Core/MathConstants.h"
 #ifdef USE_IMGUI
 #include <imgui.h>
 #endif
@@ -8,7 +9,7 @@
 REGISTER_BLOCK_CLASS(MapUI);
 
 namespace {
-    constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
+    using MathConstants::kDegToRad;
 }
 
 void MapUI::ApplyTransform() {

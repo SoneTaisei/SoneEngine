@@ -1,6 +1,6 @@
 #include "PrimitiveCone.h"
 #include "Core/Utility/TransformFunctions.h"
-#include <numbers>
+#include "Core/MathConstants.h"
 
 PrimitiveCone::PrimitiveCone(float radius, float height, uint32_t segments) : radius_(radius), height_(height), segments_(segments) {
 }
@@ -17,7 +17,7 @@ void PrimitiveCone::GenerateModelData() {
     modelData.vertices.push_back(tip);
 
     for (uint32_t i = 0; i <= segments_; ++i) {
-        float angle = 2.0f * std::numbers::pi_v<float> * i / segments_;
+        float angle = MathConstants::kTwoPi * i / segments_;
         float cosA = cosf(angle);
         float sinA = sinf(angle);
 

@@ -1,6 +1,7 @@
 #include "SkeletonDebugRenderer.h"
 #include "Resource/Primitive/PrimitiveManager.h"
 #include "Renderer/DirectXCommon/DirectXCommon.h"
+#include "Core/MathConstants.h"
 
 
 void SkeletonDebugRenderer::Initialize() {
@@ -54,7 +55,7 @@ void SkeletonDebugRenderer::Draw(const Skeleton& skeleton, const Matrix4x4& worl
                     rotateMatrix = TransformFunctions::MakeIdentity4x4();
                     if (up.y * dir.y < 0.0f) {
                         // 180度反転
-                        rotateMatrix = TransformFunctions::MakeRoteZMatrix(3.14159265f);
+                        rotateMatrix = TransformFunctions::MakeRoteZMatrix(MathConstants::kPi);
                     }
                 } else {
                     axis.x /= axisLen; axis.y /= axisLen; axis.z /= axisLen;

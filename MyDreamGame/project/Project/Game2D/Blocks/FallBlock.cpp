@@ -3,6 +3,7 @@
 #include "Game2D/Player/Player2D.h"
 #include "Game2D/MapChip2D.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include "Editor/Replay/ReplayManager.h"
 #include <cmath>
 #include <algorithm>
@@ -197,7 +198,7 @@ void FallBlock::UpdateShakingState(float dt) {
     currentShakeOffset_.x = std::sin(fallDelayTimer_ * 90.0f) * shakeIntensity_ * (0.5f + 0.5f * progress);
     // 徐々に下へ沈み込む演出（コライダーも一緒に滑らかに沈めてプレイヤーの浮きを防止）
     float prevY = currentPos_.y;
-    float targetY = initialPos_.y - sinkAmount_ * (1.0f - std::cos(progress * 1.5707963f));
+    float targetY = initialPos_.y - sinkAmount_ * (1.0f - std::cos(progress * MathConstants::kHalfPi));
     currentPos_.y = targetY;
     if (dt > 0.0001f) {
         velocity_ = { 0.0f, (targetY - prevY) / dt, 0.0f };

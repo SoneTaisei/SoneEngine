@@ -10,6 +10,7 @@
 #include "AnimationPreviewScene.h"
 #include "Component/AnimatorComponent.h"
 #include "Core/Utility/Animation.h"
+#include "Core/MathConstants.h"
 
 #include <imgui_internal.h>
 #include <cmath>
@@ -421,7 +422,7 @@ void AnimationInspector::DrawInspectorUI(SceneManager* sceneManager, AnimationEd
     }
 
     Vector3 euler = curQuat.ToEulerAngles();
-    float eulerDeg[3] = { euler.x * 180.0f / 3.14159265f, euler.y * 180.0f / 3.14159265f, euler.z * 180.0f / 3.14159265f };
+    float eulerDeg[3] = { euler.x * MathConstants::kRadToDeg, euler.y * MathConstants::kRadToDeg, euler.z * MathConstants::kRadToDeg };
     float eulerRad[3] = { euler.x, euler.y, euler.z };
 
     ImGui::TextColored(ImVec4(0.4f, 0.85f, 0.4f, 1.0f), "[R] 回転 (Rotation):");
@@ -440,9 +441,9 @@ void AnimationInspector::DrawInspectorUI(SceneManager* sceneManager, AnimationEd
     }
 
     if (ImGui::DragFloat3("ラジアン (Rad)##RotRad", eulerRad, 0.01f, -6.283f, 6.283f, "%.3f rad")) {
-        eulerDeg[0] = eulerRad[0] * 180.0f / 3.14159265f;
-        eulerDeg[1] = eulerRad[1] * 180.0f / 3.14159265f;
-        eulerDeg[2] = eulerRad[2] * 180.0f / 3.14159265f;
+        eulerDeg[0] = eulerRad[0] * MathConstants::kRadToDeg;
+        eulerDeg[1] = eulerRad[1] * MathConstants::kRadToDeg;
+        eulerDeg[2] = eulerRad[2] * MathConstants::kRadToDeg;
         rotChanged = true;
     }
     if (ImGui::IsItemActivated()) {
@@ -456,9 +457,9 @@ void AnimationInspector::DrawInspectorUI(SceneManager* sceneManager, AnimationEd
     }
 
     if (rotChanged) {
-        float rx = eulerDeg[0] * 3.14159265f / 180.0f;
-        float ry = eulerDeg[1] * 3.14159265f / 180.0f;
-        float rz = eulerDeg[2] * 3.14159265f / 180.0f;
+        float rx = eulerDeg[0] * MathConstants::kDegToRad;
+        float ry = eulerDeg[1] * MathConstants::kDegToRad;
+        float rz = eulerDeg[2] * MathConstants::kDegToRad;
         Quaternion newQ = MakeEulerQuat(rx, ry, rz);
 
         bool foundKey = false;

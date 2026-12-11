@@ -1114,6 +1114,7 @@
     </ClInclude>
     <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h" />
     <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h" />
+    <ClInclude Include="Engine\Core\MathConstants.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="externals\imgui\.editorconfig">

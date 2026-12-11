@@ -6,6 +6,7 @@
 #include "Resource/Model/ModelManager.h"
 #include "Core/Utility/LogManager.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include "Input/KeyboardInput.h"
 #include "Input/GamepadInput.h"
 #include "Scene/SceneManager.h"
@@ -78,11 +79,10 @@ void BlenderLevelTestScene::Initialize() {
     if (player_ && !levelData.players.empty()) {
         const auto& playerData = levelData.players[0];
         player_->SetTranslation(playerData.translation);
-        constexpr float degToRad = 3.14159265358979323846f / 180.0f;
         Vector3 radRotation = {
-            playerData.rotation.x * degToRad,
-            playerData.rotation.y * degToRad,
-            playerData.rotation.z * degToRad
+            playerData.rotation.x * MathConstants::kDegToRad,
+            playerData.rotation.y * MathConstants::kDegToRad,
+            playerData.rotation.z * MathConstants::kDegToRad
         };
         player_->SetRotation(radRotation);
     }
@@ -107,11 +107,10 @@ void BlenderLevelTestScene::Initialize() {
             enemy->Initialize(device, enemyModel);
 
             enemy->SetTranslation(enemyData.translation);
-            constexpr float degToRad = 3.14159265358979323846f / 180.0f;
             Vector3 radRotation = {
-                enemyData.rotation.x * degToRad,
-                enemyData.rotation.y * degToRad,
-                enemyData.rotation.z * degToRad
+                enemyData.rotation.x * MathConstants::kDegToRad,
+                enemyData.rotation.y * MathConstants::kDegToRad,
+                enemyData.rotation.z * MathConstants::kDegToRad
             };
             enemy->SetRotation(radRotation);
             enemy->SetName("EnemySpawn (" + (enemyData.fileName.empty() ? "default" : enemyData.fileName) + ")");

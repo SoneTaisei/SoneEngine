@@ -1,5 +1,6 @@
 #include "Object3d.hlsli"
 #include "DustMiasma.hlsli"
+#include "MathConstants.hlsli"
 
 Texture2D<float4> gTexture : register(t0);
 TextureCube<float4> gEnvironmentMap : register(t1);
@@ -357,7 +358,7 @@ float4 main(VertexShaderOutput input) : SV_TARGET {
         float dispersionShift = frac(fresnel * 1.35f + dot(normal, float3(0.35f, 0.65f, 0.25f)) * 0.45f);
 
         // Pure spectral rainbow dispersion (cyan -> violet -> amber/pink)
-        float3 spectralColor = 0.5f + 0.5f * cos(6.28318f * (dispersionShift + float3(0.0f, 0.33f, 0.67f)));
+        float3 spectralColor = 0.5f + 0.5f * cos(TWO_PI * (dispersionShift + float3(0.0f, 0.33f, 0.67f)));
 
         // Hue-shifted color revolving around baseColor (+/- 54 degrees)
         float angle = (dispersionShift - 0.5f) * 1.9f;

@@ -13,6 +13,7 @@
       <Configuration>Release</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ClInclude Include="Engine\Core\MathConstants.h" />
     <ClInclude Include="Engine\Core\Utility\AABB2D.h" />
     <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h" />
     <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h" />
