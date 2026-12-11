@@ -1,7 +1,8 @@
 #include "SnowParticle.h"
+#include "Core/TimeManager.h"
 
 void SnowParticle::Update() {
-    const float kDeltaTime = 1.0f / 60.0f; // 固定フレームレート前提
+    const float kDeltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     // ■■■ 1. 新規発生処理 (追加) ■■■
     // エミッタのタイマーを進める

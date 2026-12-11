@@ -101,6 +101,7 @@ BlockClassGenResult BlockClassGenerator::GenerateBlockClass(const BlockClassGenP
     std::ostringstream cppStream;
     cppStream << "#include \"" << headerFileName << "\"\n";
     cppStream << "#include \"BlockFactory.h\"\n";
+    cppStream << "#include \"Core/TimeManager.h\"\n";
     cppStream << "#include \"Game2D/Player/Player2D.h\"\n";
     cppStream << "#ifdef USE_IMGUI\n";
     cppStream << "#include <imgui.h>\n";
@@ -127,7 +128,7 @@ BlockClassGenResult BlockClassGenerator::GenerateBlockClass(const BlockClassGenP
     cppStream << "    BaseMapObject::Update();\n\n";
     cppStream << "    if (!isActive_) return;\n\n";
     cppStream << "    // TODO: ここに毎フレームの更新ロジックを記述します\n";
-    cppStream << "    timer_ += 1.0f / 60.0f;\n";
+    cppStream << "    timer_ += TimeManager::GetInstance().GetDeltaTime();\n";
     cppStream << "}\n\n";
     cppStream << "void " << params.className << "::OnCollision(Player2D* player) {\n";
     cppStream << "    // TODO: プレイヤーが接触した瞬間の処理（ダメージ、反発、アイテム取得など）\n";

@@ -1,5 +1,8 @@
 #pragma once
 #include "BaseBlock/BaseMovingBlock.h"
+#include "State/StateMachine.h"
+#include "FallBlockStates.h"
+#include <memory>
 #include <vector>
 
 /// <summary>
@@ -7,14 +10,6 @@
 /// </summary>
 class FallBlock : public BaseMovingBlock {
 public:
-    enum class State {
-        Idle,           // 待機状態
-        Shaking,        // 落下前の予兆（揺れ・沈み込み）
-        Falling,        // 物理落下中（重力加速度）
-        Landed,         // 着地停止
-        Respawning      // リスポーン待機
-    };
-
     using BaseMovingBlock::BaseMovingBlock;
 
     // 初期化処理（モデル・マテリアル・コライダーのセットアップ）
@@ -24,7 +19,10 @@ public:
     void Update() override;
 
     // 当たり判定の性質
-    bool IsSolid() const override { return isSolid_ && (state_ != State::Respawning); }
+    bool IsSolid() const override {
+        auto* s = GetCurrentState();
+        return isSolid_ && (s ? s->IsSolid() : true);
+    }
     bool IsOneWay() const override { return false; }
 
     Vector3 GetVelocity() const override { return velocity_; }
@@ -52,7 +50,32 @@ public:
     void AddConnectedBlock(FallBlock* block);
     void ClearConnectedBlocks();
     const std::vector<FallBlock*>& GetConnectedBlocks() const { return connectedFallBlocks_; }
-    State GetState() const { return state_; }
+
+    // ステートマシン管理
+    void ChangeState(std::unique_ptr<IFallBlockState> nextState) {
+        stateMachine_.ChangeState(std::move(nextState), this);
+    }
+    IFallBlockState* GetCurrentState() const {
+        return static_cast<IFallBlockState*>(stateMachine_.GetCurrentState());
+    }
+    bool IsLanded() const {
+        auto* s = GetCurrentState();
+        return s && s->IsLanded();
+    }
+
+    // --- 各ステートから呼び出される状態処理ヘルパー ---
+    void EnterIdleState();
+    void UpdateIdleState();
+    void EnterShakingState();
+    void UpdateShakingState(float dt);
+    void ExitShakingState();
+    bool IsShakeFinished() const { return fallDelayTimer_ >= shakeDuration_; }
+    void EnterFallingState();
+    void UpdateFallingState(float dt);
+    void EnterLandedState();
+    void UpdateLandedState(float dt);
+    void EnterRespawningState();
+    void UpdateRespawningState(float dt);
 
     // デフォルトカラーの設定
     void SetDefaultColor(const Vector4& color);
@@ -75,7 +98,8 @@ private:
     void UpdateShakeColor();
 
 private:
-    State state_ = State::Idle;
+    StateMachine<FallBlock> stateMachine_;
+    Vector3 currentShakeOffset_{ 0.0f, 0.0f, 0.0f };
 
     // 位置・速度・サイズ
     Vector3 initialPos_{ 0.0f, 0.0f, 0.0f };

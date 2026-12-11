@@ -20,6 +20,8 @@
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.h" />
     <ClInclude Include="Project\Game2D\Blocks\FallBlock.h" />
+    <ClInclude Include="Project\Game2D\Blocks\FallBlockStates.h" />
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h" />
       <ClInclude Include="Project\Game2D\Blocks\MapUI.h" />
 </ItemGroup>
@@ -232,6 +234,8 @@
     <ClCompile Include="Project\Game2D\Blocks\MapUI.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\Lvy.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\FallBlock.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\FallBlockStates.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.cpp" />
     <ClCompile Include="Engine\GameObject\GameObject.cpp" />

@@ -330,6 +330,9 @@
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlock.cpp">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.cpp">
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\RailBlock.cpp">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClCompile>
@@ -532,6 +535,9 @@
       <Filter>Project\Game2D\Blocks</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\FallBlock.cpp">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\FallBlockStates.cpp">
       <Filter>Project\Game2D\Blocks</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\Lvy.cpp">
@@ -905,6 +911,9 @@
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlock.h">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.h">
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
+    </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\RailBlock.h">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClInclude>
@@ -1080,6 +1089,9 @@
       <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\FallBlock.h">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\FallBlockStates.h">
       <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h">

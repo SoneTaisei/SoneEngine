@@ -1,11 +1,11 @@
 #include "WindParticle.h"
+#include "Core/TimeManager.h"
 
 void WindParticle::Update() {
     // -------------------------------------------------
     // 1. 新しいパーティクルの発生処理 (Emitter)
     // -------------------------------------------------
-    // 1/60秒単位で処理が進むと仮定 (可変フレームレートなら引数でdeltaTimeをもらう必要があります)
-    const float kDeltaTime = 1.0f / 60.0f;
+    const float kDeltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     GetEmitter().frequencyTime += kDeltaTime;
 
