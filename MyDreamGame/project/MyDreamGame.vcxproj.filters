@@ -424,7 +424,7 @@
       <Filter>Engine\Resource\Primitive\Primitive</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\AutoDebug\AutoPlayBridge.cpp">
-      <Filter>Project\Game2D\Player</Filter>
+      <Filter>Project\Game2D\AutoDebug</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Player\PlayerInput.cpp">
       <Filter>Project\Game2D\Player</Filter>
@@ -972,7 +972,7 @@
       <Filter>Engine\Editor\Replay</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\AutoDebug\AutoPlayBridge.h">
-      <Filter>Project\Game2D\Player</Filter>
+      <Filter>Project\Game2D\AutoDebug</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Player\PlayerInput.h">
       <Filter>Project\Game2D\Player</Filter>
@@ -1112,9 +1112,15 @@
     <ClInclude Include="Project\Game2D\Blocks\MapUI.h">
       <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
-    <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h" />
-    <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h" />
-    <ClInclude Include="Engine\Core\MathConstants.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h">
+      <Filter>Engine\Effect\GPUParticle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h">
+      <Filter>Engine\Effect\GPUParticle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Core\MathConstants.h">
+      <Filter>Engine\Core</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="externals\imgui\.editorconfig">
@@ -1271,6 +1277,9 @@
     </Filter>
     <Filter Include="Project\Game2D">
       <UniqueIdentifier>{f6303e04-941d-4116-b0cb-06fd727a4fc5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Project\Game2D\AutoDebug">
+      <UniqueIdentifier>{df3d5a19-62da-4882-bdce-db97cb5a086a}</UniqueIdentifier>
     </Filter>
     <Filter Include="Project\Game2D\UI">
       <UniqueIdentifier>{e8b62831-2947-4f6b-8521-72f5c9314781}</UniqueIdentifier>
