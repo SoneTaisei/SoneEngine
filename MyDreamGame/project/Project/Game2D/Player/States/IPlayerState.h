@@ -1,4 +1,5 @@
 #pragma once
+#include "Core/Utility/Vector4.h"
 
 class Player2D;
 class MapChip2D;
@@ -18,4 +19,8 @@ public:
 
     // 状態から抜ける時の処理
     virtual void Exit(Player2D* player) {}
+
+    // デバッグ表示用の状態名と表示色
+    virtual const char* GetStateName() const = 0;
+    virtual Vector4 GetDebugColor() const { return { 1.0f, 1.0f, 1.0f, 1.0f }; }
 };

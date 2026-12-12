@@ -9,6 +9,7 @@
 #include "Effect/GPUParticle/GPUParticleSystem.h"
 #include "Core/Utility/TransformFunctions.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <format>
 #ifdef USE_IMGUI
@@ -75,7 +76,7 @@ void DashRecovery::Update() {
             respawnAnimTimer_ -= dt;
             float t = 1.0f - (respawnAnimTimer_ / respawnAnimDuration_);
             // 0 -> 1.25 -> 1.0 のバウンド拡縮
-            float scalePop = 1.0f + 0.25f * std::sin(t * 3.14159265f);
+            float scalePop = 1.0f + 0.25f * std::sin(t * MathConstants::kPi);
             currentScale.x *= scalePop;
             currentScale.y *= scalePop;
         }
@@ -86,7 +87,13 @@ void DashRecovery::Update() {
                 tc->SetRotation({ 0.0f, rotY, 0.0f });
                 tc->SetScale(currentScale);
             }
-            if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+            auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>();
+            if (mrc) {
+                mrc->SetColor(color_);
+                if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+                    prc->SetAlpha(0.0f);
+                }
+            } else if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
                 prc->SetColor(color_);
             }
         }
@@ -106,9 +113,15 @@ void DashRecovery::Update() {
                 tc->SetRotation({ 0.0f, 0.0f, 0.0f });
                 tc->SetScale({ baseScale_.x * 0.5f, baseScale_.y * 0.5f, baseScale_.z * 0.5f });
             }
-            if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
-                Vector4 ghostColor = color_;
-                ghostColor.w = inactiveAlpha_;
+            Vector4 ghostColor = color_;
+            ghostColor.w = inactiveAlpha_;
+            auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>();
+            if (mrc) {
+                mrc->SetColor(ghostColor);
+                if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+                    prc->SetAlpha(0.0f);
+                }
+            } else if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
                 prc->SetColor(ghostColor);
             }
         }
@@ -231,7 +244,12 @@ void DashRecovery::Respawn() {
             cc->SetLayerMask(kLayerBlock);
             cc->SetIsSolid(IsSolid());
         }
-        if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+        if (auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>()) {
+            mrc->SetColor(color_);
+            if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+                prc->SetAlpha(0.0f);
+            }
+        } else if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
             prc->SetColor(color_);
         }
     }
@@ -263,11 +281,36 @@ void DashRecovery::SetProperties(const nlohmann::json& properties) {
         color_.y = properties["color"][1].get<float>();
         color_.z = properties["color"][2].get<float>();
         color_.w = properties["color"][3].get<float>();
+        SetBaseColor(color_);
+    }
+}
+
+void DashRecovery::GetProperties(nlohmann::json& properties) const {
+    properties["respawnTime"] = respawnTime_;
+    properties["isSolid"] = isSolid_;
+    properties["hitstopDuration"] = hitstopDuration_;
+    properties["cameraShakePower"] = cameraShakePower_;
+    properties["useBurstTrigger"] = useBurstTrigger_;
+}
+
+void DashRecovery::SetBaseColor(const Vector4& color) {
+    color_ = color;
+    if (GetGameObject()) {
+        Vector4 applied = isActive_ ? color_ : Vector4{ color_.x, color_.y, color_.z, inactiveAlpha_ };
+        if (auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>()) {
+            mrc->SetColor(applied);
+            if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+                prc->SetAlpha(0.0f);
+            }
+        } else if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+            prc->SetColor(applied);
+        }
     }
 }
 
 void DashRecovery::Reset() {
-    BaseBlock::Reset();
+    BaseMapObject::Reset();
+    sGlobalCollectCooldown_ = 0.0f;
     isActive_ = true;
     respawnTimer_ = 0.0f;
     respawnAnimTimer_ = 0.0f;
@@ -284,7 +327,12 @@ void DashRecovery::Reset() {
             tc->SetScale(baseScale_);
             tc->SetRotation({ 0.0f, 0.0f, 0.0f });
         }
-        if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+        if (auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>()) {
+            mrc->SetColor(color_);
+            if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+                prc->SetAlpha(0.0f);
+            }
+        } else if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
             prc->SetColor(color_);
         }
         if (auto* cc = GetGameObject()->GetComponent<ColliderComponent>()) {

@@ -7,9 +7,9 @@
 /// BreakableBlock - 通常時は普通のブロックとして機能し、
 /// ダッシュで激突した時のみ破壊されるブロッククラス
 /// </summary>
-class BreakableBlock : public BaseBlock {
+class BreakableBlock : public BaseMapObject {
 public:
-    using BaseBlock::BaseBlock;
+    using BaseMapObject::BaseMapObject;
 
     // 初期化処理（モデル・マテリアル・コライダー・破片演出のセットアップ）
     void Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) override;
@@ -44,6 +44,12 @@ public:
 
     // JSONプロパティの読み込み（エディタのインスペクターからのパラメータ設定）
     void SetProperties(const nlohmann::json& properties) override;
+    void GetProperties(nlohmann::json& properties) const override;
+
+    // JSON/エディタ定義のベースカラー・スケール反映（本体と破片の色を同期）
+    void SetBaseColor(const Vector4& color) override;
+    void SetBaseScale(const Vector3& scale) override { baseScale_ = scale; }
+    const Vector4& GetBlockColor() const { return blockColor_; }
 
     // ステージ再開時・リトライ時の状態リセット処理
     void Reset() override;

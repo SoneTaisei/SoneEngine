@@ -36,6 +36,9 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
         }
 #endif
         app->GetSceneManager()->ChangeScene(SceneFactory::CreateScene(startScene));
+#ifndef USE_IMGUI
+        app->GetSceneManager()->StartFadeIn();
+#endif
 
         // メインループの実行
         app->Run();

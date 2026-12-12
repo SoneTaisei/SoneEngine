@@ -4,6 +4,7 @@
 #include "Resource/Primitive/PrimitiveManager.h"
 #include "Graphics/TextureManager.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include "Editor/Replay/ReplayManager.h"
 #ifdef USE_IMGUI
 #include "Editor/EditorManager/EditorManager.h"
@@ -38,7 +39,7 @@ void PatrolEnemyBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive,
 
     tc->SetScale({ radius_ * 2.0f, radius_ * 2.0f, radius_ * 2.0f });
     tc->SetPosition(currentPos_);
-    tc->SetRotation({ 0.0f, 1.57079632f, 0.0f }); // ボタンを正面（カメラ側）に向ける
+    tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f }); // ボタンを正面（カメラ側）に向ける
 
     SetupCollider();
 }
@@ -55,7 +56,7 @@ void PatrolEnemyBlock::Update() {
         if (GetGameObject()) {
             if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
                 tc->SetPosition(startPos_);
-                tc->SetRotation({0.0f, 1.57079632f, 0.0f});
+                tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f });
             }
             GetGameObject()->Update();
         }
@@ -77,7 +78,7 @@ void PatrolEnemyBlock::Update() {
         if (wallChipX < 0 || wallChipX >= GetMap()->GetWidth()) {
             moveDir_ = -moveDir_;
         } else {
-            BaseBlock *wallBlock = GetMap()->GetBlock(wallChipX, chipY);
+            BaseMapObject *wallBlock = GetMap()->GetBlock(wallChipX, chipY);
             if (wallBlock && wallBlock->IsSolid()) {
                 moveDir_ = -moveDir_;
             }
@@ -92,7 +93,7 @@ void PatrolEnemyBlock::Update() {
 
             bool hasFloor = false;
             if (floorChipX >= 0 && floorChipX < GetMap()->GetWidth() && floorChipY >= 0 && floorChipY < GetMap()->GetHeight()) {
-                BaseBlock *floorBlock = GetMap()->GetBlock(floorChipX, floorChipY);
+                BaseMapObject *floorBlock = GetMap()->GetBlock(floorChipX, floorChipY);
                 if (floorBlock && floorBlock->IsSolid()) {
                     hasFloor = true;
                 }
@@ -110,7 +111,7 @@ void PatrolEnemyBlock::Update() {
 
         isOnGround_ = false;
         if (underChipX >= 0 && underChipX < GetMap()->GetWidth() && underChipY >= 0 && underChipY < GetMap()->GetHeight()) {
-            BaseBlock *underBlock = GetMap()->GetBlock(underChipX, underChipY);
+            BaseMapObject *underBlock = GetMap()->GetBlock(underChipX, underChipY);
             if (underBlock && underBlock->IsSolid()) {
                 float blockTopY = GetMap()->ChipToWorldY(underChipY) + GetMap()->GetChipSize(); // ブロックの上面（底辺 + 高さ）
                 if (nextY - radius_ <= blockTopY && velocity_.y <= 0.0f) {
@@ -135,7 +136,7 @@ void PatrolEnemyBlock::Update() {
     if (GetGameObject()) {
         if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
             tc->SetPosition(currentPos_);
-            tc->SetRotation({ 0.0f, 1.57079632f, rollAngle_ });
+            tc->SetRotation({ 0.0f, MathConstants::kHalfPi, rollAngle_ });
         }
         GetGameObject()->Update();
     }
@@ -162,7 +163,7 @@ void PatrolEnemyBlock::Reset() {
     if (GetGameObject()) {
         if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
             tc->SetPosition(currentPos_);
-            tc->SetRotation({ 0.0f, 1.57079632f, 0.0f });
+            tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f });
         }
     }
 }

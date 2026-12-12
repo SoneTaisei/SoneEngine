@@ -5,6 +5,7 @@
 #include <d3d12.h>
 #include <nlohmann/json.hpp>
 #include "Core/Utility/Structs.h"
+#include "Core/MathConstants.h"
 #include "GameObject/PrimitiveObject.h"
 
 // ワールド配置GIF（板ポリ）の設定構造体
@@ -18,7 +19,7 @@ struct WorldGifConfig {
     bool isLoop = true;
 
     Vector3 translation = { 0.0f, 0.0f, 0.0f };
-    Vector3 rotation = { -1.5707963f, 0.0f, 0.0f }; // 2.5Dゲーム視点向けに垂直（X-Y平面）初期化
+    Vector3 rotation = { -MathConstants::kHalfPi, 0.0f, 0.0f }; // 2.5Dゲーム視点向けに垂直（X-Y平面）初期化
     Vector3 scale = { 1.0f, 1.0f, 1.0f };
     Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 

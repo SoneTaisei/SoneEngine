@@ -1,6 +1,6 @@
 #include "PrimitiveCylinder.h"
+#include "Core/MathConstants.h"
 #include <cmath>
-#include <numbers>
 
 PrimitiveCylinder::PrimitiveCylinder(float radius, float height, uint32_t segments) : radius_(radius), height_(height), segments_(segments) {
 }
@@ -12,7 +12,7 @@ void PrimitiveCylinder::GenerateModelData() {
     float kBottomRadius = radius_;
     float kHeight = height_;
     uint32_t kCylinderDivide = segments_;
-    float radianPerDivide = 2.0f * std::numbers::pi_v<float> / float(kCylinderDivide);
+    float radianPerDivide = MathConstants::kTwoPi / float(kCylinderDivide);
 
     for (uint32_t index = 0; index < kCylinderDivide; ++index) {
         float sinVal = std::sin(index * radianPerDivide);

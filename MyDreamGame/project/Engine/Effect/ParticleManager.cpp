@@ -4,8 +4,7 @@
 #include "Renderer/SrvManager.h"
 #include "Core/Utility/TransformFunctions.h"
 #include "Core/TimeManager.h"
-#include <numbers>
-//#include "imgui.h"
+#include "Core/MathConstants.h"
 
 ParticleManager::~ParticleManager() {
     if(particleCommon_) {
@@ -84,7 +83,7 @@ void ParticleManager::Initialize(ID3D12GraphicsCommandList *commandList,Particle
     materialData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
     materialData_->lightingType = 0;
     materialData_->uvTransform = TransformFunctions::MakeIdentity4x4();
-    // materialResource_->Unmap(0, nullptr); // 書き続けるならUnmapしない
+    // 書き続けるためUnmapしない
 
     // 4. テクスチャ読み込み
     // コマンドリストが必要なのでParticleCommonから取得するか、TextureManager::Loadのタイミングを考える必要がある
@@ -217,7 +216,6 @@ void ParticleManager::DrawImGui() {
 
 
     // Emitterの座標を決める
-    // 元の記述: ImGui::DragFloat3("EmitterTranslate", &emitter.transform.translate.x, 0.01f, -100.0f, 100.0f);
 
     // ウィンドウが乱立しないようCollapsingHeader等で囲むのが一般的ですが、
     // まずは元の通りに実装します。
@@ -247,7 +245,7 @@ void ParticleManager::TransferToGPU(const Matrix4x4 &viewProjection) {
 
     if(isBillboard_) {
         // ONの場合 カメラの向きに合わせて回転を作る (既存の処理)
-        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(std::numbers::pi_v<float>);
+        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(MathConstants::kPi);
         billboardMatrix = TransformFunctions::Multiply(backToFrontMatrix, cameraMatrix);
         billboardMatrix.m[3][0] = 0.0f;
         billboardMatrix.m[3][1] = 0.0f;

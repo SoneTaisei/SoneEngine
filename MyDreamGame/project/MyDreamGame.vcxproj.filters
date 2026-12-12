@@ -49,28 +49,28 @@
       <Filter>Engine\Renderer</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorCommandManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorConfigManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorHierarchy.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorInspector.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorLayoutManager.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorMenuBar.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\EditorManager\EditorReplayUI.cpp">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClCompile>
     <ClCompile Include="externals\imgui\backends\imgui_impl_dx12.cpp">
       <Filter>externals\imgui\backends</Filter>
@@ -98,15 +98,6 @@
     </ClCompile>
     <ClCompile Include="Engine\Resource\Model\ModelManager.cpp">
       <Filter>Engine\Resource\Model</Filter>
-    </ClCompile>
-    <ClCompile Include="Project\Effect\SnowParticle.cpp">
-      <Filter>Project\Effect</Filter>
-    </ClCompile>
-    <ClCompile Include="Project\Effect\BaseEffect\RingEffect.cpp">
-      <Filter>Project\Effect\BaseEffect</Filter>
-    </ClCompile>
-    <ClCompile Include="Project\Effect\BaseEffect\CylinderEffect.cpp">
-      <Filter>Project\Effect\BaseEffect</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Graphics\Camera\GameCamera.cpp">
       <Filter>Engine\Graphics\Camera</Filter>
@@ -264,9 +255,6 @@
     <ClCompile Include="Engine\Platform\WindowsApplication.cpp">
       <Filter>Engine\Platform</Filter>
     </ClCompile>
-    <ClCompile Include="Project\Effect\windowParticle.cpp">
-      <Filter>Project\Effect</Filter>
-    </ClCompile>
     <ClCompile Include="Engine\Renderer\SrvManager.cpp">
       <Filter>Engine\Renderer</Filter>
     </ClCompile>
@@ -312,6 +300,9 @@
     <ClCompile Include="Project\Game2D\UI\CoinHUD.cpp">
       <Filter>Project\Game2D\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\UI\StaminaHUD.cpp">
+      <Filter>Project\Game2D\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\UI\PauseMenu.cpp">
       <Filter>Project\Game2D\UI</Filter>
     </ClCompile>
@@ -337,6 +328,9 @@
       <Filter>Project\Game2D</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlock.cpp">
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.cpp">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\RailBlock.cpp">
@@ -429,11 +423,26 @@
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveStar.cpp">
       <Filter>Engine\Resource\Primitive\Primitive</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\AutoDebug\AutoPlayBridge.cpp">
+      <Filter>Project\Game2D\AutoDebug</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\Player\PlayerInput.cpp">
       <Filter>Project\Game2D\Player</Filter>
     </ClCompile>
     <ClCompile Include="Project\Game2D\Player\PlayerPhysics.cpp">
       <Filter>Project\Game2D\Player</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerMovement.cpp">
+      <Filter>Project\Game2D\Player\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerJump.cpp">
+      <Filter>Project\Game2D\Player\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerDash.cpp">
+      <Filter>Project\Game2D\Player\Physics</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerCollisionSolver.cpp">
+      <Filter>Project\Game2D\Player\Physics</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Collision\CollisionFunctions.cpp">
       <Filter>Engine\Collision</Filter>
@@ -528,7 +537,19 @@
     <ClCompile Include="Project\Game2D\Blocks\FallBlock.cpp">
       <Filter>Project\Game2D\Blocks</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\FallBlockStates.cpp">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\Blocks\Lvy.cpp">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Scenes\GameSceneStates.cpp">
+      <Filter>Project\Scenes</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.cpp">
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
+    </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\MapUI.cpp">
       <Filter>Project\Game2D\Blocks</Filter>
     </ClCompile>
   </ItemGroup>
@@ -552,28 +573,28 @@
       <Filter>Engine\Editor</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorCommandManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorConfigManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorHierarchy.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorInspector.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorLayoutManager.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorMenuBar.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\EditorManager\EditorReplayUI.h">
-      <Filter>Engine\Editor</Filter>
+      <Filter>Engine\Editor\EditorManager</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\Replay\PhysicsAStar.h">
       <Filter>Engine\Editor\Replay</Filter>
@@ -601,15 +622,6 @@
     </ClInclude>
     <ClInclude Include="Engine\Resource\Model\ModelManager.h">
       <Filter>Engine\Resource\Model</Filter>
-    </ClInclude>
-    <ClInclude Include="Project\Effect\SnowParticle.h">
-      <Filter>Project\Effect</Filter>
-    </ClInclude>
-    <ClInclude Include="Project\Effect\BaseEffect\RingEffect.h">
-      <Filter>Project\Effect\BaseEffect</Filter>
-    </ClInclude>
-    <ClInclude Include="Project\Effect\BaseEffect\CylinderEffect.h">
-      <Filter>Project\Effect\BaseEffect</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Graphics\Camera\GameCamera.h">
       <Filter>Engine\Graphics\Camera</Filter>
@@ -776,9 +788,6 @@
     <ClInclude Include="Engine\Platform\WindowsApplication.h">
       <Filter>Engine\Platform</Filter>
     </ClInclude>
-    <ClInclude Include="Project\Effect\windowParticle.h">
-      <Filter>Project\Effect</Filter>
-    </ClInclude>
     <ClInclude Include="Engine\Renderer\SrvManager.h">
       <Filter>Engine\Renderer</Filter>
     </ClInclude>
@@ -869,6 +878,9 @@
     <ClInclude Include="Project\Game2D\UI\CoinHUD.h">
       <Filter>Project\Game2D\UI</Filter>
     </ClInclude>
+    <ClInclude Include="Project\Game2D\UI\StaminaHUD.h">
+      <Filter>Project\Game2D\UI</Filter>
+    </ClInclude>
     <ClInclude Include="Project\Game2D\UI\PauseMenu.h">
       <Filter>Project\Game2D\UI</Filter>
     </ClInclude>
@@ -897,6 +909,9 @@
       <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlock.h">
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.h">
       <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\RailBlock.h">
@@ -956,11 +971,26 @@
     <ClInclude Include="Engine\Editor\Replay\LevelEvolutionAI.h">
       <Filter>Engine\Editor\Replay</Filter>
     </ClInclude>
+    <ClInclude Include="Project\Game2D\AutoDebug\AutoPlayBridge.h">
+      <Filter>Project\Game2D\AutoDebug</Filter>
+    </ClInclude>
     <ClInclude Include="Project\Game2D\Player\PlayerInput.h">
       <Filter>Project\Game2D\Player</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Player\PlayerPhysics.h">
       <Filter>Project\Game2D\Player</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerMovement.h">
+      <Filter>Project\Game2D\Player\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerJump.h">
+      <Filter>Project\Game2D\Player\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerDash.h">
+      <Filter>Project\Game2D\Player\Physics</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerCollisionSolver.h">
+      <Filter>Project\Game2D\Player\Physics</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Collision\CollisionFunctions.h">
       <Filter>Engine\Collision</Filter>
@@ -1061,8 +1091,35 @@
     <ClInclude Include="Project\Game2D\Blocks\FallBlock.h">
       <Filter>Project\Game2D\Blocks</Filter>
     </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\FallBlockStates.h">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClInclude>
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h">
       <Filter>Project\Game2D\Blocks</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Scenes\GameSceneStates.h">
+      <Filter>Project\Scenes</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.h">
+      <Filter>Project\Game2D\Blocks\BaseBlock</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\IGameUI.h">
+      <Filter>Project\Game2D</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Core\Utility\AABB2D.h">
+      <Filter>Engine\Core\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\Blocks\MapUI.h">
+      <Filter>Project\Game2D\Blocks</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h">
+      <Filter>Engine\Effect\GPUParticle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h">
+      <Filter>Engine\Effect\GPUParticle</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Core\MathConstants.h">
+      <Filter>Engine\Core</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -1121,6 +1178,9 @@
     </Filter>
     <Filter Include="Engine\Editor\GPUParticle">
       <UniqueIdentifier>{ac0ac9c3-2e92-4907-83f1-b4f9b30d41e5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Editor\EditorManager">
+      <UniqueIdentifier>{9f3c8e21-4a7b-4c5d-8e9f-1a2b3c4d5e6f}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Editor\LightEditor">
       <UniqueIdentifier>{df0a492a-9c58-4d46-b9e1-34551eb1fadf}</UniqueIdentifier>
@@ -1218,6 +1278,9 @@
     <Filter Include="Project\Game2D">
       <UniqueIdentifier>{f6303e04-941d-4116-b0cb-06fd727a4fc5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Project\Game2D\AutoDebug">
+      <UniqueIdentifier>{df3d5a19-62da-4882-bdce-db97cb5a086a}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Project\Game2D\UI">
       <UniqueIdentifier>{e8b62831-2947-4f6b-8521-72f5c9314781}</UniqueIdentifier>
     </Filter>
@@ -1242,6 +1305,9 @@
     <Filter Include="Project\Game2D\Player\States">
       <UniqueIdentifier>{0dae8beb-3c3b-4605-bb3f-76c3d5772026}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Project\Game2D\Player\Physics">
+      <UniqueIdentifier>{7a3c9e12-4b28-4d61-9f0a-2e5b8c7d1a43}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Project\Scenes">
       <UniqueIdentifier>{7dc22c80-0905-4149-b813-b1a2773e0d34}</UniqueIdentifier>
     </Filter>
@@ -1256,6 +1322,8 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="externals\imgui\LICENSE.txt" />
+    <Text Include="externals\imgui\LICENSE.txt">
+      <Filter>externals\imgui</Filter>
+    </Text>
   </ItemGroup>
 </Project>

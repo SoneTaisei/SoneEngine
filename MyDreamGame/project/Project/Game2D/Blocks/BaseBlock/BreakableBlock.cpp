@@ -4,6 +4,7 @@
 #include "Game2D/MapChip2D.h"
 #include "Graphics/Camera/GameCamera.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <random>
 #include <cmath>
 #include <algorithm>
@@ -62,7 +63,7 @@ void BreakableBlock::Update() {
 
     if (!isBroken_) {
         // 通常時：普通のブロックとしてGameObjectを更新
-        BaseBlock::Update();
+        BaseMapObject::Update();
     } else {
         // 破壊状態時：自動復活の設定があればタイマーを加算
         if (respawnTime_ > 0.0f) {
@@ -125,7 +126,7 @@ void BreakableBlock::Update() {
 void BreakableBlock::Draw() {
     if (!isBroken_) {
         // 通常時は本体を描画
-        BaseBlock::Draw();
+        BaseMapObject::Draw();
     }
 
     // 破壊時の破片を描画
@@ -261,7 +262,7 @@ void BreakableBlock::Break(Player2D* player, bool triggerChain) {
                 if (visited.count({ nx, ny })) continue;
                 visited.insert({ nx, ny });
 
-                BaseBlock *neighbor = GetMap()->GetBlock(nx, ny);
+                BaseMapObject *neighbor = GetMap()->GetBlock(nx, ny);
                 if (neighbor) {
                     if (auto* bBlock = dynamic_cast<BreakableBlock*>(neighbor)) {
                         if (!bBlock->IsBroken()) {
@@ -313,7 +314,7 @@ void BreakableBlock::BreakInternal(Player2D* player, const Vector3& inheritedDas
 
     // 破片を四方に射出
     std::mt19937 rng(1337 + GetChipX() * 100 + GetChipY());
-    std::uniform_real_distribution<float> distAngle(-3.14159f, 3.14159f);
+    std::uniform_real_distribution<float> distAngle(-MathConstants::kPi, MathConstants::kPi);
     std::uniform_real_distribution<float> distSpeed(4.0f, 9.0f);
     std::uniform_real_distribution<float> distRot(-12.0f, 12.0f);
     std::uniform_real_distribution<float> distOffset(-0.2f, 0.2f);
@@ -425,6 +426,34 @@ void BreakableBlock::SetProperties(const nlohmann::json& properties) {
         if (GetGameObject()) {
             if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
                 prc->SetColor(blockColor_);
+            }
+        }
+    }
+}
+
+void BreakableBlock::GetProperties(nlohmann::json& properties) const {
+    properties["breakConnected"] = breakConnected_;
+    properties["requireDirectionalDash"] = requireDirectionalDash_;
+    properties["respawnTime"] = respawnTime_;
+    properties["hitstopDuration"] = hitstopDuration_;
+    properties["cameraShakePower"] = cameraShakePower_;
+    properties["cameraShakeDuration"] = cameraShakeDuration_;
+}
+
+void BreakableBlock::SetBaseColor(const Vector4& color) {
+    blockColor_ = color;
+    if (GetGameObject()) {
+        if (auto* prc = GetGameObject()->GetComponent<PrimitiveRendererComponent>()) {
+            prc->SetColor(blockColor_);
+        }
+        if (auto* mrc = GetGameObject()->GetComponent<MeshRendererComponent>()) {
+            mrc->SetColor(blockColor_);
+        }
+    }
+    for (auto& debris : debrisList_) {
+        if (debris.gameObject) {
+            if (auto* dprc = debris.gameObject->GetComponent<PrimitiveRendererComponent>()) {
+                dprc->SetColor(blockColor_);
             }
         }
     }

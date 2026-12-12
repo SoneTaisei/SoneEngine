@@ -2,11 +2,11 @@
 #include "Core/TimeManager.h"
 
 void SnowParticle::Update() {
-    float dt = Time::GetDeltaTime();
-    if (dt <= 0.0f) {
-        return;
-    }
-    GetEmitter().frequencyTime += dt;
+    const float kDeltaTime = TimeManager::GetInstance().GetDeltaTime();
+
+    // ■■■ 1. 新規発生処理 (追加) ■■■
+    // エミッタのタイマーを進める
+    GetEmitter().frequencyTime += kDeltaTime;
     // 設定された頻度(frequency)を超えたら発生させる
     if(GetEmitter().frequencyTime >= GetEmitter().frequency) {
         // 設定された個数分、リストに追加

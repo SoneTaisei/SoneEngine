@@ -132,6 +132,7 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
     if (!pOpen || !*pOpen || !editorManager) return;
 
     if (ImGui::Begin("タイムライン", pOpen, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+        selectedReplayBlock_ = { editorManager->selectedReplayBlock_.trackIdx, editorManager->selectedReplayBlock_.startFrame, editorManager->selectedReplayBlock_.endFrame };
         auto replayMgr = ReplayManager::GetInstance();
         const auto& currentReplay = replayMgr->GetCurrentReplay();
 
@@ -163,14 +164,8 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
             if (ImGui::Button("一時停止", ImVec2(90, 28))) replayMgr->PausePlayback();
         } else {
             if (ImGui::Button("再生", ImVec2(90, 28))) {
-                editorManager->SetUseDebugCamera(false);
-                if (replayMgr->IsPlaying() && replayMgr->IsPaused()) {
+                if (replayMgr->IsPaused()) {
                     replayMgr->ResumePlayback();
-                } else if (currentReplay.totalFrames > 0) {
-                    replayMgr->StartPlayback(-1, "");
-                    if (!currentReplay.mapDataStr.empty()) {
-                        editorManager->SetLoadMapDataNextFrame(currentReplay.mapDataStr);
-                    }
                 } else {
                     const auto& history = replayMgr->GetHistory();
                     if (!history.empty()) {
@@ -180,13 +175,7 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
                         }
                     } else {
                         const auto& saved = replayMgr->GetSavedList();
-                        if (!saved.empty()) {
-                            replayMgr->StartPlayback(-1, saved[0]);
-                            const auto& cur = replayMgr->GetCurrentReplay();
-                            if (!cur.mapDataStr.empty()) {
-                                editorManager->SetLoadMapDataNextFrame(cur.mapDataStr);
-                            }
-                        }
+                        if (!saved.empty()) replayMgr->StartPlayback(-1, saved[0]);
                     }
                 }
             }
@@ -219,6 +208,7 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
             }
         }
         ImGui::PopStyleColor(3);
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("タイムラインで変更した内容（移動の長さ変更等）を最初から適用して再生します（位置補正・補間OFF）");
         ImGui::SameLine();
         ImGui::Spacing();
         ImGui::SameLine();
@@ -249,25 +239,35 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
         const float trackHeight = 22.0f;
         const float trackPadding = 4.0f;
         const int numTracks = 7;
-        const char* trackNames[7] = { "左移動 (L)", "右移動 (R)", "上移動 (W)", "下移動 (S)", "ジャンプ (J)", "ダッシュ (D)", "掴み/壁 (C)" };
+        const char* trackNames[7] = { "左移動 (L)", "右移動 (R)", "上移動 (W)", "下移動 (S)", "ジャンプ (J)", "ダッシュ (D)", "壁張り付き (C)" };
         const ImU32 trackColors[7] = {
-            IM_COL32(66, 133, 244, 230), IM_COL32(52, 168, 83, 230), IM_COL32(251, 188, 5, 230),
-            IM_COL32(234, 67, 53, 230), IM_COL32(171, 71, 188, 230), IM_COL32(255, 112, 67, 230), IM_COL32(0, 172, 193, 230)
+            IM_COL32(76, 175, 80, 220),   // 左: グリーン
+            IM_COL32(139, 195, 74, 220),  // 右: ライトグリーン
+            IM_COL32(255, 235, 59, 220),  // 上: イエロー
+            IM_COL32(0, 188, 212, 220),   // 下: シアン
+            IM_COL32(33, 150, 243, 220),  // ジャンプ: ブルー
+            IM_COL32(255, 152, 0, 220),   // ダッシュ: オレンジ
+            IM_COL32(156, 39, 176, 220)   // 壁張り付き: パープル
         };
 
         ImGuiIO& io = ImGui::GetIO();
-        if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && io.KeyCtrl && io.MouseWheel != 0.0f) {
-            timelineZoom_ += io.MouseWheel * 0.5f;
-            if (timelineZoom_ < 1.0f) timelineZoom_ = 1.0f;
-            if (timelineZoom_ > 20.0f) timelineZoom_ = 20.0f;
-        }
-
-        float timelineWidth = totalFrames * timelineZoom_;
+        float timelineWidth = (float)totalFrames * timelineZoom_;
         float contentWidth = (std::max)(timelineWidth + trackHeaderWidth + 200.0f, ImGui::GetWindowWidth());
         float totalCanvasHeight = rulerHeight + numTracks * (trackHeight + trackPadding) + 16.0f;
 
-        ImGui::BeginChild("TimelineScrollRegion", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
+        ImGui::SetNextWindowContentSize(ImVec2(contentWidth, totalCanvasHeight));
+        ImGui::BeginChild("TimelineScrollRegion", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar);
         isReplayEditorHovered_ = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
+
+        if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && io.MouseWheel != 0.0f) {
+            if (io.KeyCtrl) {
+                ImGui::SetScrollX(ImGui::GetScrollX() - io.MouseWheel * 60.0f);
+            } else {
+                timelineZoom_ += io.MouseWheel * 0.5f;
+                if (timelineZoom_ < 1.0f) timelineZoom_ = 1.0f;
+                if (timelineZoom_ > 30.0f) timelineZoom_ = 30.0f;
+            }
+        }
 
         ImVec2 p0 = ImGui::GetCursorScreenPos();
         ImDrawList* drawList = ImGui::GetWindowDrawList();
@@ -286,10 +286,16 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
 
         if (isChildHovered && mouseInRuler && replayBlockDragMode_ == ReplayBlockDragMode::None) {
             ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+            ImGui::SetTooltip("クリック/ドラッグでシーク位置変更");
             if (ImGui::IsMouseClicked(0)) {
                 isRulerScrubbing_ = true;
+                editorManager->selectedGameObject_ = nullptr;
+                editorManager->selectedObject_ = nullptr;
+                editorManager->selectedParticle_ = nullptr;
+                editorManager->selectedPrimitive_ = nullptr;
                 selectedReplayBlock_.Clear();
                 editorManager->selectedReplayBlock_.Clear();
+                editorManager->selectedReplaySeekbar_ = true;
             }
         }
 
@@ -300,6 +306,8 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
                 if (targetFrame < 0) targetFrame = 0;
                 if (targetFrame > totalFrames) targetFrame = totalFrames;
                 replayMgr->SetCurrentFrame(targetFrame);
+                float sec = targetFrame / 60.0f;
+                ImGui::SetTooltip("シーク位置: %02d:%05.2f (%d F)", (int)sec / 60, fmod(sec, 60.0f), targetFrame);
             } else {
                 isRulerScrubbing_ = false;
             }
@@ -352,6 +360,11 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
                     if (isChildHovered && replayBlockDragMode_ == ReplayBlockDragMode::None) {
                         if (nearLeft || nearRight) {
                             ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+                            if (nearLeft) ImGui::SetTooltip("左端ドラッグ: 開始位置を変更");
+                            else if (nearRight) ImGui::SetTooltip("右端ドラッグ: 長さを変更");
+                        } else if (mouseHoverBlock) {
+                            ImGui::SetTooltip("トラック: %s\n開始: %df ~ 終了: %df\n長さ: %df (%.2f秒)",
+                                trackNames[trackIdx], blockStart, blockEnd, blockEnd - blockStart, (blockEnd - blockStart) / 60.0f);
                         }
                         if ((nearLeft || nearRight || mouseHoverBlock) && ImGui::IsMouseClicked(0)) {
                             selectedReplayBlock_ = { trackIdx, blockStart, blockEnd };
@@ -373,6 +386,17 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
 
                     if (isSelected) {
                         drawList->AddRect(ImVec2(bMinX - 1.0f, blockMinY - 1.0f), ImVec2(bMaxX + 1.0f, blockMaxY + 1.0f), IM_COL32(255, 255, 255, 255), 3.0f, 0, 2.0f);
+                        drawList->AddRectFilled(ImVec2(bMinX, blockMinY), ImVec2(bMaxX, blockMinY + 4.0f), IM_COL32(255, 255, 255, 90), 3.0f, ImDrawFlags_RoundCornersTop);
+
+                        // 左端白いハンドル
+                        drawList->AddRectFilled(ImVec2(bMinX - 4.0f, blockMinY - 1.0f), ImVec2(bMinX + 3.0f, blockMaxY + 1.0f), IM_COL32(255, 255, 255, 255), 3.0f);
+                        drawList->AddRect(ImVec2(bMinX - 4.0f, blockMinY - 1.0f), ImVec2(bMinX + 3.0f, blockMaxY + 1.0f), IM_COL32(40, 40, 60, 255), 3.0f);
+                        drawList->AddLine(ImVec2(bMinX - 1.0f, blockMinY + 4.0f), ImVec2(bMinX - 1.0f, blockMaxY - 4.0f), IM_COL32(100, 100, 120, 255), 1.0f);
+
+                        // 右端白いハンドル
+                        drawList->AddRectFilled(ImVec2(bMaxX - 3.0f, blockMinY - 1.0f), ImVec2(bMaxX + 4.0f, blockMaxY + 1.0f), IM_COL32(255, 255, 255, 255), 3.0f);
+                        drawList->AddRect(ImVec2(bMaxX - 3.0f, blockMinY - 1.0f), ImVec2(bMaxX + 4.0f, blockMaxY + 1.0f), IM_COL32(40, 40, 60, 255), 3.0f);
+                        drawList->AddLine(ImVec2(bMaxX + 1.0f, blockMinY + 4.0f), ImVec2(bMaxX + 1.0f, blockMaxY - 4.0f), IM_COL32(100, 100, 120, 255), 1.0f);
                     }
                 };
 
@@ -444,12 +468,17 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
             }
 
             // ドラッグ中のプレビュー描画
-            float previewTrackY = p0.y + rulerHeight + draggingBlockOriginal_.trackIdx * (trackHeight + trackPadding) + 4.0f;
-            float previewMinX = p0.x + trackHeaderWidth + pStart * timelineZoom_;
-            float previewMaxX = p0.x + trackHeaderWidth + pEnd * timelineZoom_;
-            if (previewMaxX - previewMinX < 4.0f) previewMaxX = previewMinX + 4.0f;
-            drawList->AddRectFilled(ImVec2(previewMinX, previewTrackY + 2.0f), ImVec2(previewMaxX, previewTrackY + trackHeight - 2.0f), IM_COL32(255, 255, 255, 70), 3.0f);
-            drawList->AddRect(ImVec2(previewMinX, previewTrackY + 2.0f), ImVec2(previewMaxX, previewTrackY + trackHeight - 2.0f), IM_COL32(255, 255, 100, 230), 3.0f, 0, 2.0f);
+            int t = draggingBlockOriginal_.trackIdx;
+            float trackY = p0.y + rulerHeight + t * (trackHeight + trackPadding) + 4.0f;
+            float prevMinX = p0.x + trackHeaderWidth + pStart * timelineZoom_;
+            float prevMaxX = p0.x + trackHeaderWidth + pEnd * timelineZoom_;
+            if (prevMaxX - prevMinX < 4.0f) prevMaxX = prevMinX + 4.0f;
+
+            drawList->AddRectFilled(ImVec2(prevMinX, trackY + 2.0f), ImVec2(prevMaxX, trackY + trackHeight - 2.0f), IM_COL32(255, 255, 255, 90), 3.0f);
+            drawList->AddRect(ImVec2(prevMinX - 1.0f, trackY + 1.0f), ImVec2(prevMaxX + 1.0f, trackY + trackHeight - 1.0f), IM_COL32(255, 235, 59, 255), 3.0f, 0, 2.0f);
+
+            ImGui::SetTooltip("移動/長さ変更中\n開始: %df ~ 終了: %df\n長さ: %df (%.2f秒)",
+                pStart, pEnd, pEnd - pStart, (pEnd - pStart) / 60.0f);
 
             if (ImGui::IsMouseReleased(0)) {
                 ReplayData oldData = replayDragOldReplayData_;
@@ -462,19 +491,19 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
                 SelectedReplayBlock newBlock = selectedReplayBlock_;
                 if (cmdManager) {
                     cmdManager->PushActionCommand(
-                        [oldData, oldBlock, this, editorManager]() {
+                        [oldData, oldBlock, editorManager, this]() {
                             auto r = ReplayManager::GetInstance();
                             r->SetCurrentReplay(oldData);
                             r->RebuildMmlFromCurrentFrames();
                             this->selectedReplayBlock_ = oldBlock;
-                            editorManager->selectedReplayBlock_ = { oldBlock.trackIdx, oldBlock.startFrame, oldBlock.endFrame };
+                            if (editorManager) editorManager->selectedReplayBlock_ = { oldBlock.trackIdx, oldBlock.startFrame, oldBlock.endFrame };
                         },
-                        [newData, newBlock, this, editorManager]() {
+                        [newData, newBlock, editorManager, this]() {
                             auto r = ReplayManager::GetInstance();
                             r->SetCurrentReplay(newData);
                             r->RebuildMmlFromCurrentFrames();
                             this->selectedReplayBlock_ = newBlock;
-                            editorManager->selectedReplayBlock_ = { newBlock.trackIdx, newBlock.startFrame, newBlock.endFrame };
+                            if (editorManager) editorManager->selectedReplayBlock_ = { newBlock.trackIdx, newBlock.startFrame, newBlock.endFrame };
                         }
                     );
                 }
@@ -494,21 +523,33 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
             SelectedReplayBlock newBlock = selectedReplayBlock_;
             if (cmdManager) {
                 cmdManager->PushActionCommand(
-                    [oldData, oldBlock, this, editorManager]() {
+                    [oldData, oldBlock, editorManager, this]() {
                         auto r = ReplayManager::GetInstance();
                         r->SetCurrentReplay(oldData);
                         r->RebuildMmlFromCurrentFrames();
                         this->selectedReplayBlock_ = oldBlock;
-                        editorManager->selectedReplayBlock_ = { oldBlock.trackIdx, oldBlock.startFrame, oldBlock.endFrame };
+                        if (editorManager) editorManager->selectedReplayBlock_ = { oldBlock.trackIdx, oldBlock.startFrame, oldBlock.endFrame };
                     },
-                    [newData, newBlock, this, editorManager]() {
+                    [newData, newBlock, editorManager, this]() {
                         auto r = ReplayManager::GetInstance();
                         r->SetCurrentReplay(newData);
                         r->RebuildMmlFromCurrentFrames();
                         this->selectedReplayBlock_ = newBlock;
-                        editorManager->selectedReplayBlock_ = { newBlock.trackIdx, newBlock.startFrame, newBlock.endFrame };
+                        if (editorManager) editorManager->selectedReplayBlock_ = { newBlock.trackIdx, newBlock.startFrame, newBlock.endFrame };
                     }
                 );
+            }
+        }
+
+        // リプレイエディター上での Undo (Ctrl+Z) / Redo (Ctrl+Y or Ctrl+Shift+Z)
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows)) {
+            bool ctrl = io.KeyCtrl;
+            bool shift = io.KeyShift;
+            if (ctrl && ImGui::IsKeyPressed(ImGuiKey_Z, false) && !shift) {
+                editorManager->Undo();
+            }
+            if ((ctrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) || (ctrl && shift && ImGui::IsKeyPressed(ImGuiKey_Z, false))) {
+                editorManager->Redo();
             }
         }
 

@@ -2,14 +2,15 @@
 #include "Resource/Model/ModelManager.h"
 #include "Graphics/TextureManager.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 
 #include <atomic>
 
 namespace {
-    constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
-    constexpr float kRadToDeg = 180.0f / 3.14159265358979323846f;
+    using MathConstants::kDegToRad;
+    using MathConstants::kRadToDeg;
     std::atomic<uint64_t> sNextObjectId{ 1 };
 }
 

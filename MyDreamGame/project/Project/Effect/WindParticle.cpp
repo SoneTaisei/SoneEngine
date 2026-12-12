@@ -1,15 +1,11 @@
-#include "windowParticle.h"
+#include "WindParticle.h"
 #include "Core/TimeManager.h"
 
-void windowParticle::Update() {
+void WindParticle::Update() {
     // -------------------------------------------------
     // 1. 新しいパーティクルの発生処理 (Emitter)
     // -------------------------------------------------
-    // 1/60秒単位で処理が進むと仮定 (可変フレームレートなら引数でdeltaTimeをもらう必要があります)
-    float dt = Time::GetDeltaTime();
-    if (dt <= 0.0f) {
-        return;
-    }
+    const float kDeltaTime = TimeManager::GetInstance().GetDeltaTime();
 
     GetEmitter().frequencyTime += dt;
 
@@ -47,7 +43,7 @@ void windowParticle::Update() {
             continue;
         }
 
-        // --- 移動処理 (ここがWindowParticle独自の挙動になります) ---
+        // --- 移動処理 (ここがWindParticle独自の挙動になります) ---
 
         if (IsCollision(GetAccelerationField().area, it->transform.translate)) {
             // エリア内なら、風の加速度を加える

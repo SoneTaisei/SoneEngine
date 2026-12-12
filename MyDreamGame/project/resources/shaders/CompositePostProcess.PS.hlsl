@@ -1,4 +1,5 @@
 #include "Fullscreen.hlsli"
+#include "MathConstants.hlsli"
 
 Texture2D<float32_t4> gTexture : register(t0);
 Texture2D<float32_t4> gMaskTexture : register(t1);
@@ -90,9 +91,6 @@ struct PixelShaderOutput {
 float32_t rand2dTo1d(float32_t2 uv) {
     return frac(sin(dot(uv, float32_t2(12.9898f, 78.233f))) * 43758.5453123f);
 }
-
-static const float32_t PI = 3.14159265f;
-
 
 // 2D Gaussian function
 float gauss(float x, float y, float sigma) {

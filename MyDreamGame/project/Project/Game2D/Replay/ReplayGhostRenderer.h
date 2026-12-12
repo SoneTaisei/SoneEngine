@@ -3,6 +3,9 @@
 
 class Player2D;
 
+/// <summary>
+/// エディタ上でリプレイ残像およびAI探索ルート(ゴースト)を3D/2Dオーバーレイ描画するクラス
+/// </summary>
 class ReplayGhostRenderer {
 public:
     ReplayGhostRenderer() = default;

@@ -1,5 +1,5 @@
 #include "PrimitiveStar.h"
-#include <numbers>
+#include "Core/MathConstants.h"
 
 PrimitiveStar::PrimitiveStar(float size) : size_(size) {
 }
@@ -18,7 +18,7 @@ void PrimitiveStar::GenerateModelData() {
     modelData.vertices.push_back(center);
 
     for (uint32_t i = 0; i < 8; ++i) {
-        float angle = i * std::numbers::pi_v<float> / 4.0f;
+        float angle = i * MathConstants::kPi / 4.0f;
         float radius = (i % 2 == 0) ? maxRadius : minRadius;
         
         VertexData v{};

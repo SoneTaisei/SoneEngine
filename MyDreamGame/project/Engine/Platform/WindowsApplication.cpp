@@ -204,11 +204,6 @@ void WindowsApplication::Initialize() {
 
     // TimeManager を初期化
     TimeManager::GetInstance().Initialize();
-
-#ifdef USE_IMGUI
-    // リソースリークチェッカーのインスタンスを作成
-    // leakChecker_ = std::make_unique<D3DResourceLeakChecker>();
-#endif
 }
 
 void WindowsApplication::Run() {
@@ -572,11 +567,7 @@ void WindowsApplication::Finalize() {
 
     viewProjection_.reset();
 
-    // 4. 入力マネージャーの終了処理 (もし実装があれば呼ぶ)
-    // KeyboardInput::GetInstance()->Finalize();
-    // GamepadInput::GetInstance()->Finalize();
-
-    // 5. その他システムの解放
+    // 4. その他システムの解放
     AudioManager::Finalize();
     TextureManager::GetInstance()->Finalize();
 

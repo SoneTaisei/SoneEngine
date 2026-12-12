@@ -329,11 +329,10 @@ void DirectXCommon::ResizeSwapchain(int32_t width, int32_t height) {
 void DirectXCommon::CreateDxInstance() {
     // (WindowsApplication::CreateDxInstance の中身をそのまま貼り付け)
     HRESULT hr;
-#ifdef USE_IMGUI
+#ifdef _DEBUG
     Microsoft::WRL::ComPtr<ID3D12Debug1> debugController;
     if(SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController)))) {
         debugController->EnableDebugLayer();
-        // debugController->SetEnableGPUBasedValidation(TRUE); // GBVは非常に重いため通常は無効化
     }
 #endif
 

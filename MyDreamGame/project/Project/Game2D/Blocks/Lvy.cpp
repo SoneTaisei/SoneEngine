@@ -3,6 +3,7 @@
 #include "Game2D/Player/Player2D.h"
 #include "Game2D/MapChip2D.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #include <chrono>
@@ -21,7 +22,7 @@ namespace {
     // フレーム更新の判定
     void UpdateLvyFrameCounter() {
         auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - s_lastLvyFrameTime).count() >= 1) {
+        if (std::chrono::duration_cast<std::chrono::microseconds>(now - s_lastLvyFrameTime).count() >= 50) {
             s_lastLvyFrameTime = now;
             s_lvyGlobalFrame++;
             if (s_lvyGlobalFrame == 0) s_lvyGlobalFrame = 1;
@@ -70,7 +71,7 @@ Lvy::ChainInfo Lvy::GetChainInfo() const {
     // 上方向（chipY + 1）へ連続するLvyを探索して最上部（Root）を見つける
     int curY = GetChipY();
     while (true) {
-        BaseBlock* above = GetMap()->GetBlock(GetChipX(), curY + 1);
+        BaseMapObject* above = GetMap()->GetBlock(GetChipX(), curY + 1);
         auto* lvyAbove = dynamic_cast<Lvy*>(above);
         if (!lvyAbove) break;
         curY++;
@@ -83,7 +84,7 @@ Lvy::ChainInfo Lvy::GetChainInfo() const {
     // 下方向（chipY - 1）へ連続するLvyを探索して最下部（Tail）を見つける
     int botY = GetChipY();
     while (true) {
-        BaseBlock* below = GetMap()->GetBlock(GetChipX(), botY - 1);
+        BaseMapObject* below = GetMap()->GetBlock(GetChipX(), botY - 1);
         auto* lvyBelow = dynamic_cast<Lvy*>(below);
         if (!lvyBelow) break;
         botY--;
@@ -102,7 +103,7 @@ Lvy::ChainInfo Lvy::GetChainInfo() const {
     float totalLen = 0.0f;
     int segs = 0;
     for (int y = curY; y >= botY; --y) {
-        BaseBlock* block = GetMap()->GetBlock(GetChipX(), y);
+        BaseMapObject* block = GetMap()->GetBlock(GetChipX(), y);
         if (auto* lvy = dynamic_cast<Lvy*>(block)) {
             info.segments.push_back(lvy);
             totalLen += lvy->height_;
@@ -185,7 +186,7 @@ Lvy::VinePoint Lvy::GetPointAtDistance(const ChainInfo& chain, float distance) c
 }
 
 void Lvy::Update() {
-    BaseBlock::Update();
+    BaseMapObject::Update();
 
     if (!isActive_) return;
 
@@ -557,7 +558,7 @@ void Lvy::DrawImGui() {
     ImGui::Separator();
     if (chain.rootBlock) {
         for (size_t i = 0; i < chain.rootBlock->segmentPhysics_.size(); ++i) {
-            float deg = chain.rootBlock->segmentPhysics_[i].angle * 180.0f / 3.14159265f;
+            float deg = chain.rootBlock->segmentPhysics_[i].angle * MathConstants::kRadToDeg;
             ImGui::Text("節点[%zu] 角度: %.1f 度 (角速度: %.2f)", i, deg, chain.rootBlock->segmentPhysics_[i].angularVelocity);
         }
     }

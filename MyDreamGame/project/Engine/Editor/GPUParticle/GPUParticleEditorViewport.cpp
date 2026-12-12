@@ -3,9 +3,9 @@
 #include "GPUParticleEditorContext.h"
 #include "Scene/SceneManager.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <imgui_internal.h>
 #include <cmath>
-#include <numbers>
 #include <algorithm>
 
 void GPUParticleEditorViewport::Initialize() {
@@ -276,7 +276,7 @@ void GPUParticleEditorViewport::DrawShapeGizmo(Camera* activeCamera, ImVec2 vpPo
             ImVec2 prevScreen;
             bool prevValid = false;
             for (int s = 0; s <= segments; ++s) {
-                float angle = (float)s / (float)segments * 2.0f * std::numbers::pi_v<float>;
+                float angle = (float)s / (float)segments * MathConstants::kTwoPi;
                 Vector3 p = { 0.0f, 0.0f, 0.0f };
                 if (axis == 0) { p.x = std::cos(angle) * data.shapeRadius; p.z = std::sin(angle) * data.shapeRadius; }
                 else if (axis == 1) { p.x = std::cos(angle) * data.shapeRadius; p.y = std::sin(angle) * data.shapeRadius; }
@@ -313,7 +313,7 @@ void GPUParticleEditorViewport::DrawShapeGizmo(Camera* activeCamera, ImVec2 vpPo
         ImVec2 prevScreen;
         bool prevValid = false;
         for (int s = 0; s <= segments; ++s) {
-            float angle = (float)s / (float)segments * 2.0f * std::numbers::pi_v<float>;
+            float angle = (float)s / (float)segments * MathConstants::kTwoPi;
             Vector3 p = { std::cos(angle) * data.shapeRadius, 0.0f, std::sin(angle) * data.shapeRadius };
             ImVec2 scr;
             if (worldToScreen(p, scr)) {
@@ -352,11 +352,11 @@ void GPUParticleEditorViewport::DrawCameraOrientationGizmo(Camera* activeCamera,
     };
 
     AxisInfo axes[6] = {
-        { { -1.0f,  0.0f,  0.0f }, false, IM_COL32(180,  50,  50, 180), IM_COL32(230,  70,  70, 240), 'X', { 0.0f, -std::numbers::pi_v<float> * 0.5f, 0.0f }, { -1.0f, 0.0f, 0.0f } },
-        { {  1.0f,  0.0f,  0.0f }, true,  IM_COL32(230,  60,  60, 255), IM_COL32(255, 120, 120, 255), 'X', { 0.0f,  std::numbers::pi_v<float> * 0.5f, 0.0f }, {  1.0f, 0.0f, 0.0f } },
-        { {  0.0f, -1.0f,  0.0f }, false, IM_COL32( 50, 180,  50, 180), IM_COL32( 70, 230,  70, 240), 'Y', { -std::numbers::pi_v<float> * 0.5f, 0.0f, 0.0f }, { 0.0f, -1.0f, 0.0f } },
-        { {  0.0f,  1.0f,  0.0f }, true,  IM_COL32( 60, 210,  60, 255), IM_COL32(120, 255, 120, 255), 'Y', {  std::numbers::pi_v<float> * 0.5f, 0.0f, 0.0f }, { 0.0f,  1.0f, 0.0f } },
-        { {  0.0f,  0.0f, -1.0f }, false, IM_COL32( 50,  50, 180, 180), IM_COL32( 70,  70, 230, 240), 'Z', { 0.0f, std::numbers::pi_v<float>, 0.0f }, { 0.0f, 0.0f, -1.0f } },
+        { { -1.0f,  0.0f,  0.0f }, false, IM_COL32(180,  50,  50, 180), IM_COL32(230,  70,  70, 240), 'X', { 0.0f, -MathConstants::kHalfPi, 0.0f }, { -1.0f, 0.0f, 0.0f } },
+        { {  1.0f,  0.0f,  0.0f }, true,  IM_COL32(230,  60,  60, 255), IM_COL32(255, 120, 120, 255), 'X', { 0.0f,  MathConstants::kHalfPi, 0.0f }, {  1.0f, 0.0f, 0.0f } },
+        { {  0.0f, -1.0f,  0.0f }, false, IM_COL32( 50, 180,  50, 180), IM_COL32( 70, 230,  70, 240), 'Y', { -MathConstants::kHalfPi, 0.0f, 0.0f }, { 0.0f, -1.0f, 0.0f } },
+        { {  0.0f,  1.0f,  0.0f }, true,  IM_COL32( 60, 210,  60, 255), IM_COL32(120, 255, 120, 255), 'Y', {  MathConstants::kHalfPi, 0.0f, 0.0f }, { 0.0f,  1.0f, 0.0f } },
+        { {  0.0f,  0.0f, -1.0f }, false, IM_COL32( 50,  50, 180, 180), IM_COL32( 70,  70, 230, 240), 'Z', { 0.0f, MathConstants::kPi, 0.0f }, { 0.0f, 0.0f, -1.0f } },
         { {  0.0f,  0.0f,  1.0f }, true,  IM_COL32( 60,  80, 230, 255), IM_COL32(120, 140, 255, 255), 'Z', { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f } }
     };
 
@@ -418,8 +418,8 @@ void GPUParticleEditorViewport::DrawCameraOrientationGizmo(Camera* activeCamera,
 
         auto normalizeAngleDiff = [](float start, float target) {
             float diff = target - start;
-            while (diff > 3.14159265f) { start += 6.2831853f; diff = target - start; }
-            while (diff < -3.14159265f) { start -= 6.2831853f; diff = target - start; }
+            while (diff > MathConstants::kPi) { start += MathConstants::kTwoPi; diff = target - start; }
+            while (diff < -MathConstants::kPi) { start -= MathConstants::kTwoPi; diff = target - start; }
             return start;
         };
         cameraSnapStartRot_.x = normalizeAngleDiff(cameraSnapStartRot_.x, snapAxis.snapRotate.x);
