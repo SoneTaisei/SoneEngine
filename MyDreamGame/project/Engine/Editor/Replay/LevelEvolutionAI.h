@@ -5,6 +5,9 @@
 class MapChip2D;
 class ReplayManager;
 
+/// <summary>
+/// ステージ上の1つの配置候補マスに割り当てるギミック遺伝子
+/// </summary>
 struct GimmickGene {
     int type = 0; // 0: 空白, 1: トゲ, 2: 動く床(リフト)
     float posX = 0.0f;
@@ -13,11 +16,17 @@ struct GimmickGene {
     int chipY = 0;
 };
 
+/// <summary>
+/// 1ステージ分のギミック配置パターンを表す染色体（個体）
+/// </summary>
 struct StageChromosome {
     std::vector<GimmickGene> gimmicks;
-    float fitness = 0.0f;
+    float fitness = 0.0f; // 目標難易度への近さとクリア可能性による適応度スコア
 };
 
+/// <summary>
+/// 遺伝的アルゴリズム(GA)を用いて、目標難易度に近づくようギミック配置を自動進化させるクラス
+/// </summary>
 class LevelEvolutionAI {
 public:
     LevelEvolutionAI() = default;

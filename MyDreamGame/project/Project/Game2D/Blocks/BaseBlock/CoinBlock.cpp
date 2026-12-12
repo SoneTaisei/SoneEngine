@@ -2,7 +2,7 @@
 #include "Core/TimeManager.h"
 #include "Game2D/Player/Player2D.h"
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 #include "Editor/Replay/ReplayManager.h"
 
@@ -22,10 +22,25 @@ void CoinBlock::Initialize(ID3D12Device *device, Primitive *boxPrimitive, float 
 }
 
 void CoinBlock::Update() {
-    float dt = Time::GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+
+    bool isPlayingOrReplaying = false;
+#ifdef USE_IMGUI
+    if (EditorManager::IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
+#endif
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+
+    bool isAnimActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
+    float animDeltaTime = isAnimActive ? deltaTime : 0.0f;
 
     if (isCollected_) {
-        collectTimer_ += dt;
+        collectTimer_ += animDeltaTime;
         float progress = collectTimer_ / collectDuration_;
         if (progress >= 1.0f) {
             if (auto *mrc = GetGameObject() ? GetGameObject()->GetComponent<MeshRendererComponent>() : nullptr) {
@@ -41,10 +56,10 @@ void CoinBlock::Update() {
             return;
         }
         // 上に上がる演出
-        position_.y += 5.0f * dt;
+        position_.y += 5.0f * animDeltaTime;
 
         // 回転を早める
-        rotationY_ += 10.0f * dt;
+        rotationY_ += 10.0f * animDeltaTime;
 
         // フェードアウト
         if (auto *mrc = GetGameObject()->GetComponent<MeshRendererComponent>()) {
@@ -58,7 +73,7 @@ void CoinBlock::Update() {
             prc->SetColor(c);
         }
     } else {
-        rotationY_ += 2.0f * dt;
+        rotationY_ += 2.0f * animDeltaTime;
     }
 
     if (GetGameObject()) {
@@ -118,7 +133,7 @@ void CoinBlock::Reset() {
         ApplySavedState();
         return;
     }
-    BaseBlock::Reset();
+    BaseMapObject::Reset();
     isCollected_ = false;
     collectTimer_ = 0.0f;
     rotationY_ = 0.0f;

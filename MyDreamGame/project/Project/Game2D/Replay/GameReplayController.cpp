@@ -16,10 +16,9 @@ void GameReplayController::StopRecording() {
     }
 }
 
-bool GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, GameCamera* camera,
-                                          const std::vector<std::unique_ptr<BaseEffect>>& effects,
-                                          int& previousScore) {
-    bool didRebuildState = false;
+void GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, GameCamera* camera,
+                                        const std::vector<std::unique_ptr<BaseEffect>>& effects,
+                                        int& previousScore) {
     if (ReplayManager::GetInstance()->IsPlaying()) {
         // ループ判定を再生処理の一番最初で行う
         if (ReplayManager::GetInstance()->GetCurrentFrame() >= ReplayManager::GetInstance()->GetCurrentReplay().totalFrames) {
@@ -33,13 +32,17 @@ bool GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
         if (ReplayManager::GetInstance()->IsPlaying()) {
             bool shouldRebuildState = !wasPlayingLastFrame_ || ReplayManager::GetInstance()->IsForceSnapNextFrame();
             if (shouldRebuildState) {
-                didRebuildState = true;
                 auto& replayData = ReplayManager::GetInstance()->GetCurrentReplay();
                 int curFrame = ReplayManager::GetInstance()->GetCurrentFrame();
 
                 // 1. マップを初期状態（文字列）から復元
-                if (!replayData.mapDataStr.empty() && map) {
-                    map->LoadFromString(replayData.mapDataStr);
+                if (map) {
+                    map->ClearSavedCoins();
+                    if (!replayData.mapDataStr.empty()) {
+                        map->LoadFromString(replayData.mapDataStr);
+                    } else {
+                        map->ResetBlocks();
+                    }
                 }
 
                 // 2. プレイヤー状態(速度含む)とスコアをリセット
@@ -52,8 +55,8 @@ bool GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 }
 
                 // 3. 0フレーム目から現在フレームまで、記録された座標をたどってコインを回収
-                if (player) {
-                    for (int i = 0; i <= curFrame; ++i) {
+                if (player && curFrame > 0) {
+                    for (int i = 0; i <= curFrame && i < static_cast<int>(replayData.frames.size()); ++i) {
                         player->SetPosition(replayData.frames[i].position);
                     }
                 }
@@ -65,7 +68,7 @@ bool GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 if (player) {
                     if (curFrame == 0) {
                         player->SetPosition(replayData.playerInitPos);
-                    } else {
+                    } else if (curFrame - 1 < static_cast<int>(replayData.frames.size())) {
                         player->SetPosition(replayData.frames[curFrame - 1].position);
                     }
                     previousScore = player->GetScore();
@@ -80,10 +83,14 @@ bool GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 if (camera) {
                     if (ReplayManager::GetInstance()->IsSnapEnabled()) {
                         camera->SetFollowTarget(nullptr);
+                        camera->SetTranslation(ReplayManager::GetInstance()->GetCurrentReplay().cameraInitPos);
                     } else {
-                        if (player) camera->SetFollowTarget(&player->GetPosition());
+                        if (player) {
+                            camera->SetFollowTarget(&player->GetPosition());
+                            camera->SetFollowEnabled(true);
+                            camera->SnapToTarget();
+                        }
                     }
-                    camera->SetTranslation(ReplayManager::GetInstance()->GetCurrentReplay().cameraInitPos);
                 }
                 wasPlayingLastFrame_ = true;
             }
@@ -112,21 +119,10 @@ bool GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
         }
         wasPlayingLastFrame_ = false;
     }
-    return didRebuildState;
 }
 
-void GameReplayController::EnsureRecordingStarted(Player2D* player, MapChip2D* map, GameCamera* camera, bool canRecord) {
-    if (canRecord && !ReplayManager::GetInstance()->IsPlaying()) {
-        if (player && !ReplayManager::GetInstance()->IsRecording()) {
-            Vector3 camPos = camera ? camera->GetTranslation() : Vector3{0.0f, 0.0f, 0.0f};
-            std::string mapStr = map ? map->GetMapDataAsString() : "";
-            ReplayManager::GetInstance()->StartRecord(player->GetPosition(), camPos, mapStr);
-        }
-    }
-}
-
-void GameReplayController::UpdateRecording(Player2D* player, MapChip2D* map, GameCamera* camera, bool canRecord) {
-    if (canRecord && !ReplayManager::GetInstance()->IsPlaying()) {
+void GameReplayController::UpdateRecording(Player2D* player, MapChip2D* map, GameCamera* camera, bool isCurrentlyPlaying) {
+    if (isCurrentlyPlaying && !ReplayManager::GetInstance()->IsPlaying()) {
         if (player) {
             Vector3 camPos = camera ? camera->GetTranslation() : Vector3{0.0f, 0.0f, 0.0f};
             if (!ReplayManager::GetInstance()->IsRecording()) {

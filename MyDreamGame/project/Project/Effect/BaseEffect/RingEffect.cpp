@@ -1,7 +1,7 @@
 #include "RingEffect.h"
 #include "Resource/Primitive/PrimitiveManager.h"
 #include "Graphics/TextureManager.h"
-#include "core/TimeManager.h"
+#include "Core/MathConstants.h"
 
 RingEffect::RingEffect() {}
 
@@ -15,7 +15,7 @@ void RingEffect::Initialize(ID3D12Device* device, uint32_t textureHandle) {
     // Ring 1
     {
         auto ring = std::make_unique<PrimitiveObject>();
-        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, 2.0f * 3.14159f, {1,1,1,1}, {1,1,1,1}, false));
+        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, MathConstants::kTwoPi, {1,1,1,1}, {1,1,1,1}, false));
         ring->SetEnableEnvironmentMap(0);
         ring->SetLightingType(0);
         ring->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(textureHandle));
@@ -32,7 +32,7 @@ void RingEffect::Initialize(ID3D12Device* device, uint32_t textureHandle) {
     // Ring 2
     {
         auto ring = std::make_unique<PrimitiveObject>();
-        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, 2.0f * 3.14159f, {1,1,1,1}, {1,1,1,1}, false));
+        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, MathConstants::kTwoPi, {1,1,1,1}, {1,1,1,1}, false));
         ring->SetEnableEnvironmentMap(0);
         ring->SetLightingType(0);
         ring->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(textureHandle));
@@ -49,7 +49,7 @@ void RingEffect::Initialize(ID3D12Device* device, uint32_t textureHandle) {
     // Ring 3
     {
         auto ring = std::make_unique<PrimitiveObject>();
-        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, 2.0f * 3.14159f, {1,1,1,1}, {1,1,1,1}, false));
+        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, MathConstants::kTwoPi, {1,1,1,1}, {1,1,1,1}, false));
         ring->SetEnableEnvironmentMap(0);
         ring->SetLightingType(0);
         ring->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(textureHandle));
@@ -66,7 +66,7 @@ void RingEffect::Initialize(ID3D12Device* device, uint32_t textureHandle) {
     // Ring 4
     {
         auto ring = std::make_unique<PrimitiveObject>();
-        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, 2.0f * 3.14159f, {1, 1, 1, 1}, {1, 1, 1, 1}, false));
+        ring->Initialize(device, PrimitiveManager::GetInstance()->GetRing(0.5f, 1.0f, 64, 0.0f, MathConstants::kTwoPi, {1, 1, 1, 1}, {1, 1, 1, 1}, false));
         ring->SetEnableEnvironmentMap(0);
         ring->SetLightingType(0);
         ring->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(textureHandle));
@@ -81,10 +81,9 @@ void RingEffect::Initialize(ID3D12Device* device, uint32_t textureHandle) {
     }
 }
 
-void RingEffect::Update() {
-    // リングのアニメーション更新 (1秒周期でパッと出てゆっくり消える)
-    float dt = Time::GetDeltaTime();
-    ringEffectTimer_ += dt;
+void RingEffect::Update(float deltaTime) {
+    // リングのアニメーション更新 (2秒周期でパッと出てゆっくり消える)
+    ringEffectTimer_ += deltaTime;
     if (ringEffectTimer_ > kRingEffectDuration) {
         ringEffectTimer_ = 0.0f; // ループ
     }

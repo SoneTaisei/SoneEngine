@@ -1,6 +1,7 @@
 #ifdef USE_IMGUI
 #include "Model3DEditorViewport.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include "Graphics/Camera.h"
 #include "Input/KeyboardInput.h"
 #include "Scene/SceneManager.h"
@@ -11,10 +12,8 @@
 #include <sstream>
 
 namespace {
-    constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
-    constexpr float kRadToDeg = 180.0f / 3.14159265358979323846f;
-    constexpr float kPi = 3.14159265358979323846f;
-    constexpr float kHalfPi = 1.5707963267948966f;
+    using MathConstants::kPi;
+    using MathConstants::kHalfPi;
 }
 
 Model3DEditorViewport::Model3DEditorViewport(Model3DEditorContext* context)

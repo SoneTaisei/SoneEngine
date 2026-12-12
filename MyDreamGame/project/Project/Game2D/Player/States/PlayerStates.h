@@ -10,8 +10,10 @@ public:
     ~PlayerNormalState() override = default;
 
     void Enter(Player2D* player) override;
-    void Update(Player2D* player, MapChip2D& map) override;
+    void Update(Player2D* player, MapChip2D& map, float deltaTime) override;
     void Exit(Player2D* player) override;
+    const char* GetStateName() const override { return "通常 (PlayerNormalState)"; }
+    Vector4 GetDebugColor() const override { return { 0.2f, 1.0f, 0.2f, 1.0f }; }
 };
 
 /// <summary>
@@ -23,8 +25,10 @@ public:
     ~PlayerDeadState() override = default;
 
     void Enter(Player2D* player) override;
-    void Update(Player2D* player, MapChip2D& map) override;
+    void Update(Player2D* player, MapChip2D& map, float deltaTime) override;
     void Exit(Player2D* player) override;
+    const char* GetStateName() const override { return "死亡演出 (PlayerDeadState)"; }
+    Vector4 GetDebugColor() const override { return { 1.0f, 0.2f, 0.2f, 1.0f }; }
 
 private:
     bool isFallDeath_ = false;
@@ -39,8 +43,10 @@ public:
     ~PlayerRespawnState() override = default;
 
     void Enter(Player2D* player) override;
-    void Update(Player2D* player, MapChip2D& map) override;
+    void Update(Player2D* player, MapChip2D& map, float deltaTime) override;
     void Exit(Player2D* player) override;
+    const char* GetStateName() const override { return "リスポーン演出 (PlayerRespawnState)"; }
+    Vector4 GetDebugColor() const override { return { 0.4f, 0.8f, 1.0f, 1.0f }; }
 };
 
 /// <summary>
@@ -52,6 +58,8 @@ public:
     ~PlayerGoalState() override = default;
 
     void Enter(Player2D* player) override;
-    void Update(Player2D* player, MapChip2D& map) override;
+    void Update(Player2D* player, MapChip2D& map, float deltaTime) override;
     void Exit(Player2D* player) override;
+    const char* GetStateName() const override { return "ゴール演出 (PlayerGoalState)"; }
+    Vector4 GetDebugColor() const override { return { 1.0f, 0.8f, 0.2f, 1.0f }; }
 };

@@ -2,10 +2,10 @@
 #include "Resource/Model/ModelCommon.h"
 #include "Graphics/CameraManager.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <DirectXMath.h>
 #include <fstream>
 #include <filesystem>
-#include <numbers>
 #include <cmath>
 #include <algorithm>
 #include <nlohmann/json.hpp>
@@ -92,7 +92,7 @@ void LightEditor::Update(float deltaTime, ModelCommon* modelCommon, const Vector
             if (item.currentAnimAngle >= 360.0f) item.currentAnimAngle -= 360.0f;
             if (item.currentAnimAngle < 0.0f) item.currentAnimAngle += 360.0f;
 
-            float rad = item.currentAnimAngle * static_cast<float>(std::numbers::pi) / 180.0f;
+            float rad = item.currentAnimAngle * MathConstants::kDegToRad;
             float cosTheta = std::cos(rad);
             float sinTheta = std::sin(rad);
             Vector3 a = TransformFunctions::Normalize(item.rotateAxis);
@@ -129,8 +129,8 @@ void LightEditor::Update(float deltaTime, ModelCommon* modelCommon, const Vector
                 slGroup->spotLights[i].direction = TransformFunctions::Normalize(item.direction);
                 slGroup->spotLights[i].distance = item.distance;
                 slGroup->spotLights[i].decay = item.decay;
-                slGroup->spotLights[i].cosAngle = std::cos(item.angleDeg * static_cast<float>(std::numbers::pi) / 180.0f);
-                slGroup->spotLights[i].cosFalloffStart = std::cos(item.falloffDeg * static_cast<float>(std::numbers::pi) / 180.0f);
+                slGroup->spotLights[i].cosAngle = std::cos(item.angleDeg * MathConstants::kDegToRad);
+                slGroup->spotLights[i].cosFalloffStart = std::cos(item.falloffDeg * MathConstants::kDegToRad);
                 slGroup->spotLights[i].enable = item.enabled ? 1 : 0;
 
                 // シャドウマッピング用ビュー射影行列の計算
@@ -147,8 +147,8 @@ void LightEditor::Update(float deltaTime, ModelCommon* modelCommon, const Vector
                 DirectX::XMVECTOR upV = DirectX::XMVectorSet(up.x, up.y, up.z, 0.0f);
                 DirectX::XMMATRIX viewMat = DirectX::XMMatrixLookAtLH(eyeV, targetV, upV);
 
-                float fovAngle = (item.angleDeg * 2.0f) * static_cast<float>(std::numbers::pi) / 180.0f;
-                fovAngle = std::clamp(fovAngle, 0.01f, static_cast<float>(std::numbers::pi) * 0.99f);
+                float fovAngle = (item.angleDeg * 2.0f) * MathConstants::kDegToRad;
+                fovAngle = std::clamp(fovAngle, 0.01f, MathConstants::kPi * 0.99f);
 
                 float nearZ = 0.1f;
                 float farZ = (item.distance > 0.5f) ? item.distance : 50.0f;
@@ -207,7 +207,7 @@ namespace {
         float cosTheta = dotDir / dist;
         
         // 判定基準: 照射全角（外枠・光の届く範囲全体）の内側に触れたら当たり判定（死亡）！
-        float cosOuter = std::cos(item.angleDeg * static_cast<float>(std::numbers::pi) / 180.0f);
+        float cosOuter = std::cos(item.angleDeg * MathConstants::kDegToRad);
         return (cosTheta >= cosOuter);
     }
 }
@@ -292,8 +292,8 @@ bool LightEditor::GetPrimaryShadowViewProjection(Matrix4x4* outViewProj) const {
             DirectX::XMVECTOR upV = DirectX::XMVectorSet(up.x, up.y, up.z, 0.0f);
             DirectX::XMMATRIX viewMat = DirectX::XMMatrixLookAtLH(eyeV, targetV, upV);
 
-            float fovAngle = (item.angleDeg * 2.0f) * static_cast<float>(std::numbers::pi) / 180.0f;
-            fovAngle = std::clamp(fovAngle, 0.01f, static_cast<float>(std::numbers::pi) * 0.99f);
+            float fovAngle = (item.angleDeg * 2.0f) * MathConstants::kDegToRad;
+            fovAngle = std::clamp(fovAngle, 0.01f, MathConstants::kPi * 0.99f);
 
             float nearZ = 0.1f;
             float farZ = (item.distance > 0.5f) ? item.distance : 50.0f;
@@ -489,15 +489,15 @@ void LightEditor::DrawOverlay(const Matrix4x4& viewProjMatrix, ImVec2 viewportPo
             float tZ0 = -p.z / dirNorm.z;
             if (tZ0 > 0.0f && tZ0 <= light.distance) {
                 Vector3 centerZ0 = { p.x + dirNorm.x * tZ0, p.y + dirNorm.y * tZ0, 0.0f };
-                float radOuter = tZ0 * std::tan(light.angleDeg * static_cast<float>(std::numbers::pi) / 180.0f);
-                float radCore = tZ0 * std::tan(light.falloffDeg * static_cast<float>(std::numbers::pi) / 180.0f);
+                float radOuter = tZ0 * std::tan(light.angleDeg * MathConstants::kDegToRad);
+                float radCore = tZ0 * std::tan(light.falloffDeg * MathConstants::kDegToRad);
 
                 const int SEGMENTS = 24;
                 ImVec2 prevOuterScreen, prevCoreScreen;
                 bool prevOuterValid = false, prevCoreValid = false;
 
                 for (int sIdx = 0; sIdx <= SEGMENTS; ++sIdx) {
-                    float phi = static_cast<float>(sIdx) * (2.0f * static_cast<float>(std::numbers::pi) / static_cast<float>(SEGMENTS));
+                    float phi = static_cast<float>(sIdx) * (MathConstants::kTwoPi / static_cast<float>(SEGMENTS));
                     float cosP = std::cos(phi);
                     float sinP = std::sin(phi);
 

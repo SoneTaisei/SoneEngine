@@ -8,6 +8,7 @@
 
 #include "GameObject/Object3D.h"
 #include "Component/AnimatorComponent.h"
+#include "Core/MathConstants.h"
 
 class GPUParticleSystem;
 
@@ -48,7 +49,7 @@ public:
     ~PlayerVisuals();
 
     void Initialize(ID3D12Device* device, Primitive* boxPrimitive, Primitive* ringPrimitive, uint32_t texHandle, Model* playerModel);
-    void Update(const PlayerState& state, const PlayerParams& params);
+    void Update(const PlayerState& state, const PlayerParams& params, float deltaTime);
     void Draw(const PlayerState& state, const PlayerParams& params);
 
     void SpawnJumpDust(const Vector3& basePos, float dirX);
@@ -59,6 +60,7 @@ public:
 
     // 表示制御・カプセル化用メソッド
     void SetDissolveThreshold(float threshold);
+    void ResetRotation(float facingDirectionX);
     void ResetVisuals(const Vector3& position, const PlayerParams& params);
     void SyncTransform(const Vector3& position, const PlayerParams& params);
     void SetRespawnVisual(const Vector3& position, const PlayerParams& params, float scaleProgress);
@@ -95,6 +97,7 @@ private:
     std::vector<DashRingParticle> dashRingParticles_;
 
     float visualTime_ = 0.0f;
+    float currentRotationY_ = -MathConstants::kHalfPi;
     float climbBlendFactor_ = 0.0f;
     float wallClimbAnimTime_ = 0.0f;
     float holdingWallAnimTime_ = 0.0f;

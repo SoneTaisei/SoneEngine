@@ -1,0 +1,40 @@
+{
+  "canDash": true,
+  "currentRoomIndex": 0,
+  "facingDirectionX": 1.0,
+  "goalDelta": [
+    28.465553283691406,
+    5.769999980926514
+  ],
+  "goalPosition": [
+    35.5,
+    8.5
+  ],
+  "isDashing": false,
+  "isDead": false,
+  "isGoal": false,
+  "isOnGround": true,
+  "isTouchingWallLeft": false,
+  "isTouchingWallRight": false,
+  "localMap": [
+    "#..............",
+    "#..............",
+    "#..............",
+    "#...........###",
+    "#......P....###",
+    "########XX#####",
+    "########XX#####",
+    "###############",
+    "###############"
+  ],
+  "position": [
+    7.03444766998291,
+    2.7300000190734863
+  ],
+  "stamina": 110.0,
+  "timestampMs": 11277482,
+  "velocity": [
+    0.0,
+    0.0
+  ]
+}

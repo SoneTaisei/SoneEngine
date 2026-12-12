@@ -2,6 +2,7 @@
 #include "Renderer/DirectXCommon/DirectXCommon.h"
 #include "Core/Utility/UtilityFunctions.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <cassert>
 #include <cmath>
 #include <algorithm>
@@ -200,7 +201,7 @@ void LineRenderer::AddOBB(const Vector3& center, const Vector3& size, const Vect
 
 void LineRenderer::AddSphere(const Vector3& center, float radius, const Vector4& color, int segments) {
     if (segments < 3) segments = 24;
-    const float step = 6.2831853f / static_cast<float>(segments);
+    const float step = MathConstants::kTwoPi / static_cast<float>(segments);
 
     // XY平面
     for (int i = 0; i < segments; ++i) {

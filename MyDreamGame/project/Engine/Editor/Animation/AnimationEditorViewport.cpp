@@ -1,7 +1,7 @@
 #ifdef USE_IMGUI
 #include "AnimationEditorViewport.h"
 #include "AnimationEditorContext.h"
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #include "Core/Utility/TransformFunctions.h"
 #include "GameObject/Object3D.h"
 #include "GameObject/GameObject.h"
@@ -11,6 +11,7 @@
 #include "Component/TransformComponent.h"
 #include "Component/AnimatorComponent.h"
 #include "Core/Utility/Animation.h"
+#include "Core/MathConstants.h"
 
 #include <imgui_internal.h>
 #include <cmath>
@@ -132,22 +133,19 @@ void AnimationEditorViewport::DrawCameraOrientationGizmo(Camera* activeCamera, I
         bool isHovered;
     };
 
-    const float PI_VAL = 3.1415926535f;
-    const float HALF_PI = 1.5707963268f;
-
     AxisInfo axes[6] = {
         // +X: 右側面 (Right) - カメラは+X側に位置し、-X方向を向く -> Y回転: -90°
-        { {  1.0f,  0.0f,  0.0f }, true,  IM_COL32(235, 65,  75,  255), IM_COL32(235, 65,  75,  180), 'X', { 0.0f, -HALF_PI, 0.0f }, {  1.0f, 0.0f, 0.0f }, {}, {}, false },
+        { {  1.0f,  0.0f,  0.0f }, true,  IM_COL32(235, 65,  75,  255), IM_COL32(235, 65,  75,  180), 'X', { 0.0f, -MathConstants::kHalfPi, 0.0f }, {  1.0f, 0.0f, 0.0f }, {}, {}, false },
         // -X: 左側面 (Left) - カメラは-X側に位置し、+X方向を向く -> Y回転: +90°
-        { { -1.0f,  0.0f,  0.0f }, false, IM_COL32(235, 65,  75,  140), IM_COL32(235, 65,  75,  200), ' ', { 0.0f,  HALF_PI, 0.0f }, { -1.0f, 0.0f, 0.0f }, {}, {}, false },
+        { { -1.0f,  0.0f,  0.0f }, false, IM_COL32(235, 65,  75,  140), IM_COL32(235, 65,  75,  200), ' ', { 0.0f,  MathConstants::kHalfPi, 0.0f }, { -1.0f, 0.0f, 0.0f }, {}, {}, false },
         // +Y: 上面 (Top) - カメラは+Y側に位置し、真下を向く -> X回転: +90°
-        { {  0.0f,  1.0f,  0.0f }, true,  IM_COL32(130, 200, 45,  255), IM_COL32(130, 200, 45,  180), 'Y', { HALF_PI - 0.001f, 0.0f, 0.0f }, { 0.0f,  1.0f, 0.0001f }, {}, {}, false },
+        { {  0.0f,  1.0f,  0.0f }, true,  IM_COL32(130, 200, 45,  255), IM_COL32(130, 200, 45,  180), 'Y', { MathConstants::kHalfPi - 0.001f, 0.0f, 0.0f }, { 0.0f,  1.0f, 0.0001f }, {}, {}, false },
         // -Y: 底面 (Bottom) - カメラは-Y側に位置し、真上を向く -> X回転: -90°
-        { {  0.0f, -1.0f,  0.0f }, false, IM_COL32(130, 200, 45,  140), IM_COL32(130, 200, 45,  200), ' ', { -HALF_PI + 0.001f, 0.0f, 0.0f }, { 0.0f, -1.0f, 0.0001f }, {}, {}, false },
+        { {  0.0f, -1.0f,  0.0f }, false, IM_COL32(130, 200, 45,  140), IM_COL32(130, 200, 45,  200), ' ', { -MathConstants::kHalfPi + 0.001f, 0.0f, 0.0f }, { 0.0f, -1.0f, 0.0001f }, {}, {}, false },
         // +Z: 正面 (Front) - カメラは-Z側に位置し、+Z方向(手前)を向く -> Y回転: 0°
         { {  0.0f,  0.0f,  1.0f }, true,  IM_COL32(50,  135, 245, 255), IM_COL32(50,  135, 245, 180), 'Z', { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, {}, {}, false },
         // -Z: 背面 (Back) - カメラは+Z側に位置し、-Z方向(奥)を向く -> Y回転: 180°
-        { {  0.0f,  0.0f, -1.0f }, false, IM_COL32(50,  135, 245, 140), IM_COL32(50,  135, 245, 200), ' ', { 0.0f, PI_VAL, 0.0f }, { 0.0f, 0.0f,  1.0f }, {}, {}, false }
+        { {  0.0f,  0.0f, -1.0f }, false, IM_COL32(50,  135, 245, 140), IM_COL32(50,  135, 245, 200), ' ', { 0.0f, MathConstants::kPi, 0.0f }, { 0.0f, 0.0f,  1.0f }, {}, {}, false }
     };
 
     ImGuiIO& io = ImGui::GetIO();
@@ -211,8 +209,8 @@ void AnimationEditorViewport::DrawCameraOrientationGizmo(Camera* activeCamera, I
         // 角度の最短経路補間（-PI〜+PIの差分調整）
         auto normalizeAngleDiff = [](float start, float target) {
             float diff = target - start;
-            while (diff > 3.14159265f) { start += 6.2831853f; diff = target - start; }
-            while (diff < -3.14159265f) { start -= 6.2831853f; diff = target - start; }
+            while (diff > MathConstants::kPi) { start += MathConstants::kTwoPi; diff = target - start; }
+            while (diff < -MathConstants::kPi) { start -= MathConstants::kTwoPi; diff = target - start; }
             return start;
         };
         cameraSnapStartRot_.x = normalizeAngleDiff(cameraSnapStartRot_.x, snapAxis.snapRotate.x);
@@ -758,7 +756,7 @@ void AnimationEditorViewport::DrawBoneTransformGizmo(SceneManager* sceneManager,
 
             rings[i].pts.reserve(numSegments + 1);
             for (int s = 0; s <= numSegments; ++s) {
-                float theta = (static_cast<float>(s) / numSegments) * 6.2831853f;
+                float theta = (static_cast<float>(s) / numSegments) * MathConstants::kTwoPi;
                 Vector3 p = origin + (uAxis * std::cos(theta) + vAxis * std::sin(theta)) * ringR;
                 ImVec2 sp;
                 float spW;
@@ -808,8 +806,8 @@ void AnimationEditorViewport::DrawBoneTransformGizmo(SceneManager* sceneManager,
                 float prevAng = std::atan2((mousePos.y - io.MouseDelta.y) - screenOrigin.y, (mousePos.x - io.MouseDelta.x) - screenOrigin.x);
                 float curAng = std::atan2(mousePos.y - screenOrigin.y, mousePos.x - screenOrigin.x);
                 float deltaAngle = curAng - prevAng;
-                while (deltaAngle > 3.14159f) deltaAngle -= 6.28318f;
-                while (deltaAngle < -3.14159f) deltaAngle += 6.28318f;
+                while (deltaAngle > MathConstants::kPi) deltaAngle -= MathConstants::kTwoPi;
+                while (deltaAngle < -MathConstants::kPi) deltaAngle += MathConstants::kTwoPi;
 
                 Vector3 toCam = activeCamera->GetTranslation() - origin;
                 float lenCam = std::sqrt(toCam.x * toCam.x + toCam.y * toCam.y + toCam.z * toCam.z);

@@ -1,6 +1,6 @@
 #include "PrimitiveTorus.h"
 #include "Core/Utility/TransformFunctions.h"
-#include <numbers>
+#include "Core/MathConstants.h"
 
 PrimitiveTorus::PrimitiveTorus(float ringRadius, float tubeRadius, uint32_t segments) : ringRadius_(ringRadius), tubeRadius_(tubeRadius), segments_(segments) {
 }
@@ -9,12 +9,12 @@ void PrimitiveTorus::GenerateModelData() {
     auto &modelData = GetModelDataRef();
 
     for (uint32_t i = 0; i <= segments_; ++i) {
-        float theta = 2.0f * std::numbers::pi_v<float> * i / segments_;
+        float theta = MathConstants::kTwoPi * i / segments_;
         float cosTheta = cosf(theta);
         float sinTheta = sinf(theta);
 
         for (uint32_t j = 0; j <= segments_; ++j) {
-            float phi = 2.0f * std::numbers::pi_v<float> * j / segments_;
+            float phi = MathConstants::kTwoPi * j / segments_;
             float cosPhi = cosf(phi);
             float sinPhi = sinf(phi);
 

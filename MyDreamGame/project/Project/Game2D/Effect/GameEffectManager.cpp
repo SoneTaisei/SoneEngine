@@ -11,15 +11,12 @@
 // エフェクト各種
 #include "Effect/BaseEffect.h"
 #include "Effect/BaseEffect/CoinEffect.h"
-#include "Effect/BaseEffect/RingEffect.h"
-#include "Effect/BaseEffect/CylinderEffect.h"
 #include "Effect/GPUParticle/GPUParticleSystem.h"
 #include "Editor/Replay/ReplayManager.h"
 
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
-#include "Core/TimeManager.h"
 
 GameEffectManager::GameEffectManager() = default;
 GameEffectManager::~GameEffectManager() = default;
@@ -35,16 +32,6 @@ void GameEffectManager::Initialize() {
     coinEffect_ = coinEffect.get();
     effects_.push_back(std::move(coinEffect));
 
-    uint32_t gradationHandle = TextureManager::GetInstance()->Load("resources/Sprite/School/gradationLine.png");
-
-    auto ringEffect = std::make_unique<RingEffect>();
-    ringEffect->Initialize(device, gradationHandle);
-    effects_.push_back(std::move(ringEffect));
-
-    auto cylinderEffect = std::make_unique<CylinderEffect>();
-    cylinderEffect->Initialize(device, gradationHandle);
-    effects_.push_back(std::move(cylinderEffect));
-
     // 2. GPUパーティクル (snow) の初期化
     snowParticle_ = std::make_unique<GPUParticleSystem>();
     snowParticle_->Initialize(device);
@@ -53,13 +40,12 @@ void GameEffectManager::Initialize() {
     }
 }
 
-void GameEffectManager::Update(bool isGameActive, GameCamera* camera) {
-    float dt = Time::GetDeltaTime();
+void GameEffectManager::Update(float deltaTime, bool isGameActive, GameCamera* camera) {
     // ゲームプレイ中のみBaseEffectを更新
     if (isGameActive) {
-        for (auto &effect : effects_) {
+        for (auto& effect : effects_) {
             if (effect) {
-                effect->Update();
+                effect->Update(deltaTime);
             }
         }
     }
@@ -70,7 +56,7 @@ void GameEffectManager::Update(bool isGameActive, GameCamera* camera) {
         float halfW = (camera && camera->IsOrthographic()) ? (camera->GetOrthoWidth() * 0.5f) : 10.0f;
         Vector3 snowPos = { camPos.x + halfW, camPos.y, 0.0f };
         snowParticle_->SetPosition(snowPos);
-        snowParticle_->Update(dt);
+        snowParticle_->Update(deltaTime);
     }
 }
 

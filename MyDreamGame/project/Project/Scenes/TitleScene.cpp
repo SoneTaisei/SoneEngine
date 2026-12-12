@@ -10,7 +10,7 @@
 #include <wrl.h>
 #include "Graphics/CameraManager.h"
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 #include "Scene/SceneFactory.h"
 #include "Renderer/DirectXCommon/DirectXCommon.h"
@@ -96,12 +96,12 @@ void TitleScene::Update(SceneManager *sceneManager) {
     // シーン遷移直後の同一フレームでの入力を拾わないようにする
     if (isFirstFrame_) {
         isFirstFrame_ = false;
-    } else {
+    } else if (!sceneManager->IsFadingOut()) {
         bool isTriggered = KeyboardInput::GetInstance()->IsKeyPressed(DIK_SPACE) ||
                            GamepadInput::GetInstance()->IsButtonPressed(GamepadButton::A) ||
                            GamepadInput::GetInstance()->IsButtonPressed(GamepadButton::Start);
         if (isTriggered) {
-            sceneManager->ChangeScene(SceneFactory::CreateScene(SceneType::kStageSelect));
+            sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kStageSelect));
             return;
         }
     }

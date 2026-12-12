@@ -1,5 +1,6 @@
 #ifdef USE_IMGUI
 #include "EditorInspector.h"
+#include "Core/MathConstants.h"
 #include "EditorManager.h"
 #include "EditorCommandManager.h"
 #include "Scene/SceneManager.h"
@@ -155,21 +156,18 @@ void EditorInspector::DrawReplayNodeProperties(EditorManager* em) {
     auto replayMgrInstance = ReplayManager::GetInstance();
     ReplayData curReplay = replayMgrInstance->GetCurrentReplay();
     auto& currentJitters = curReplay.jitters;
-    static const int kTrackToKeyIdx[7] = { 0, 1, 5, 6, 2, 3, 4 };
-    int targetKeyIdx = (em->selectedReplayBlock_.trackIdx >= 0 && em->selectedReplayBlock_.trackIdx < 7)
-        ? kTrackToKeyIdx[em->selectedReplayBlock_.trackIdx] : 0;
     int currentJitterVal = 0;
     for (const auto& j : currentJitters) {
-        if (j.keyIdx == targetKeyIdx && j.startFrame == em->selectedReplayBlock_.startFrame) { currentJitterVal = j.maxJitter; break; }
+        if (j.keyIdx == em->selectedReplayBlock_.trackIdx && j.startFrame == em->selectedReplayBlock_.startFrame) { currentJitterVal = j.maxJitter; break; }
     }
     if (ImGui::DragInt("手振れ/Jitter強度 (±F)", &currentJitterVal, 1.0f, 0, 30)) {
         if (currentJitterVal < 0) currentJitterVal = 0;
         bool found = false;
         for (auto& j : currentJitters) {
-            if (j.keyIdx == targetKeyIdx && j.startFrame == em->selectedReplayBlock_.startFrame) { j.maxJitter = currentJitterVal; found = true; break; }
+            if (j.keyIdx == em->selectedReplayBlock_.trackIdx && j.startFrame == em->selectedReplayBlock_.startFrame) { j.maxJitter = currentJitterVal; found = true; break; }
         }
         if (!found && currentJitterVal > 0) {
-            currentJitters.push_back({ targetKeyIdx, em->selectedReplayBlock_.startFrame, em->selectedReplayBlock_.endFrame, currentJitterVal });
+            currentJitters.push_back({ em->selectedReplayBlock_.trackIdx, em->selectedReplayBlock_.startFrame, em->selectedReplayBlock_.endFrame, currentJitterVal });
         }
         replayMgrInstance->SetCurrentReplay(curReplay);
     }
@@ -328,7 +326,7 @@ void EditorInspector::DrawGlobalSettings(EditorManager* em, ModelCommon* modelCo
         }
         if (showColliders) {
             ImGui::SameLine(); ImGui::TextDisabled("(?)");
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("形状タイプごとの色分け:\n・緑: AABB (矩形)\n・オレンジ: OBB (回転ボックス)\n・水色: Sphere (球)");
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("形状タイプごとの色分け:\n・黄: プレイヤー\n・緑: AABB (矩形)\n・オレンジ: OBB (回転ボックス)\n・水色: Sphere (球)");
             ImGui::Indent();
             bool depthTest = CollisionManager::GetInstance()->IsDepthTestEnabled(), oldDepth = depthTest;
             if (ImGui::Checkbox("遮蔽 (ブロックの奥で隠す)", &depthTest)) {
@@ -400,9 +398,9 @@ void EditorInspector::DrawCameraSettings(EditorManager* em, GameCamera* gameCame
         }
 
         Vector3 dbgRot = debugCamera->GetRotation();
-        float dbgRotDeg[3] = { dbgRot.x * 180.0f / 3.14159265f, dbgRot.y * 180.0f / 3.14159265f, dbgRot.z * 180.0f / 3.14159265f };
+        float dbgRotDeg[3] = { dbgRot.x * MathConstants::kRadToDeg, dbgRot.y * MathConstants::kRadToDeg, dbgRot.z * MathConstants::kRadToDeg };
         if (ImGui::DragFloat3("カメラ角度 (Rotation)##DebugCam", dbgRotDeg, 0.5f, -180.0f, 180.0f, "%.1f")) {
-            debugCamera->SetRotation({ dbgRotDeg[0] * 3.14159265f / 180.0f, dbgRotDeg[1] * 3.14159265f / 180.0f, dbgRotDeg[2] * 3.14159265f / 180.0f });
+            debugCamera->SetRotation({ dbgRotDeg[0] * MathConstants::kDegToRad, dbgRotDeg[1] * MathConstants::kDegToRad, dbgRotDeg[2] * MathConstants::kDegToRad });
             debugCamera->UpdateMatrix();
             em->useDebugCamera_ = true;
         }
@@ -465,10 +463,10 @@ void EditorInspector::DrawCameraSettings(EditorManager* em, GameCamera* gameCame
         });
 
         Vector3 rot = gameCamera->GetRotation();
-        float rotDeg[3] = { rot.x * 180.0f / 3.14159265f, rot.y * 180.0f / 3.14159265f, rot.z * 180.0f / 3.14159265f };
+        float rotDeg[3] = { rot.x * MathConstants::kRadToDeg, rot.y * MathConstants::kRadToDeg, rot.z * MathConstants::kRadToDeg };
         static Vector3 oldRot;
         if (ImGui::DragFloat3("カメラ角度 (Rotation)##GameCam", rotDeg, 0.5f, -180.0f, 180.0f, "%.1f")) {
-            rot = { rotDeg[0] * 3.14159265f / 180.0f, rotDeg[1] * 3.14159265f / 180.0f, rotDeg[2] * 3.14159265f / 180.0f };
+            rot = { rotDeg[0] * MathConstants::kDegToRad, rotDeg[1] * MathConstants::kDegToRad, rotDeg[2] * MathConstants::kDegToRad };
             gameCamera->SetRotation(rot); gameCamera->SetBaseRotation(rot);
         }
         if (ImGui::IsItemActivated()) oldRot = rot;

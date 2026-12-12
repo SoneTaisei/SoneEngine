@@ -7,7 +7,7 @@
 #include "Editor/LightEditor/LightEditor.h"
 #include "../../Project/Game2D/Player/Player2D.h"
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #include "Editor/Animation/AnimationPreviewScene.h"
 #include "Editor/GPUParticle/GPUParticlePreviewScene.h"
 #endif
@@ -35,6 +35,7 @@
 #include "Resource/Primitive/PrimitiveManager.h"
 #include "GameObject/PrimitiveObject.h"
 
+#include "Core/Utility/Utilityfunctions.h"
 #include "Graphics/TextureManager.h"
 #include "Input/GamepadInput.h"
 #include "Input/KeyboardInput.h"
@@ -204,11 +205,6 @@ void WindowsApplication::Initialize() {
 
     // TimeManager を初期化
     TimeManager::GetInstance().Initialize();
-
-#ifdef USE_IMGUI
-    // リソースリークチェッカーのインスタンスを作成
-    // leakChecker_ = std::make_unique<D3DResourceLeakChecker>();
-#endif
 }
 
 void WindowsApplication::Run() {
@@ -330,9 +326,6 @@ void WindowsApplication::Update() {
         bool isCurrentlyActive = editorManager_->IsPlaying() || ReplayManager::GetInstance()->IsPlaying();
         bool isTakeoverPausing = editorManager_->IsTakeoverCountdown();
         bool isEditorPaused = EditorManager::IsPlaying() && EditorManager::IsPaused();
-
-        bool shouldPause = !isCurrentlyActive || isTakeoverPausing || isEditorPaused;
-        Time::SetPaused(shouldPause);
 
         if (isCurrentlyActive && !isTakeoverPausing && !isEditorPaused) {
             if (!wasActive) {
@@ -572,11 +565,7 @@ void WindowsApplication::Finalize() {
 
     viewProjection_.reset();
 
-    // 4. 入力マネージャーの終了処理 (もし実装があれば呼ぶ)
-    // KeyboardInput::GetInstance()->Finalize();
-    // GamepadInput::GetInstance()->Finalize();
-
-    // 5. その他システムの解放
+    // 4. その他システムの解放
     AudioManager::Finalize();
     TextureManager::GetInstance()->Finalize();
 

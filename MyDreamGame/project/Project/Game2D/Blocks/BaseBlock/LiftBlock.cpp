@@ -2,7 +2,7 @@
 #include "Game2D/MapChip2D.h"
 #include <cmath>
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 #include "Editor/Replay/ReplayManager.h"
 
@@ -140,76 +140,37 @@ void LiftBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float 
 
     velocity_ = { 0.0f, 0.0f, 0.0f };
     currentT_ = 0.0f;
-    state_ = LiftState::IdleAtStart;
     waitTimer_ = 0.0f;
     isPlayerStandingThisFrame_ = false;
     currentSpeed_ = 0.0f;
     shakeTimer_ = 0.0f;
-    SetupCollider();
+    ChangeState(std::make_unique<LiftIdleAtStartState>());
+    SetupMovingCollider();
 }
 
 void LiftBlock::Update() {
-    float dt = Time::GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    
+    bool isPlayingOrReplaying = false;
+#ifdef USE_IMGUI
+    if (EditorManager::IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
+#endif
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+
+    bool isAnimActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
+    float animDeltaTime = isAnimActive ? deltaTime : 0.0f;
 
     float prevT = currentT_; // 前フレームの進行度を保存
 
-    // 距離を計算
-    float distance = 0.0f;
-    if (direction_.x != 0.0f) {
-        distance = std::abs(endPos_.x - startPos_.x);
-    } else if (direction_.y != 0.0f) {
-        distance = std::abs(endPos_.y - startPos_.y);
-    }
-
-    if (distance > 0.0f && dt > 0.0f) {
-        switch (state_) {
-            case LiftState::IdleAtStart:
-                currentT_ = 0.0f;
-                waitTimer_ = 0.0f;
-                currentSpeed_ = 0.0f;
-                if (isPlayerStandingThisFrame_) {
-                    state_ = LiftState::MovingForward;
-                }
-                break;
-                
-            case LiftState::MovingForward: {
-                currentSpeed_ += acceleration_ * dt;
-                if (currentSpeed_ > maxSpeedForward_) currentSpeed_ = maxSpeedForward_;
-                
-                float tRate = currentSpeed_ / distance;
-                currentT_ += tRate * dt;
-                if (currentT_ >= 1.0f) {
-                    currentT_ = 1.0f;
-                    state_ = LiftState::WaitingAtEnd;
-                    waitTimer_ = 0.0f;
-                    shakeTimer_ = 0.15f; // Shake for 0.15 seconds
-                }
-                break;
-            }
-                
-            case LiftState::WaitingAtEnd:
-                currentT_ = 1.0f;
-                currentSpeed_ = 0.0f;
-                waitTimer_ += dt;
-                if (waitTimer_ >= waitTime_) { // waitTime_経過
-                    state_ = LiftState::MovingBackward;
-                }
-                break;
-                
-            case LiftState::MovingBackward: {
-                currentSpeed_ += acceleration_ * dt;
-                if (currentSpeed_ > maxSpeedBackward_) currentSpeed_ = maxSpeedBackward_;
-                
-                float tRate = currentSpeed_ / distance;
-                currentT_ -= tRate * dt;
-                if (currentT_ <= 0.0f) {
-                    currentT_ = 0.0f;
-                    state_ = LiftState::IdleAtStart;
-                    shakeTimer_ = 0.15f;
-                }
-                break;
-            }
-        }
+    float distance = GetMoveDistance();
+    if (distance > 0.0f && animDeltaTime > 0.0f) {
+        stateMachine_.Update(this, animDeltaTime);
     }
 
     float progress = currentT_;
@@ -224,7 +185,7 @@ void LiftBlock::Update() {
     Vector3 shakeVec = {0.0f, 0.0f, 0.0f};
 
     if (shakeTimer_ > 0.0f) {
-        shakeTimer_ -= dt;
+        shakeTimer_ -= animDeltaTime;
         if (shakeTimer_ < 0.0f) shakeTimer_ = 0.0f;
         
         float shakeIntensity = 0.2f * (shakeTimer_ / 0.15f);
@@ -241,9 +202,9 @@ void LiftBlock::Update() {
     newPos.y += shakeVec.y;
 
     // プレイヤーに渡す用の速度を更新 (シェイクの影響を除外するため純粋な進行度(T)の変化量から計算)
-    if (dt > 0.0f) {
-        velocity_.x = (endPos_.x - startPos_.x) * (currentT_ - prevT) / dt;
-        velocity_.y = (endPos_.y - startPos_.y) * (currentT_ - prevT) / dt;
+    if (deltaTime > 0.0f) {
+        velocity_.x = (endPos_.x - startPos_.x) * (currentT_ - prevT) / deltaTime;
+        velocity_.y = (endPos_.y - startPos_.y) * (currentT_ - prevT) / deltaTime;
         velocity_.z = 0.0f;
     } else {
         velocity_ = { 0.0f, 0.0f, 0.0f };
@@ -252,7 +213,7 @@ void LiftBlock::Update() {
     if (auto* tc = GetGameObject()->GetComponent<TransformComponent>()) {
         tc->SetPosition(newPos);
     }
-    if (auto* cc = GetGameObject()->GetComponent<ColliderComponent>()) {
+    if (auto *cc = GetGameObject()->GetComponent<BoxColliderComponent>()) {
         cc->SetVelocity(velocity_);
         // 物理コライダーの位置がシェイクで揺れないように、Transformのシェイク分をオフセットで打ち消す
         cc->SetBoxOffset({ -shakeVec.x, -shakeVec.y, 0.0f });
@@ -266,23 +227,85 @@ void LiftBlock::Update() {
 }
 
 void LiftBlock::Reset() {
-    BaseBlock::Reset();
-    state_ = LiftState::IdleAtStart;
+    BaseMapObject::Reset();
     waitTimer_ = 0.0f;
     currentSpeed_ = 0.0f;
     currentT_ = 0.0f;
     shakeTimer_ = 0.0f;
     velocity_ = { 0.0f, 0.0f, 0.0f };
     isPlayerStandingThisFrame_ = false;
+    ChangeState(std::make_unique<LiftIdleAtStartState>());
 
     if (auto* tc = GetGameObject() ? GetGameObject()->GetComponent<TransformComponent>() : nullptr) {
         tc->SetPosition(startPos_);
     }
-    if (auto* cc = GetGameObject() ? GetGameObject()->GetComponent<ColliderComponent>() : nullptr) {
+    if (auto *cc = GetGameObject() ? GetGameObject()->GetComponent<BoxColliderComponent>() : nullptr) {
         cc->SetVelocity(velocity_);
         cc->SetBoxOffset({ 0.0f, 0.0f, 0.0f });
     }
     if (GetGameObject()) {
         GetGameObject()->Update();
+    }
+}
+
+float LiftBlock::GetMoveDistance() const {
+    if (direction_.x != 0.0f) {
+        return std::abs(endPos_.x - startPos_.x);
+    } else if (direction_.y != 0.0f) {
+        return std::abs(endPos_.y - startPos_.y);
+    }
+    return 0.0f;
+}
+
+void LiftBlock::EnterIdleAtStartState() {
+    currentT_ = 0.0f;
+    waitTimer_ = 0.0f;
+    currentSpeed_ = 0.0f;
+}
+
+void LiftBlock::UpdateMovingForwardState(float dt) {
+    float distance = GetMoveDistance();
+    if (distance <= 0.0f) return;
+
+    currentSpeed_ += acceleration_ * dt;
+    if (currentSpeed_ > maxSpeedForward_) currentSpeed_ = maxSpeedForward_;
+
+    float tRate = currentSpeed_ / distance;
+    currentT_ += tRate * dt;
+    if (currentT_ >= 1.0f) {
+        currentT_ = 1.0f;
+        ChangeState(std::make_unique<LiftWaitingAtEndState>());
+    }
+}
+
+void LiftBlock::EnterWaitingAtEndState() {
+    currentT_ = 1.0f;
+    currentSpeed_ = 0.0f;
+    waitTimer_ = 0.0f;
+    shakeTimer_ = 0.15f; // Shake for 0.15 seconds
+}
+
+void LiftBlock::UpdateWaitingAtEndState(float dt) {
+    currentT_ = 1.0f;
+    currentSpeed_ = 0.0f;
+    waitTimer_ += dt;
+    if (waitTimer_ >= waitTime_) {
+        ChangeState(std::make_unique<LiftMovingBackwardState>());
+    }
+}
+
+void LiftBlock::UpdateMovingBackwardState(float dt) {
+    float distance = GetMoveDistance();
+    if (distance <= 0.0f) return;
+
+    currentSpeed_ += acceleration_ * dt;
+    if (currentSpeed_ > maxSpeedBackward_) currentSpeed_ = maxSpeedBackward_;
+
+    float tRate = currentSpeed_ / distance;
+    currentT_ -= tRate * dt;
+    if (currentT_ <= 0.0f) {
+        currentT_ = 0.0f;
+        shakeTimer_ = 0.15f;
+        ChangeState(std::make_unique<LiftIdleAtStartState>());
     }
 }

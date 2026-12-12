@@ -4,9 +4,10 @@
 #include "Resource/Primitive/PrimitiveManager.h"
 #include "Graphics/TextureManager.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include "Editor/Replay/ReplayManager.h"
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 
 void PatrolEnemyBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) {
@@ -38,30 +39,43 @@ void PatrolEnemyBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive,
 
     tc->SetScale({ radius_ * 2.0f, radius_ * 2.0f, radius_ * 2.0f });
     tc->SetPosition(currentPos_);
-    tc->SetRotation({ 0.0f, 1.57079632f, 0.0f }); // ボタンを正面（カメラ側）に向ける
+    tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f }); // ボタンを正面（カメラ側）に向ける
 
     SetupCollider();
 }
 
 void PatrolEnemyBlock::Update() {
-    float dt = Time::GetDeltaTime();
-    // 停止中・ポーズ中は初期位置で静止
-    if (dt <= 0.0f) {
+    bool isPlayingOrReplaying = false;
+#ifdef USE_IMGUI
+    if (EditorManager::IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
+#endif
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+
+    bool isAnimActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
+    if (!isAnimActive) {
+        // Playしていない時は初期位置で停止して描画のみ更新
         currentPos_ = startPos_;
-        velocity_ = {0.0f, 0.0f, 0.0f};
+        velocity_ = { 0.0f, 0.0f, 0.0f };
         moveDir_ = 1.0f;
         rollAngle_ = 0.0f;
         isOnGround_ = false;
         if (GetGameObject()) {
             if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
                 tc->SetPosition(startPos_);
-                tc->SetRotation({0.0f, 1.57079632f, 0.0f});
+                tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f });
             }
             GetGameObject()->Update();
         }
         return;
     }
 
+    float dt = TimeManager::GetInstance().GetDeltaTime();
     if (dt <= 0.0f) {
         if (GetGameObject())
             GetGameObject()->Update();
@@ -77,7 +91,7 @@ void PatrolEnemyBlock::Update() {
         if (wallChipX < 0 || wallChipX >= GetMap()->GetWidth()) {
             moveDir_ = -moveDir_;
         } else {
-            BaseBlock *wallBlock = GetMap()->GetBlock(wallChipX, chipY);
+            BaseMapObject *wallBlock = GetMap()->GetBlock(wallChipX, chipY);
             if (wallBlock && wallBlock->IsSolid()) {
                 moveDir_ = -moveDir_;
             }
@@ -92,7 +106,7 @@ void PatrolEnemyBlock::Update() {
 
             bool hasFloor = false;
             if (floorChipX >= 0 && floorChipX < GetMap()->GetWidth() && floorChipY >= 0 && floorChipY < GetMap()->GetHeight()) {
-                BaseBlock *floorBlock = GetMap()->GetBlock(floorChipX, floorChipY);
+                BaseMapObject *floorBlock = GetMap()->GetBlock(floorChipX, floorChipY);
                 if (floorBlock && floorBlock->IsSolid()) {
                     hasFloor = true;
                 }
@@ -110,7 +124,7 @@ void PatrolEnemyBlock::Update() {
 
         isOnGround_ = false;
         if (underChipX >= 0 && underChipX < GetMap()->GetWidth() && underChipY >= 0 && underChipY < GetMap()->GetHeight()) {
-            BaseBlock *underBlock = GetMap()->GetBlock(underChipX, underChipY);
+            BaseMapObject *underBlock = GetMap()->GetBlock(underChipX, underChipY);
             if (underBlock && underBlock->IsSolid()) {
                 float blockTopY = GetMap()->ChipToWorldY(underChipY) + GetMap()->GetChipSize(); // ブロックの上面（底辺 + 高さ）
                 if (nextY - radius_ <= blockTopY && velocity_.y <= 0.0f) {
@@ -135,7 +149,7 @@ void PatrolEnemyBlock::Update() {
     if (GetGameObject()) {
         if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
             tc->SetPosition(currentPos_);
-            tc->SetRotation({ 0.0f, 1.57079632f, rollAngle_ });
+            tc->SetRotation({ 0.0f, MathConstants::kHalfPi, rollAngle_ });
         }
         GetGameObject()->Update();
     }
@@ -162,7 +176,7 @@ void PatrolEnemyBlock::Reset() {
     if (GetGameObject()) {
         if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
             tc->SetPosition(currentPos_);
-            tc->SetRotation({ 0.0f, 1.57079632f, 0.0f });
+            tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f });
         }
     }
 }

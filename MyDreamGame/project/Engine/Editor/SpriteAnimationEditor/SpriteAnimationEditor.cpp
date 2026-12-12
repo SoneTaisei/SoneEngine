@@ -9,6 +9,7 @@
 #include "Scenes/GameScene.h"
 #include "Scene/SceneManager.h"
 #include "Platform/WindowsApplication.h"
+#include "Core/MathConstants.h"
 #include "Game2D/MapChip2D.h"
 #include "Renderer/DirectXCommon/DirectXCommon.h"
 
@@ -527,7 +528,7 @@ void SpriteAnimationEditor::DrawWorldPlacementTab(const ImVec2& gameViewPos, con
             float frameH = (rows_ > 0 && textureBaseSize_.y > 0.0f) ? (textureBaseSize_.y / static_cast<float>(rows_)) : 1.0f;
             float aspect = (frameH > 0.0f) ? (frameW / frameH) : 1.0f;
             cfg.scale = { 2.0f * aspect, 2.0f, 2.0f };
-            cfg.rotation = { -1.5707963f, 0.0f, 0.0f }; // 2.5D垂直配置
+            cfg.rotation = { -MathConstants::kHalfPi, 0.0f, 0.0f }; // 2.5D垂直配置
             cfg.isDoubleSided = true;
 
             WorldGifObject* newObj = stageMgr->AddGifObject(cfg);

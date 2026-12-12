@@ -13,10 +13,20 @@
       <Configuration>Release</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ClInclude Include="Engine\Core\MathConstants.h" />
+    <ClInclude Include="Engine\Core\Utility\AABB2D.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h" />
+    <ClInclude Include="Project\Game2D\IGameUI.h" />
+    <ClInclude Include="Project\Scenes\GameSceneStates.h" />
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.h" />
     <ClInclude Include="Project\Game2D\Blocks\FallBlock.h" />
+    <ClInclude Include="Project\Game2D\Blocks\FallBlockStates.h" />
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h" />
+    <ClInclude Include="Project\Game2D\Blocks\MapUI.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -197,9 +207,7 @@
     </ClCompile>
     <ClCompile Include="Engine\Resource\Model\ModelBinaryIO.cpp" />
     <ClCompile Include="Engine\Resource\Model\ModelManager.cpp" />
-    <ClCompile Include="Project\Effect\SnowParticle.cpp" />
-    <ClCompile Include="Project\Effect\BaseEffect\RingEffect.cpp" />
-    <ClCompile Include="Project\Effect\BaseEffect\CylinderEffect.cpp" />
+    <ClCompile Include="Project\Scenes\GameSceneStates.cpp" />
     <ClCompile Include="Engine\Graphics\Camera\GameCamera.cpp" />
     <ClCompile Include="Engine\Graphics\Camera.cpp" />
     <ClCompile Include="Engine\Effect\ParticleManager.cpp" />
@@ -211,6 +219,7 @@
     <ClCompile Include="Engine\Scene\SceneManager.cpp" />
     <ClCompile Include="Engine\Scene\SceneFactory.cpp" />
     <ClCompile Include="Engine\Scene\LevelDataLoader.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.cpp" />
     <ClCompile Include="Project\Scenes\GameScene.cpp" />
     <ClCompile Include="Project\Scenes\BlenderLevelTestScene.cpp" />
     <ClCompile Include="Engine\Resource\Model\Model.cpp" />
@@ -225,8 +234,11 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\MapUI.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\Lvy.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\FallBlock.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\FallBlockStates.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.cpp" />
     <ClCompile Include="Engine\GameObject\GameObject.cpp" />
@@ -257,7 +269,6 @@
     <ClCompile Include="Project\Scenes\TitleScene.cpp" />
     <ClCompile Include="Project\Scenes\StageSelectScene.cpp" />
     <ClCompile Include="Engine\Platform\WindowsApplication.cpp" />
-    <ClCompile Include="Project\Effect\windowParticle.cpp" />
     <ClCompile Include="Engine\Renderer\SrvManager.cpp" />
     <ClCompile Include="Engine\Renderer\LineRenderer.cpp" />
     <ClCompile Include="Engine\Platform\Window.cpp" />
@@ -273,6 +284,7 @@
     <ClCompile Include="Project\Game2D\Player\PlayerConfig.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerVisuals.cpp" />
     <ClCompile Include="Project\Game2D\UI\CoinHUD.cpp" />
+    <ClCompile Include="Project\Game2D\UI\StaminaHUD.cpp" />
     <ClCompile Include="Project\Game2D\UI\PauseMenu.cpp" />
     <ClCompile Include="Project\Game2D\UI\ReadyGoUI.cpp" />
     <ClCompile Include="Project\Game2D\UI\ClearUI.cpp" />
@@ -312,8 +324,13 @@
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveTorus.cpp" />
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveTriangle.cpp" />
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveStar.cpp" />
+    <ClCompile Include="Project\Game2D\AutoDebug\AutoPlayBridge.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerInput.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerPhysics.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerMovement.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerJump.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerDash.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerCollisionSolver.cpp" />
     <ClCompile Include="Engine\Collision\CollisionFunctions.cpp" />
     <ClCompile Include="Engine\Editor\Animation\AnimationPreviewScene.cpp" />
     <ClCompile Include="Engine\Editor\Common\ModelSelectModal.cpp" />
@@ -478,9 +495,6 @@
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
     <ClInclude Include="Engine\Resource\Model\ModelBinaryIO.h" />
     <ClInclude Include="Engine\Resource\Model\ModelManager.h" />
-    <ClInclude Include="Project\Effect\SnowParticle.h" />
-    <ClInclude Include="Project\Effect\BaseEffect\RingEffect.h" />
-    <ClInclude Include="Project\Effect\BaseEffect\CylinderEffect.h" />
     <ClInclude Include="Engine\Graphics\Camera\GameCamera.h" />
     <ClInclude Include="Engine\Graphics\Camera.h" />
     <ClInclude Include="Engine\Effect\ParticleManager.h" />
@@ -536,7 +550,6 @@
     <ClInclude Include="Project\Scenes\TitleScene.h" />
     <ClInclude Include="Project\Scenes\StageSelectScene.h" />
     <ClInclude Include="Engine\Platform\WindowsApplication.h" />
-    <ClInclude Include="Project\Effect\windowParticle.h" />
     <ClInclude Include="Engine\Renderer\SrvManager.h" />
     <ClInclude Include="Engine\Renderer\LineRenderer.h" />
     <ClInclude Include="Engine\Platform\Window.h" />
@@ -567,6 +580,7 @@
     <ClInclude Include="Project\Game2D\Player\PlayerConfig.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerVisuals.h" />
     <ClInclude Include="Project\Game2D\UI\CoinHUD.h" />
+    <ClInclude Include="Project\Game2D\UI\StaminaHUD.h" />
     <ClInclude Include="Project\Game2D\UI\PauseMenu.h" />
     <ClInclude Include="Project\Game2D\UI\ReadyGoUI.h" />
     <ClInclude Include="Project\Game2D\UI\ClearUI.h" />
@@ -596,8 +610,13 @@
     <ClInclude Include="Engine\Editor\Animation\AnimationInspector.h" />
     <ClInclude Include="Engine\Editor\Replay\ReplayTester.h" />
     <ClInclude Include="Engine\Editor\Replay\LevelEvolutionAI.h" />
+    <ClInclude Include="Project\Game2D\AutoDebug\AutoPlayBridge.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerInput.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerPhysics.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerMovement.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerJump.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerDash.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerCollisionSolver.h" />
     <ClInclude Include="Engine\Collision\CollisionFunctions.h" />
     <ClInclude Include="Engine\Editor\Animation\AnimationLightingConfig.h" />
     <ClInclude Include="Engine\Editor\Animation\AnimationPreviewScene.h" />

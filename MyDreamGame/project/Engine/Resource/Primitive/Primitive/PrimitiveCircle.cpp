@@ -1,5 +1,5 @@
 #include "PrimitiveCircle.h"
-#include <numbers>
+#include "Core/MathConstants.h"
 
 PrimitiveCircle::PrimitiveCircle(float size, uint32_t segments) : size_(size), segments_(segments) {
 }
@@ -15,7 +15,7 @@ void PrimitiveCircle::GenerateModelData() {
     modelData.vertices.push_back(center);
 
     for (uint32_t i = 0; i <= segments_; ++i) {
-        float angle = 2.0f * std::numbers::pi_v<float> * i / segments_;
+        float angle = MathConstants::kTwoPi * i / segments_;
         VertexData v{};
         v.position = {size_ * cosf(angle), size_ * sinf(angle), 0.0f, 1.0f};
         v.normal = {0.0f, 0.0f, 1.0f};

@@ -2,10 +2,11 @@
 #include "Game2D/Player/Player2D.h"
 #include "Game2D/MapChip2D.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #include <imgui.h>
 #endif
 #include "Editor/Replay/ReplayManager.h"
@@ -40,11 +41,11 @@ float JumpBlock::GetRotationZForDirection(BounceDirection dir) const {
     case BounceDirection::kCenter:
         return 0.0f;
     case BounceDirection::kRight:
-        return -1.570796327f; // -π/2 (時計回り90度)
+        return -MathConstants::kHalfPi; // -π/2 (時計回り90度)
     case BounceDirection::kLeft:
-        return 1.570796327f;  // +π/2 (反時計回り90度)
+        return MathConstants::kHalfPi;  // +π/2 (反時計回り90度)
     case BounceDirection::kDown:
-        return 3.141592654f;  // π (180度)
+        return MathConstants::kPi;      // π (180度)
     default:
         return 0.0f;
     }
@@ -83,7 +84,7 @@ void JumpBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float 
 }
 
 void JumpBlock::Update() {
-    BaseBlock::Update();
+    BaseMapObject::Update();
 
     if (!GetGameObject()) return;
     auto *tc = GetGameObject()->GetComponent<TransformComponent>();
@@ -110,9 +111,25 @@ void JumpBlock::Update() {
         return;
     }
 
-    float dt = Time::GetDeltaTime();
+    // ゲーム再生中かつ非一時停止中のみアニメーションを進行
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    bool isPlayingOrReplaying = false;
+#ifdef USE_IMGUI
+    if (EditorManager::IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
+#endif
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+
+    bool isAnimActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
+    if (!isAnimActive) return;
 
     // 物理スプリング計算（サブステップによる数値安定化）
+    float dt = (std::min)(deltaTime, 0.05f);
     const int subSteps = 2;
     float subDt = dt / static_cast<float>(subSteps);
 
@@ -182,7 +199,7 @@ void JumpBlock::Update() {
 }
 
 void JumpBlock::Reset() {
-    BaseBlock::Reset();
+    BaseMapObject::Reset();
     isBouncing_ = false;
     bounceAmount_ = 0.0f;
     bounceVelocity_ = 0.0f;
@@ -199,7 +216,7 @@ AABB2D JumpBlock::GetAABB() const {
     if (baseCaptured_) {
         return baseAABB_;
     }
-    return BaseBlock::GetAABB();
+    return BaseMapObject::GetAABB();
 }
 
 void JumpBlock::TriggerBounce(BounceDirection dir) {
@@ -270,6 +287,7 @@ void JumpBlock::OnCollision(Player2D* player) {
         // 2. ダッシュ状態の中断とダッシュ回数の全回復
         player->CancelDash();
         player->RefillDash();
+        player->RefillStamina();
 
         // 3. ヒットストップ（約1〜2フレーム：0.03秒）
         player->ApplyHitstop(0.03f);
