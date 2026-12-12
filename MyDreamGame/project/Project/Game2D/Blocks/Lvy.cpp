@@ -3,6 +3,7 @@
 #include "Game2D/Player/Player2D.h"
 #include "Game2D/MapChip2D.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #include <chrono>
@@ -21,7 +22,7 @@ namespace {
     // フレーム更新の判定
     void UpdateLvyFrameCounter() {
         auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - s_lastLvyFrameTime).count() >= 1) {
+        if (std::chrono::duration_cast<std::chrono::microseconds>(now - s_lastLvyFrameTime).count() >= 50) {
             s_lastLvyFrameTime = now;
             s_lvyGlobalFrame++;
             if (s_lvyGlobalFrame == 0) s_lvyGlobalFrame = 1;
@@ -557,7 +558,7 @@ void Lvy::DrawImGui() {
     ImGui::Separator();
     if (chain.rootBlock) {
         for (size_t i = 0; i < chain.rootBlock->segmentPhysics_.size(); ++i) {
-            float deg = chain.rootBlock->segmentPhysics_[i].angle * 180.0f / 3.14159265f;
+            float deg = chain.rootBlock->segmentPhysics_[i].angle * MathConstants::kRadToDeg;
             ImGui::Text("節点[%zu] 角度: %.1f 度 (角速度: %.2f)", i, deg, chain.rootBlock->segmentPhysics_[i].angularVelocity);
         }
     }

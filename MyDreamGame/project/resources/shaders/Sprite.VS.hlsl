@@ -16,7 +16,7 @@ cbuffer gTransformationMatrix : register(b1) {
 
 VertexShaderOutput main(VertexShaderInput input) {
     VertexShaderOutput output;
-    // スプライトなのでライト計算不要。WVP行列のみ適用
+    // Sprites do not require lighting; apply only the WVP matrix
     output.position = mul(input.position, WVP);
     output.texcoord = input.texcoord;
     return output;

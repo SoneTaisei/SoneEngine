@@ -35,8 +35,14 @@ public:
     // プレイヤーが横や下から触れた時の処理
     void OnPlayerTouch() override;
 
-    // JSONプロパティの読み込み（エディタのインスペクターからのパラメータ設定）
+    // JSONプロパティの読み込み・保存
     void SetProperties(const nlohmann::json& properties) override;
+    void GetProperties(nlohmann::json& properties) const override;
+
+    // JSON/エディタ定義のベースカラー・スケール反映
+    void SetBaseColor(const Vector4& color) override;
+    void SetBaseScale(const Vector3& scale) override { baseScale_ = scale; }
+    const Vector4& GetColor() const { return color_; }
 
     // ステージ再開時・リトライ時の状態リセット処理
     void Reset() override;

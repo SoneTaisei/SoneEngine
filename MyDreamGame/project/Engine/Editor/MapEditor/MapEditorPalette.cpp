@@ -9,6 +9,7 @@
 #include "Graphics/TextureManager.h"
 #include "BlockClassGenerator.h"
 #include "Game2D/Blocks/BlockFactory.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
@@ -110,8 +111,8 @@ namespace {
         float scale = (boxSize * 0.85f) / maxDim;
 
         // 2. 回転（斜めアングル: Yaw = 35度, Pitch = 22度）
-        float yaw = 35.0f * 3.14159265f / 180.0f;
-        float pitch = 22.0f * 3.14159265f / 180.0f;
+        float yaw = 35.0f * MathConstants::kDegToRad;
+        float pitch = 22.0f * MathConstants::kDegToRad;
         float cosY = std::cos(yaw), sinY = std::sin(yaw);
         float cosP = std::cos(pitch), sinP = std::sin(pitch);
 

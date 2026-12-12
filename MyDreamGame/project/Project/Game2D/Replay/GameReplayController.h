@@ -7,6 +7,9 @@ class MapChip2D;
 class GameCamera;
 class BaseEffect;
 
+/// <summary>
+/// ゲームプレイ中のリプレイ自動録画および再生時のプレイヤー・マップ・カメラ同期を制御するクラス
+/// </summary>
 class GameReplayController {
 public:
     GameReplayController() = default;

@@ -1,5 +1,5 @@
 #include "MeshGenerator.h"
-#define _USE_MATH_DEFINES // M_PI を使用するために必要
+#include "Core/MathConstants.h"
 #include <cmath>
 
 // ===================================================================
@@ -15,13 +15,13 @@ void MeshGenerator::CreateSphereMesh(
     // --- 1. 頂点データの生成（緯度・経度の2重ループ） ---
     // 緯度の角度 θ (0 ~ π)
     for (int lat = 0; lat <= latDiv; ++lat) {
-        float theta = lat * float(M_PI) / float(latDiv);
+        float theta = lat * MathConstants::kPi / float(latDiv);
         float sinTheta = sinf(theta);
         float cosTheta = cosf(theta);
 
         // 経度の角度 φ (0 ~ 2π)
         for (int lon = 0; lon <= lonDiv; ++lon) {
-            float phi = lon * 2.0f * float(M_PI) / float(lonDiv);
+            float phi = lon * MathConstants::kTwoPi / float(lonDiv);
             float sinPhi = sinf(phi);
             float cosPhi = cosf(phi);
 

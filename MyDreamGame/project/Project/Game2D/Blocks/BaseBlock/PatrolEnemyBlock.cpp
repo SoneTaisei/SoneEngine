@@ -4,6 +4,7 @@
 #include "Resource/Primitive/PrimitiveManager.h"
 #include "Graphics/TextureManager.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include "Editor/Replay/ReplayManager.h"
 #ifdef USE_IMGUI
 #include "Editor/EditorManager.h"
@@ -38,7 +39,7 @@ void PatrolEnemyBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive,
 
     tc->SetScale({ radius_ * 2.0f, radius_ * 2.0f, radius_ * 2.0f });
     tc->SetPosition(currentPos_);
-    tc->SetRotation({ 0.0f, 1.57079632f, 0.0f }); // ボタンを正面（カメラ側）に向ける
+    tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f }); // ボタンを正面（カメラ側）に向ける
 
     SetupCollider();
 }
@@ -67,7 +68,7 @@ void PatrolEnemyBlock::Update() {
         if (GetGameObject()) {
             if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
                 tc->SetPosition(startPos_);
-                tc->SetRotation({ 0.0f, 1.57079632f, 0.0f });
+                tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f });
             }
             GetGameObject()->Update();
         }
@@ -148,7 +149,7 @@ void PatrolEnemyBlock::Update() {
     if (GetGameObject()) {
         if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
             tc->SetPosition(currentPos_);
-            tc->SetRotation({ 0.0f, 1.57079632f, rollAngle_ });
+            tc->SetRotation({ 0.0f, MathConstants::kHalfPi, rollAngle_ });
         }
         GetGameObject()->Update();
     }
@@ -175,7 +176,7 @@ void PatrolEnemyBlock::Reset() {
     if (GetGameObject()) {
         if (auto *tc = GetGameObject()->GetComponent<TransformComponent>()) {
             tc->SetPosition(currentPos_);
-            tc->SetRotation({ 0.0f, 1.57079632f, 0.0f });
+            tc->SetRotation({ 0.0f, MathConstants::kHalfPi, 0.0f });
         }
     }
 }

@@ -3,6 +3,7 @@
 #include "Resource/Model/ModelManager.h"
 #include "Resource/Model/Model.h"
 #include "Graphics/TextureManager.h"
+#include "Core/MathConstants.h"
 #include <filesystem>
 #include <algorithm>
 #include <cmath>
@@ -44,8 +45,8 @@ namespace {
         float scale = (boxSize * 0.70f) / maxDim;
 
         // 回転（斜めアングル: Yaw = 35度, Pitch = 22度）
-        float yaw = 35.0f * 3.14159265f / 180.0f;
-        float pitch = 22.0f * 3.14159265f / 180.0f;
+        float yaw = 35.0f * MathConstants::kDegToRad;
+        float pitch = 22.0f * MathConstants::kDegToRad;
         float cosY = std::cos(yaw), sinY = std::sin(yaw);
         float cosP = std::cos(pitch), sinP = std::sin(pitch);
 

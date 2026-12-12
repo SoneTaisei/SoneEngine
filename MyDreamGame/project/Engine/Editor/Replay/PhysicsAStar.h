@@ -7,6 +7,9 @@
 
 class MapChip2D;
 
+/// <summary>
+/// 物理A*探索で使用するマクロアクション（複数フレーム単位の操作パッケージ）
+/// </summary>
 enum class MacroActionType {
     RunRight = 0,
     RunRightLong,

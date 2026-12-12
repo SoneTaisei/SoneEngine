@@ -10,6 +10,7 @@ Player2D::~Player2D() = default;
 #include "Editor/Replay/ReplayManager.h"
 #include "Resource/Model/ModelManager.h"
 #include "Component/ColliderComponent.h"
+#include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
@@ -201,7 +202,7 @@ void Player2D::Initialize() {
     Log("Player2D::Initialize: Loading Texture\n");
     uint32_t texHandle = TextureManager::GetInstance()->Load("resources/Object/School/human/white.png");
     Log("Player2D::Initialize: Getting Ring Primitive\n");
-    Primitive* ringPrimitive = PrimitiveManager::GetInstance()->GetRing(0.8f, 1.0f, 32, 0.0f, 2.0f * 3.14159f, {1,1,1,1}, {1,1,1,1}, false);
+    Primitive* ringPrimitive = PrimitiveManager::GetInstance()->GetRing(0.8f, 1.0f, 32, 0.0f, MathConstants::kTwoPi, {1,1,1,1}, {1,1,1,1}, false);
     
     Log("Player2D::Initialize: Loading Player 3D Model\n");
     Model* playerModel = ModelManager::GetInstance()->GetModel("resources/Object/Original/gaikotu", "scene.gltf");
@@ -256,6 +257,8 @@ void Player2D::UpdateWithMap(MapChip2D& map, bool isTransitioning, bool canContr
     if (!canControl) {
         currentInput_ = InputState{};
         state_.velocity_.x = 0.0f;
+    } else if (!isTransitioning && !(ReplayManager::GetInstance()->IsPlaying() && ReplayManager::GetInstance()->IsPaused())) {
+        autoPlayBridge_.Update(state_, map, currentInput_, TimeManager::GetInstance().GetDeltaTime());
     }
     // パラメータに基づいてPrimitiveObjectのスケールを常に反映させる（JSONロード時のバグ対策）
     // リプレイ再生中でかつ一時停止中の場合、物理演算や各種タイマー進行を停止する
@@ -355,15 +358,8 @@ void Player2D::DisplayImGui() {
         ImGui::DragFloat3("速度", &state_.velocity_.x, 0.1f);
 
         if (currentState_) {
-            if (dynamic_cast<PlayerNormalState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(0.2f, 1.0f, 0.2f, 1.0f), "現在の状態: 通常 (PlayerNormalState)");
-            } else if (dynamic_cast<PlayerDeadState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(1.0f, 0.2f, 0.2f, 1.0f), "現在の状態: 死亡演出 (PlayerDeadState)");
-            } else if (dynamic_cast<PlayerRespawnState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(0.4f, 0.8f, 1.0f, 1.0f), "現在の状態: リスポーン演出 (PlayerRespawnState)");
-            } else if (dynamic_cast<PlayerGoalState*>(currentState_.get())) {
-                ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.2f, 1.0f), "現在の状態: ゴール演出 (PlayerGoalState)");
-            }
+            const Vector4 c = currentState_->GetDebugColor();
+            ImGui::TextColored(ImVec4(c.x, c.y, c.z, c.w), "現在の状態: %s", currentState_->GetStateName());
         }
         
         ImGui::Text("接地状態: %s", state_.isOnGround_ ? "True" : "False");
@@ -480,59 +476,33 @@ void Player2D::DisplayImGui() {
             ImGui::TreePop();
         }
 
+        autoPlayBridge_.DisplayImGui();
+
         ImGui::TreePop();
     }
 #endif
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 void Player2D::ResetState(const Vector3& initPos) {
     state_.position_ = initPos;
     state_.startPosition_ = initPos;
     state_.lastCheckpointPosition_ = initPos;
     state_.checkpointScore_ = 0;
+    state_.currentRoomIndex_ = -1;
     state_.velocity_ = { 0.0f, 0.0f, 0.0f };
     state_.isOnGround_ = false;
     state_.isJumping_ = false;
     state_.minJumpTimer_ = 0.0f;
+    state_.jumpBufferTimer_ = 0.0f;
+    state_.coyoteTimer_ = 0.0f;
     state_.canDash_ = true;
     state_.facingDirectionX_ = 1.0f;
     state_.isDashing_ = false;
     state_.dashTimer_ = 0.0f;
+    state_.dashVelocity_ = { 0.0f, 0.0f, 0.0f };
+    state_.hasDashInertia_ = false;
+    state_.dashJumpWindowTimer_ = 0.0f;
+    state_.lastDashDirX_ = 0.0f;
     state_.isTouchingWallRight_ = false;
     state_.isTouchingWallLeft_ = false;
     state_.wasTouchingWallRight_ = false;
@@ -544,14 +514,25 @@ void Player2D::ResetState(const Vector3& initPos) {
     state_.isWallClinging_ = false;
     state_.wasWallPose_ = false;
     state_.wallClingReleaseTimer_ = 0.0f;
+    state_.isOnMovingPlatform_ = false;
     state_.standingPlatformCollider_ = nullptr;
     state_.wallPlatformCollider_ = nullptr;
+    state_.platformVelocity_ = { 0.0f, 0.0f, 0.0f };
+    state_.recentPlatformVelocity_ = { 0.0f, 0.0f, 0.0f };
+    state_.wallPlatformVelocity_ = { 0.0f, 0.0f, 0.0f };
+    state_.platformInertiaTimer_ = 0.0f;
+    state_.externalVelocityX_ = 0.0f;
+    state_.externalVelocityTimer_ = 0.0f;
+    state_.initialExternalVelocityX_ = 0.0f;
     RefillStamina();
     state_.isDead_ = false;
     state_.deathTimer_ = 0.0f;
+    state_.isRespawning_ = false;
+    state_.respawnTimer_ = 0.0f;
     state_.isGoal_ = false;
     state_.goalTimer_ = 0.0f;
     state_.score_ = 0;
+    state_.runDustTimer_ = 0.0f;
     state_.stuckTimer_ = 0.0f;
     state_.inWallTimer_ = 0.0f;
     state_.springControlDisableTimer_ = 0.0f;

@@ -3,7 +3,7 @@
 #include "Model.h"
 #include <cassert>
 #include "Renderer/SrvManager.h"
-#include <numbers> // 数学定数用 (C++20以上)
+#include "Core/MathConstants.h"
 #include <cmath>   // std::cos, std::sin用
 #include <fstream>
 #include <nlohmann/json.hpp>
@@ -213,8 +213,8 @@ void ModelCommon::LoadLightingConfig() {
                     if (slItem.contains("decay")) sl.decay = slItem["decay"];
                     float angleDeg = slItem.value("angleDeg", 30.0f);
                     float falloffDeg = slItem.value("falloffDeg", 20.0f);
-                    sl.cosAngle = std::cos(angleDeg * static_cast<float>(std::numbers::pi) / 180.0f);
-                    sl.cosFalloffStart = std::cos(falloffDeg * static_cast<float>(std::numbers::pi) / 180.0f);
+                    sl.cosAngle = std::cos(angleDeg * MathConstants::kDegToRad);
+                    sl.cosFalloffStart = std::cos(falloffDeg * MathConstants::kDegToRad);
                     sl.enable = slItem.value("enabled", true) ? 1 : 0;
                     bool enableShadow = slItem.value("enableShadow", true);
                     sl.shadowMapIndex = (sl.enable && enableShadow) ? 0 : -1;
@@ -227,7 +227,7 @@ void ModelCommon::LoadLightingConfig() {
                     Vector3 up = { 0.0f, 1.0f, 0.0f };
                     if (std::abs(sl.direction.y) > 0.99f) up = { 0.0f, 0.0f, 1.0f };
                     DirectX::XMMATRIX viewMat = DirectX::XMMatrixLookAtLH(DirectX::XMVectorSet(eye.x, eye.y, eye.z, 1.0f), DirectX::XMVectorSet(target.x, target.y, target.z, 1.0f), DirectX::XMVectorSet(up.x, up.y, up.z, 0.0f));
-                    float fovAngle = std::clamp((angleDeg * 2.0f) * static_cast<float>(std::numbers::pi) / 180.0f, 0.01f, static_cast<float>(std::numbers::pi) * 0.99f);
+                    float fovAngle = std::clamp((angleDeg * 2.0f) * MathConstants::kDegToRad, 0.01f, MathConstants::kPi * 0.99f);
                     float farZ = (sl.distance > 0.5f) ? sl.distance : 50.0f;
                     DirectX::XMMATRIX projMat = DirectX::XMMatrixPerspectiveFovLH(fovAngle, 1.0f, 0.1f, farZ);
                     DirectX::XMStoreFloat4x4(reinterpret_cast<DirectX::XMFLOAT4X4*>(&sl.viewProjection), DirectX::XMMatrixMultiply(viewMat, projMat));
@@ -246,8 +246,8 @@ void ModelCommon::LoadLightingConfig() {
                 if (j.contains("sIntensity")) sl.intensity = j["sIntensity"];
                 float angleDeg = j.value("spotAngleDeg", 30.0f);
                 float falloffDeg = j.value("spotFalloffDeg", 20.0f);
-                sl.cosAngle = std::cos(angleDeg * static_cast<float>(std::numbers::pi) / 180.0f);
-                sl.cosFalloffStart = std::cos(falloffDeg * static_cast<float>(std::numbers::pi) / 180.0f);
+                sl.cosAngle = std::cos(angleDeg * MathConstants::kDegToRad);
+                sl.cosFalloffStart = std::cos(falloffDeg * MathConstants::kDegToRad);
                 sl.enable = 1;
                 sl.shadowMapIndex = 0;
                 sl.shadowBias = 0.0005f;
@@ -258,7 +258,7 @@ void ModelCommon::LoadLightingConfig() {
                 Vector3 up = { 0.0f, 1.0f, 0.0f };
                 if (std::abs(sl.direction.y) > 0.99f) up = { 0.0f, 0.0f, 1.0f };
                 DirectX::XMMATRIX viewMat = DirectX::XMMatrixLookAtLH(DirectX::XMVectorSet(eye.x, eye.y, eye.z, 1.0f), DirectX::XMVectorSet(target.x, target.y, target.z, 1.0f), DirectX::XMVectorSet(up.x, up.y, up.z, 0.0f));
-                float fovAngle = std::clamp((angleDeg * 2.0f) * static_cast<float>(std::numbers::pi) / 180.0f, 0.01f, static_cast<float>(std::numbers::pi) * 0.99f);
+                float fovAngle = std::clamp((angleDeg * 2.0f) * MathConstants::kDegToRad, 0.01f, MathConstants::kPi * 0.99f);
                 float farZ = (sl.distance > 0.5f) ? sl.distance : 50.0f;
                 DirectX::XMMATRIX projMat = DirectX::XMMatrixPerspectiveFovLH(fovAngle, 1.0f, 0.1f, farZ);
                 DirectX::XMStoreFloat4x4(reinterpret_cast<DirectX::XMFLOAT4X4*>(&sl.viewProjection), DirectX::XMMatrixMultiply(viewMat, projMat));

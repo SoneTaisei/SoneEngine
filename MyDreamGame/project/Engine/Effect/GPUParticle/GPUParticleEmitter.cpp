@@ -2,8 +2,8 @@
 #include "Graphics/TextureManager.h"
 #include "Renderer/SrvManager.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #include <cmath>
-#include <numbers>
 #include <algorithm>
 #include <filesystem>
 
@@ -126,42 +126,11 @@ void GPUParticleEmitter::SpawnParticle() {
     std::uniform_real_distribution<float> distMinus1To1(-1.0f, 1.0f);
 
     // 1. 発生位置 (Shape)
-    Vector3 pos = { 0.0f, 0.0f, 0.0f };
-    switch (data_.shape) {
-    case GPUParticleSpawnShape::Point:
-        pos = { 0.0f, 0.0f, 0.0f };
-        break;
-    case GPUParticleSpawnShape::Sphere: {
-        float theta = dist01(randomEngine_) * 2.0f * std::numbers::pi_v<float>;
-        float phi = std::acos(distMinus1To1(randomEngine_));
-        float r = std::cbrt(dist01(randomEngine_)) * data_.shapeRadius;
-        pos.x = r * std::sin(phi) * std::cos(theta);
-        pos.y = r * std::sin(phi) * std::sin(theta);
-        pos.z = r * std::cos(phi);
-        break;
+    // エディタで形が変えられたときも自動で追従させる
+    if (!shapeStrategy_ || cachedShape_ != data_.shape) {
+        UpdateShapeStrategy();
     }
-    case GPUParticleSpawnShape::Box: {
-        pos.x = distMinus1To1(randomEngine_) * data_.shapeBoxSize.x * 0.5f;
-        pos.y = distMinus1To1(randomEngine_) * data_.shapeBoxSize.y * 0.5f;
-        pos.z = distMinus1To1(randomEngine_) * data_.shapeBoxSize.z * 0.5f;
-        break;
-    }
-    case GPUParticleSpawnShape::Cone: {
-        float theta = dist01(randomEngine_) * 2.0f * std::numbers::pi_v<float>;
-        float r = std::sqrt(dist01(randomEngine_)) * data_.shapeConeRadius;
-        pos.x = r * std::cos(theta);
-        pos.y = 0.0f;
-        pos.z = r * std::sin(theta);
-        break;
-    }
-    case GPUParticleSpawnShape::Ring: {
-        float theta = dist01(randomEngine_) * 2.0f * std::numbers::pi_v<float>;
-        pos.x = data_.shapeRadius * std::cos(theta);
-        pos.y = 0.0f;
-        pos.z = data_.shapeRadius * std::sin(theta);
-        break;
-    }
-    }
+    Vector3 pos = shapeStrategy_->CalculateOffset(data_, randomEngine_);
     p.position = { pos.x + position_.x, pos.y + position_.y, pos.z + position_.z };
 
     // 2. 速度ベクトル
@@ -174,7 +143,7 @@ void GPUParticleEmitter::SpawnParticle() {
     }
 
     // 散開角度
-    float spreadRad = (data_.velocitySpread * std::numbers::pi_v<float>) / 180.0f;
+    float spreadRad = data_.velocitySpread * MathConstants::kDegToRad;
     Vector3 randDir = { distMinus1To1(randomEngine_), distMinus1To1(randomEngine_), distMinus1To1(randomEngine_) };
     float rLen = std::sqrt(randDir.x * randDir.x + randDir.y * randDir.y + randDir.z * randDir.z);
     if (rLen > 0.0001f) {
@@ -271,7 +240,7 @@ void GPUParticleEmitter::Update(float deltaTime, bool allowEmit) {
         if (axLen > 0.0001f) {
             orbitAxisNorm = { ax.x / axLen, ax.y / axLen, ax.z / axLen };
         }
-        float orbitAngle = (data_.orbitalSpeed * std::numbers::pi_v<float> / 180.0f) * deltaTime;
+        float orbitAngle = (data_.orbitalSpeed * MathConstants::kDegToRad) * deltaTime;
         orbitCosA = std::cos(orbitAngle);
         orbitSinA = std::sin(orbitAngle);
         orbitOneMinusCos = 1.0f - orbitCosA;
@@ -386,25 +355,53 @@ Vector4 GPUParticleEmitter::EvaluateColor(const GPUParticleInstance& p, float no
     return data_.colorKeys.back().color;
 }
 
+// エミッター形状の戦略パターンを更新
+void GPUParticleEmitter::UpdateShapeStrategy () {
+    switch (data_.shape) {
+    case GPUParticleSpawnShape::Point:
+        shapeStrategy_ = std::make_unique<PointSpawnShape>();
+        break;
+    case GPUParticleSpawnShape::Sphere:
+        shapeStrategy_ = std::make_unique<SphereSpawnShape>();
+        break;
+    case GPUParticleSpawnShape::Box:
+        shapeStrategy_ = std::make_unique<BoxSpawnShape>();
+        break;
+    case GPUParticleSpawnShape::Cone:
+        shapeStrategy_ = std::make_unique<ConeSpawnShape>();
+        break;
+    case GPUParticleSpawnShape::Ring:
+        shapeStrategy_ = std::make_unique<RingSpawnShape>();
+        break;
+    }
+    cachedShape_ = data_.shape;
+}
+
+void GPUParticleEmitter::UpdateBillboardStrategy() {
+    switch (data_.billboardType) {
+    case GPUParticleBillboardType::None:
+        billboardStrategy_ = std::make_unique<NoneBillboard>();
+        break;
+    case GPUParticleBillboardType::YAxis:
+        billboardStrategy_ = std::make_unique<YAxisBillboard>();
+        break;
+    case GPUParticleBillboardType::AllAxis:
+        billboardStrategy_ = std::make_unique<AllAxisBillboard>();
+        break;
+    case GPUParticleBillboardType::VelocityStretch:
+        billboardStrategy_ = std::make_unique<VelocityStretchBillboard>();
+        break;
+    }
+    cachedBillboard_ = data_.billboardType;
+}
+
 void GPUParticleEmitter::TransferToGPU(const Matrix4x4& viewProjection, const Matrix4x4& cameraMatrix) {
     if (!mappedInstancingData_) return;
 
-    Matrix4x4 billboardMatrix = TransformFunctions::MakeIdentity4x4();
-
-    if (data_.billboardType == GPUParticleBillboardType::AllAxis) {
-        // カメラの向きに完全追従 (Y180度反転 + カメラ回転)
-        Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(std::numbers::pi_v<float>);
-        billboardMatrix = TransformFunctions::Multiply(backToFrontMatrix, cameraMatrix);
-        billboardMatrix.m[3][0] = 0.0f;
-        billboardMatrix.m[3][1] = 0.0f;
-        billboardMatrix.m[3][2] = 0.0f;
-    } else if (data_.billboardType == GPUParticleBillboardType::YAxis) {
-        // Y軸のみ回転
-        float camForwardX = cameraMatrix.m[2][0];
-        float camForwardZ = cameraMatrix.m[2][2];
-        float angleY = std::atan2(camForwardX, camForwardZ);
-        billboardMatrix = TransformFunctions::MakeRoteYMatrix(angleY + std::numbers::pi_v<float>);
+    if (!billboardStrategy_ || cachedBillboard_ != data_.billboardType) {
+        UpdateBillboardStrategy();
     }
+    billboardStrategy_->Prepare(cameraMatrix);
 
     uint32_t activeCount = (std::min)({ numActiveParticles_, allocatedCapacity_, static_cast<uint32_t>(particles_.size()) });
     for (uint32_t i = 0; i < activeCount; ++i) {
@@ -415,47 +412,11 @@ void GPUParticleEmitter::TransferToGPU(const Matrix4x4& viewProjection, const Ma
         Matrix4x4 rotY = TransformFunctions::MakeRoteYMatrix(p.rotate.y);
         Matrix4x4 rotZ = TransformFunctions::MakeRoteZMatrix(p.rotate.z);
         Matrix4x4 rotMat = TransformFunctions::Multiply(rotX, TransformFunctions::Multiply(rotY, rotZ));
-
+        // 4. ローカル行列とストレッチ行列の合成
         Matrix4x4 localMat = TransformFunctions::Multiply(scaleMat, rotMat);
-        Matrix4x4 stateMat;
-
-        if (data_.billboardType == GPUParticleBillboardType::VelocityStretch) {
-            // 進行方向ストレッチ
-            float speed = std::sqrt(p.velocity.x * p.velocity.x + p.velocity.y * p.velocity.y + p.velocity.z * p.velocity.z);
-            Vector3 dir = (speed > 0.0001f) ? Vector3{ p.velocity.x / speed, p.velocity.y / speed, p.velocity.z / speed } : Vector3{ 0.0f, 1.0f, 0.0f };
-
-            // Y軸を速度方向に揃える回転
-            Vector3 up = { 0.0f, 1.0f, 0.0f };
-            Vector3 axis = { up.y * dir.z - up.z * dir.y, up.z * dir.x - up.x * dir.z, up.x * dir.y - up.y * dir.x };
-            float dot = up.x * dir.x + up.y * dir.y + up.z * dir.z;
-            float axisLen = std::sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
-
-            Matrix4x4 alignMat = TransformFunctions::MakeIdentity4x4();
-            if (axisLen > 0.0001f) {
-                axis = { axis.x / axisLen, axis.y / axisLen, axis.z / axisLen };
-                float angle = std::acos(std::clamp(dot, -1.0f, 1.0f));
-                // 任意軸回転
-                float c = std::cos(angle), s = std::sin(angle), oc = 1.0f - c;
-                alignMat.m[0][0] = oc * axis.x * axis.x + c;
-                alignMat.m[0][1] = oc * axis.x * axis.y - axis.z * s;
-                alignMat.m[0][2] = oc * axis.x * axis.z + axis.y * s;
-                alignMat.m[1][0] = oc * axis.x * axis.y + axis.z * s;
-                alignMat.m[1][1] = oc * axis.y * axis.y + c;
-                alignMat.m[1][2] = oc * axis.y * axis.z - axis.x * s;
-                alignMat.m[2][0] = oc * axis.x * axis.z - axis.y * s;
-                alignMat.m[2][1] = oc * axis.y * axis.z + axis.x * s;
-                alignMat.m[2][2] = oc * axis.z * axis.z + c;
-            }
-
-            float stretch = 1.0f + speed * data_.stretchFactor;
-            Matrix4x4 stretchScale = TransformFunctions::MakeScaleMatrix({ p.scale.x, p.scale.y * stretch, p.scale.z });
-            stateMat = TransformFunctions::Multiply(stretchScale, alignMat);
-        } else if (data_.billboardType == GPUParticleBillboardType::None) {
-            stateMat = localMat;
-        } else {
-            stateMat = TransformFunctions::Multiply(localMat, billboardMatrix);
-        }
-
+        // 5. ビルボード行列の計算
+        Matrix4x4 stateMat = billboardStrategy_->CalculateStateMatrix(localMat, p.scale, p.velocity, data_.stretchFactor);
+        // 6. ワールド行列の計算
         Matrix4x4 transMat = TransformFunctions::MakeTranslateMatrix(p.position);
         Matrix4x4 worldMat = TransformFunctions::Multiply(stateMat, transMat);
         Matrix4x4 wvpMat = TransformFunctions::Multiply(worldMat, viewProjection);
@@ -463,6 +424,7 @@ void GPUParticleEmitter::TransferToGPU(const Matrix4x4& viewProjection, const Ma
         mappedInstancingData_[i].World = worldMat;
         mappedInstancingData_[i].WVP = wvpMat;
         mappedInstancingData_[i].color = p.currentColor;
+    
     }
 }
 

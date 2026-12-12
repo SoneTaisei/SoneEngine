@@ -36,8 +36,13 @@ void GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 int curFrame = ReplayManager::GetInstance()->GetCurrentFrame();
 
                 // 1. マップを初期状態（文字列）から復元
-                if (!replayData.mapDataStr.empty() && map) {
-                    map->LoadFromString(replayData.mapDataStr);
+                if (map) {
+                    map->ClearSavedCoins();
+                    if (!replayData.mapDataStr.empty()) {
+                        map->LoadFromString(replayData.mapDataStr);
+                    } else {
+                        map->ResetBlocks();
+                    }
                 }
 
                 // 2. プレイヤー状態(速度含む)とスコアをリセット
@@ -50,8 +55,8 @@ void GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 }
 
                 // 3. 0フレーム目から現在フレームまで、記録された座標をたどってコインを回収
-                if (player) {
-                    for (int i = 0; i <= curFrame; ++i) {
+                if (player && curFrame > 0) {
+                    for (int i = 0; i <= curFrame && i < static_cast<int>(replayData.frames.size()); ++i) {
                         player->SetPosition(replayData.frames[i].position);
                     }
                 }
@@ -63,7 +68,7 @@ void GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 if (player) {
                     if (curFrame == 0) {
                         player->SetPosition(replayData.playerInitPos);
-                    } else {
+                    } else if (curFrame - 1 < static_cast<int>(replayData.frames.size())) {
                         player->SetPosition(replayData.frames[curFrame - 1].position);
                     }
                     previousScore = player->GetScore();
@@ -78,10 +83,14 @@ void GameReplayController::UpdatePlayback(Player2D* player, MapChip2D* map, Game
                 if (camera) {
                     if (ReplayManager::GetInstance()->IsSnapEnabled()) {
                         camera->SetFollowTarget(nullptr);
+                        camera->SetTranslation(ReplayManager::GetInstance()->GetCurrentReplay().cameraInitPos);
                     } else {
-                        if (player) camera->SetFollowTarget(&player->GetPosition());
+                        if (player) {
+                            camera->SetFollowTarget(&player->GetPosition());
+                            camera->SetFollowEnabled(true);
+                            camera->SnapToTarget();
+                        }
                     }
-                    camera->SetTranslation(ReplayManager::GetInstance()->GetCurrentReplay().cameraInitPos);
                 }
                 wasPlayingLastFrame_ = true;
             }

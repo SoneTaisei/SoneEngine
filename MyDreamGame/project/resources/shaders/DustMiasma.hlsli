@@ -4,6 +4,8 @@
 #ifndef DUST_MIASMA_HLSLI
 #define DUST_MIASMA_HLSLI
 
+#include "MathConstants.hlsli"
+
 // 2D Hash function
 float dust_hash21(float2 p) {
     p = frac(p * float2(123.34f, 456.21f));
@@ -94,9 +96,9 @@ float dust_sphericalPuffs(float2 p, float t, out float3 outPuffNormal, out float
             float2 cellId = i + neighbor;
             float h1 = dust_hash21(cellId);
             float h2 = dust_hash21(cellId + float2(17.3f, 31.7f));
-            float angle = t * (0.85f + h1 * 0.55f) + h1 * 6.28318f;
+            float angle = t * (0.85f + h1 * 0.55f) + h1 * TWO_PI;
             float2 center = neighbor + 0.30f * float2(cos(angle), sin(angle * 0.85f + h2 * 6.28f));
-            float radius = 0.78f + 0.24f * sin(t * 1.05f + h2 * 6.28318f);
+            float radius = 0.78f + 0.24f * sin(t * 1.05f + h2 * TWO_PI);
             float2 diff = f - center;
             float dist = length(diff);
             float normDist = saturate(dist / radius);
@@ -131,9 +133,9 @@ float dust_sphericalPuffsDensity(float2 p, float t) {
             float2 cellId = i + neighbor;
             float h1 = dust_hash21(cellId);
             float h2 = dust_hash21(cellId + float2(17.3f, 31.7f));
-            float angle = t * (0.85f + h1 * 0.55f) + h1 * 6.28318f;
+            float angle = t * (0.85f + h1 * 0.55f) + h1 * TWO_PI;
             float2 center = neighbor + 0.30f * float2(cos(angle), sin(angle * 0.85f + h2 * 6.28f));
-            float radius = 0.78f + 0.24f * sin(t * 1.05f + h2 * 6.28318f);
+            float radius = 0.78f + 0.24f * sin(t * 1.05f + h2 * TWO_PI);
             float dist = length(f - center);
             float normDist = saturate(dist / radius);
             float dome = 1.0f - normDist * normDist;
@@ -365,7 +367,7 @@ float4 ComputeDustMiasma(
                 float2 bubbleCenter = (bubbleCell + 0.5f) / 1.5f;
                 bubbleCenter.y += (bubbleCycle - 0.5f) * 0.35f;
                 bubbleCenter.x += sin(bubbleCycle * 6.28f + cellSeed * 10.0f) * 0.10f;
-                float bubbleRadius = 0.055f * sin(bubbleCycle * 3.14159f);
+                float bubbleRadius = 0.055f * sin(bubbleCycle * PI);
                 float distToBubble = length(samplePos - bubbleCenter);
                 if (abs(distToBubble - bubbleRadius) < pixelSize * 1.15f && bubbleRadius > 0.015f) {
                     isRisingBubble = true;

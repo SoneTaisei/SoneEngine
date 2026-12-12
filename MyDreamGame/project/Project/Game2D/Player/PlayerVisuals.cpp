@@ -7,6 +7,7 @@
 #include "Resource/Model/ModelManager.h"
 #include "Effect/ParticleCommon.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Core/MathConstants.h"
 #ifdef USE_IMGUI
 #include "Editor/EditorManager.h"
 #include "Editor/Replay/ReplayManager.h"
@@ -15,8 +16,8 @@
 #include <cmath>
 
 namespace {
-constexpr float kModelPi = 3.14159265f;
-constexpr float kModelHalfPi = 1.57079632f;
+constexpr float kModelPi = MathConstants::kPi;
+constexpr float kModelHalfPi = MathConstants::kHalfPi;
 }
 
 PlayerVisuals::PlayerVisuals() = default;
@@ -610,7 +611,7 @@ void PlayerVisuals::SpawnConfetti(const Vector3& pos) {
     }
 }
 float PlayerVisuals::EaseInElastic(float t) const {
-    const float c4 = (2.0f * 3.14159265f) / 3.0f;
+    const float c4 = MathConstants::kTwoPi / 3.0f;
     if (t <= 0.0f) return 0.0f;
     if (t >= 1.0f) return 1.0f;
     return -std::pow(2.0f, 10.0f * t - 10.0f) * std::sin((t * 10.0f - 10.75f) * c4);

@@ -7,6 +7,7 @@
 #include "ReplayTester.h"
 #include "Core/Utility/LogManager.h"
 #include "Input/KeyboardInput.h"
+#include "Input/GamepadInput.h"
 #include <sstream>
 #include <ctime>
 #include <iomanip>
@@ -118,6 +119,7 @@ void ReplayManager::RecordFrame(const Vector3& pos, const Vector3& cameraPos, co
     if (!isRecording_) return;
 
     KeyboardInput* keyboard = KeyboardInput::GetInstance();
+    GamepadInput* gamepad = GamepadInput::GetInstance();
     FrameData frame;
     frame.position = pos;
     frame.cameraPosition = cameraPos;
@@ -126,14 +128,23 @@ void ReplayManager::RecordFrame(const Vector3& pos, const Vector3& cameraPos, co
     frame.rotation = rotation;
     frame.time = playTime_;
 
+    Vector2 stick = gamepad ? gamepad->GetLeftStick() : Vector2{ 0.0f, 0.0f };
+    bool padLeft = gamepad && (gamepad->IsDPadLeft() || stick.x < -0.35f);
+    bool padRight = gamepad && (gamepad->IsDPadRight() || stick.x > 0.35f);
+    bool padUp = gamepad && (gamepad->IsDPadUp() || stick.y > 0.25f);
+    bool padDown = gamepad && (gamepad->IsDPadDown() || stick.y < -0.25f);
+    bool padJump = gamepad && gamepad->IsButtonDown(GamepadButton::A);
+    bool padDash = gamepad && gamepad->IsButtonDown(GamepadButton::X);
+    bool padCling = gamepad && (gamepad->IsButtonDown(GamepadButton::RB) || gamepad->GetRightTrigger() > 0.3f);
+
     // "LRJDCWS" の初期文字列
-    frame.keys[0] = (keyboard->IsKeyDown(DIK_A) || keyboard->IsKeyDown(DIK_LEFT)) ? 'L' : '-';
-    frame.keys[1] = (keyboard->IsKeyDown(DIK_D) || keyboard->IsKeyDown(DIK_RIGHT)) ? 'R' : '-';
-    frame.keys[2] = keyboard->IsKeyDown(DIK_SPACE) ? 'J' : '-';
-    frame.keys[3] = (keyboard->IsKeyDown(DIK_J) || keyboard->IsKeyDown(DIK_LSHIFT) || keyboard->IsKeyDown(DIK_RSHIFT)) ? 'D' : '-';
-    frame.keys[4] = (keyboard->IsKeyDown(DIK_K) || keyboard->IsKeyDown(DIK_LCONTROL) || keyboard->IsKeyDown(DIK_RCONTROL)) ? 'C' : '-';
-    frame.keys[5] = (keyboard->IsKeyDown(DIK_W) || keyboard->IsKeyDown(DIK_UP)) ? 'W' : '-';
-    frame.keys[6] = (keyboard->IsKeyDown(DIK_S) || keyboard->IsKeyDown(DIK_DOWN)) ? 'S' : '-';
+    frame.keys[0] = (keyboard->IsKeyDown(DIK_A) || keyboard->IsKeyDown(DIK_LEFT) || padLeft) ? 'L' : '-';
+    frame.keys[1] = (keyboard->IsKeyDown(DIK_D) || keyboard->IsKeyDown(DIK_RIGHT) || padRight) ? 'R' : '-';
+    frame.keys[2] = (keyboard->IsKeyDown(DIK_SPACE) || padJump) ? 'J' : '-';
+    frame.keys[3] = (keyboard->IsKeyDown(DIK_J) || keyboard->IsKeyDown(DIK_LSHIFT) || keyboard->IsKeyDown(DIK_RSHIFT) || padDash) ? 'D' : '-';
+    frame.keys[4] = (keyboard->IsKeyDown(DIK_K) || keyboard->IsKeyDown(DIK_LCONTROL) || keyboard->IsKeyDown(DIK_RCONTROL) || padCling) ? 'C' : '-';
+    frame.keys[5] = (keyboard->IsKeyDown(DIK_W) || keyboard->IsKeyDown(DIK_UP) || padUp) ? 'W' : '-';
+    frame.keys[6] = (keyboard->IsKeyDown(DIK_S) || keyboard->IsKeyDown(DIK_DOWN) || padDown) ? 'S' : '-';
     frame.keys[7] = '\0';
 
     temporaryRecordedFrames_.push_back(frame);

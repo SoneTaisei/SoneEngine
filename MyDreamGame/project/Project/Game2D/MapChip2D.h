@@ -138,6 +138,13 @@ public:
         kShaderDustMiasma = 2  // モヤ・邪気シェーダー (Dust Miasma / LightingType 3)
     };
 
+    enum TextureMappingMode : int {
+        kMappingBox = 0,         // 通常 (各面に1枚画像をタイリング)
+        kMappingSprite = 1,      // 1枚スプライト (各面にそのまま貼る)
+        kMappingCrossNet = 2,    // 十字展開図 (3x4クロス展開図から各面をマッピング)
+        kMappingCrossNet4x4 = 3  // 十字展開図 (4x4正方形・左右余白あり)
+    };
+
     struct CustomBlockDef {
         int id = 100;
         std::string name = "New Custom Block";
@@ -148,7 +155,9 @@ public:
         Vector3 rotation = {0.0f, 0.0f, 0.0f};
         std::string modelName = "";
         std::string textureName = "";
+        std::string topTextureName = ""; // 上に同種ブロックがない場合（最上段）に使うテクスチャ
         int shaderMode = kShaderStandard;
+        int textureMappingMode = kMappingBox;
     };
 
     const std::vector<CustomBlockDef>& GetCustomPalette() const { return customPalette_; }
@@ -175,6 +184,7 @@ public:
     void BuildMap();
 
 private:
+    bool IsTopBlockCell(int x, int y, ChipType type) const;
     std::shared_ptr<BaseMapObject> InstantiateBlock(int x, int y, ChipType type, int spanWidth, int spanHeight, class Primitive* boxPrimitive);
     void CreateChipObjects();
 
@@ -197,6 +207,9 @@ private:
     
     // 更新・描画用のユニークなブロックリスト
     std::vector<std::shared_ptr<BaseMapObject>> updateBlocks_;
+
+    // コインブロックのキャッシュ（所有権はupdateBlocks_が保持）
+    std::vector<class CoinBlock*> coinBlocks_;
 
     // カスタムパレット（自作ブロック定義リスト）
     std::vector<CustomBlockDef> customPalette_;

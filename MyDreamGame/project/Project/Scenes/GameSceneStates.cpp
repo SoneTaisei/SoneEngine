@@ -1,4 +1,5 @@
 #include "GameSceneStates.h"
+#include "Editor/Replay/ReplayManager.h"
 #include "Graphics/Camera/GameCamera.h"
 #include "Input/GamepadInput.h"
 #include "Input/KeyboardInput.h"
@@ -14,6 +15,10 @@ void GameStartReadyState::Enter(GameScene *owner) {
 }
 
 void GameStartReadyState::Update(GameScene *owner, float deltaTime) {
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        owner->ChangeState(std::make_unique<GamePlayingState>());
+        return;
+    }
     if (auto *ui = owner->GetReadyGoUI()) {
         ui->Update();
         if (ui->IsFinished()) {
@@ -72,7 +77,7 @@ void GamePauseState::Update(GameScene *owner, float deltaTime) {
                 owner->GetCameraController()->ResetView();
             }
             if (owner->GetSceneManager()) {
-                owner->GetSceneManager()->ChangeScene(SceneFactory::CreateScene(SceneType::kStageSelect));
+                owner->GetSceneManager()->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kStageSelect));
             }
         }
     }
@@ -95,11 +100,15 @@ void GameClearState::Enter(GameScene *owner) {
 }
 
 void GameClearState::Update(GameScene *owner, float deltaTime) {
+    if (ReplayManager::GetInstance()->IsPlaying() && owner->GetPlayer() && !owner->GetPlayer()->IsGoalComplete()) {
+        owner->ChangeState(std::make_unique<GamePlayingState>());
+        return;
+    }
     if (auto *ui = owner->GetClearUI()) {
         ui->Update();
         if (ui->IsReturnRequested() && owner->GetSceneManager()) {
             ui->Reset(); // ← Update() から Reset() に戻す！
-            owner->GetSceneManager()->ChangeScene(SceneFactory::CreateScene(SceneType::kTitle));
+            owner->GetSceneManager()->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kTitle));
         }
     }
 }

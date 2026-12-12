@@ -9,6 +9,7 @@
 #include "Scene/SceneFactory.h"
 #include "GameScene.h"
 #include "Core/TimeManager.h"
+#include "Core/MathConstants.h"
 #include "Graphics/CameraManager.h"
 #include "Renderer/Renderer.h"
 #include <fstream>
@@ -154,6 +155,9 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
         inputDelayTimer_ -= dt;
         canInput = false;
     }
+    if (sceneManager->IsFadingOut()) {
+        canInput = false;
+    }
 
     if (canInput) {
         auto keyboard = KeyboardInput::GetInstance();
@@ -198,7 +202,7 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
             }
             GameScene::SetTargetMapFilePath(fullPath);
             sceneManager->SetData("SelectedStagePath", fullPath);
-            sceneManager->ChangeScene(SceneFactory::CreateScene(SceneType::kGame));
+            sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kGame));
             return;
         }
 
@@ -207,13 +211,13 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
                       gamepad->IsButtonPressed(GamepadButton::B) ||
                       gamepad->IsButtonPressed(GamepadButton::Back);
         if (cancel) {
-            sceneManager->ChangeScene(SceneFactory::CreateScene(SceneType::kTitle));
+            sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kTitle));
             return;
         }
     }
 
     // 3つのStage Boxのアニメーション（中央揃えスライド・サイズ・回転）
-    const float twoPi = 2.0f * 3.1415926535f;
+    const float twoPi = MathConstants::kTwoPi;
     float posLerpFactor = 1.0f - std::exp(-8.0f * dt);
     float rotLerpFactor = 1.0f - std::exp(-6.0f * dt);
 
@@ -245,7 +249,7 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
             while (stageBoxes_[i].rotation.y < 0.0f) stageBoxes_[i].rotation.y += twoPi;
             while (stageBoxes_[i].rotation.y >= twoPi) stageBoxes_[i].rotation.y -= twoPi;
 
-            float targetAngle = (stageBoxes_[i].rotation.y > 3.1415926535f) ? twoPi : 0.0f;
+            float targetAngle = (stageBoxes_[i].rotation.y > MathConstants::kPi) ? twoPi : 0.0f;
             stageBoxes_[i].rotation.y += (targetAngle - stageBoxes_[i].rotation.y) * rotLerpFactor;
             if (stageBoxes_[i].rotation.y >= twoPi) stageBoxes_[i].rotation.y -= twoPi;
 

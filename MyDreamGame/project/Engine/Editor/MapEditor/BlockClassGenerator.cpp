@@ -55,9 +55,9 @@ BlockClassGenResult BlockClassGenerator::GenerateBlockClass(const BlockClassGenP
     hStream << "/// <summary>\n";
     hStream << "/// " << params.className << " - 自作ブロッククラス\n";
     hStream << "/// </summary>\n";
-    hStream << "class " << params.className << " : public BaseBlock {\n";
+    hStream << "class " << params.className << " : public BaseMapObject {\n";
     hStream << "public:\n";
-    hStream << "    using BaseBlock::BaseBlock;\n\n";
+    hStream << "    using BaseMapObject::BaseMapObject;\n\n";
     hStream << "    // 初期化処理（モデル・マテリアル・コライダーのセットアップ）\n";
     hStream << "    void Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) override;\n\n";
     hStream << "    // 毎フレームの更新処理（タイマー・移動・アニメーションなど）\n";
@@ -101,6 +101,7 @@ BlockClassGenResult BlockClassGenerator::GenerateBlockClass(const BlockClassGenP
     std::ostringstream cppStream;
     cppStream << "#include \"" << headerFileName << "\"\n";
     cppStream << "#include \"BlockFactory.h\"\n";
+    cppStream << "#include \"Core/TimeManager.h\"\n";
     cppStream << "#include \"Game2D/Player/Player2D.h\"\n";
     cppStream << "#ifdef USE_IMGUI\n";
     cppStream << "#include <imgui.h>\n";
@@ -108,9 +109,9 @@ BlockClassGenResult BlockClassGenerator::GenerateBlockClass(const BlockClassGenP
     cppStream << "// BlockFactoryへの自動登録マクロ（プロジェクト起動時に登録されます）\n";
     cppStream << "REGISTER_BLOCK_CLASS(" << params.className << ");\n\n";
     cppStream << "void " << params.className << "::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) {\n";
-    cppStream << "    gameObject_ = std::make_unique<GameObject>(\"" << params.className << "\");\n";
-    cppStream << "    auto* tc = gameObject_->AddComponent<TransformComponent>();\n";
-    cppStream << "    auto* prc = gameObject_->AddComponent<PrimitiveRendererComponent>();\n\n";
+    cppStream << "    SetGameObject(std::make_unique<GameObject>(\"" << params.className << "\"));\n";
+    cppStream << "    auto* tc = GetGameObject()->AddComponent<TransformComponent>();\n";
+    cppStream << "    auto* prc = GetGameObject()->AddComponent<PrimitiveRendererComponent>();\n\n";
     cppStream << "    prc->Initialize(device, boxPrimitive);\n";
     cppStream << "    prc->SetColor({ " 
               << std::fixed << std::setprecision(2) << params.color.x << "f, " 
@@ -124,10 +125,10 @@ BlockClassGenResult BlockClassGenerator::GenerateBlockClass(const BlockClassGenP
     cppStream << "}\n\n";
     cppStream << "void " << params.className << "::Update() {\n";
     cppStream << "    // 基底クラスの更新（GameObjectの更新と描画キューへの登録）\n";
-    cppStream << "    BaseBlock::Update();\n\n";
+    cppStream << "    BaseMapObject::Update();\n\n";
     cppStream << "    if (!isActive_) return;\n\n";
     cppStream << "    // TODO: ここに毎フレームの更新ロジックを記述します\n";
-    cppStream << "    timer_ += 1.0f / 60.0f;\n";
+    cppStream << "    timer_ += TimeManager::GetInstance().GetDeltaTime();\n";
     cppStream << "}\n\n";
     cppStream << "void " << params.className << "::OnCollision(Player2D* player) {\n";
     cppStream << "    // TODO: プレイヤーが接触した瞬間の処理（ダメージ、反発、アイテム取得など）\n";

@@ -13,13 +13,20 @@
       <Configuration>Release</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
+    <ClInclude Include="Engine\Core\MathConstants.h" />
+    <ClInclude Include="Engine\Core\Utility\AABB2D.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\IBillboardStrategy.h" />
+    <ClInclude Include="Engine\Effect\GPUParticle\ISpawnShapeStrategy.h" />
     <ClInclude Include="Project\Game2D\IGameUI.h" />
     <ClInclude Include="Project\Scenes\GameSceneStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.h" />
     <ClInclude Include="Project\Game2D\Blocks\FallBlock.h" />
+    <ClInclude Include="Project\Game2D\Blocks\FallBlockStates.h" />
+    <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.h" />
     <ClInclude Include="Project\Game2D\Blocks\Lvy.h" />
+    <ClInclude Include="Project\Game2D\Blocks\MapUI.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
@@ -227,8 +234,11 @@
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\Blocks\MapUI.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\Lvy.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\FallBlock.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\FallBlockStates.cpp" />
+    <ClCompile Include="Project\Game2D\Blocks\BaseBlock\LiftBlockStates.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\DashRecovery.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BreakableBlock.cpp" />
     <ClCompile Include="Engine\GameObject\GameObject.cpp" />
@@ -314,8 +324,13 @@
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveTorus.cpp" />
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveTriangle.cpp" />
     <ClCompile Include="Engine\Resource\Primitive\Primitive\PrimitiveStar.cpp" />
+    <ClCompile Include="Project\Game2D\AutoDebug\AutoPlayBridge.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerInput.cpp" />
     <ClCompile Include="Project\Game2D\Player\PlayerPhysics.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerMovement.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerJump.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerDash.cpp" />
+    <ClCompile Include="Project\Game2D\Player\Physics\PlayerCollisionSolver.cpp" />
     <ClCompile Include="Engine\Collision\CollisionFunctions.cpp" />
     <ClCompile Include="Engine\Editor\Animation\AnimationPreviewScene.cpp" />
     <ClCompile Include="Engine\Editor\Common\ModelSelectModal.cpp" />
@@ -595,8 +610,13 @@
     <ClInclude Include="Engine\Editor\Animation\AnimationInspector.h" />
     <ClInclude Include="Engine\Editor\Replay\ReplayTester.h" />
     <ClInclude Include="Engine\Editor\Replay\LevelEvolutionAI.h" />
+    <ClInclude Include="Project\Game2D\AutoDebug\AutoPlayBridge.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerInput.h" />
     <ClInclude Include="Project\Game2D\Player\PlayerPhysics.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerMovement.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerJump.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerDash.h" />
+    <ClInclude Include="Project\Game2D\Player\Physics\PlayerCollisionSolver.h" />
     <ClInclude Include="Engine\Collision\CollisionFunctions.h" />
     <ClInclude Include="Engine\Editor\Animation\AnimationLightingConfig.h" />
     <ClInclude Include="Engine\Editor\Animation\AnimationPreviewScene.h" />
