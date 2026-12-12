@@ -3,9 +3,8 @@
 void PlayerPhysics::Update(PlayerState& state_, const PlayerParams& params_, const InputState& input_, PlayerVisuals& visuals_, float deltaTime, Player2D* player) {
     if (state_.isDead_ || state_.isGoal_) return;
 
-    dt_ = Time::GetDeltaTime();
     if (state_.hitstopTimer_ > 0.0f) {
-        state_.hitstopTimer_ -= dt;
+        state_.hitstopTimer_ -= deltaTime;
         return; // ヒットストップ中は物理演算・入力をスキップ
     }
 
@@ -25,11 +24,6 @@ void PlayerPhysics::Update(PlayerState& state_, const PlayerParams& params_, con
         jump_.HandleJump(state_, params_, input_, visuals_);
     }
     dash_.TryStartDash(state_, params_, input_, visuals_, player);
-    if (!state_.isDashing_) {
-        movement_.UpdateHorizontal(state_, params_, input_, deltaTime);
-        jump_.HandleJump(state_, params_, input_, visuals_);
-    }
-    dash_.TryStartDash(state_, params_, input_, visuals_, player);
 
     // 2. 重力・壁登り・ダッシュ継続・足場速度更新
     movement_.ApplyGravityAndClimb(state_, params_, input_, deltaTime);
@@ -40,12 +34,12 @@ void PlayerPhysics::Update(PlayerState& state_, const PlayerParams& params_, con
     float prevPosY = state_.position_.y;
     float moveDeltaY = 0.0f;
     if (state_.isOnMovingPlatform_ && state_.isOnGround_) {
-        moveDeltaY += state_.platformVelocity_.y * dt;
+        moveDeltaY += state_.platformVelocity_.y * deltaTime;
     }
     if (state_.isWallClinging_ || state_.isWallSliding_) {
-        moveDeltaY += state_.wallPlatformVelocity_.y * dt;
+        moveDeltaY += state_.wallPlatformVelocity_.y * deltaTime;
     }
-    moveDeltaY += state_.velocity_.y * dt;
+    moveDeltaY += state_.velocity_.y * deltaTime;
     state_.position_.y += moveDeltaY;
     collisionSolver_.ResolveCollisionY(state_, params_, prevPosY, moveDeltaY);
 
@@ -53,12 +47,12 @@ void PlayerPhysics::Update(PlayerState& state_, const PlayerParams& params_, con
     float prevPosX = state_.position_.x;
     float moveDeltaX = 0.0f;
     if (state_.isOnMovingPlatform_ && state_.isOnGround_) {
-        moveDeltaX += state_.platformVelocity_.x * dt;
+        moveDeltaX += state_.platformVelocity_.x * deltaTime;
     }
     if (state_.isWallClinging_ || state_.isWallSliding_) {
-        moveDeltaX += state_.wallPlatformVelocity_.x * dt;
+        moveDeltaX += state_.wallPlatformVelocity_.x * deltaTime;
     }
-    moveDeltaX += state_.velocity_.x * dt;
+    moveDeltaX += state_.velocity_.x * deltaTime;
     state_.position_.x += moveDeltaX;
     collisionSolver_.ResolveCollisionX(state_, params_, prevPosX, moveDeltaX, deltaTime);
 
@@ -82,6 +76,6 @@ AABB2D PlayerPhysics::GetHeadAABB(const PlayerState& state_, const PlayerParams&
     return collisionSolver_.GetHeadAABB(state_, params_);
 }
 
-            state_.facingDirectionX_ = -1.0f;
-        }
+
+
 

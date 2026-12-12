@@ -35,11 +35,11 @@ void SnowParticle::Update() {
         it->velocity.y = -2.0f;
         it->velocity.x = std::sin(it->currentTime * 5.0f) * 0.5f;
 
-        it->transform.translate.x += it->velocity.x * dt;
-        it->transform.translate.y += it->velocity.y * dt;
-        it->transform.translate.z += it->velocity.z * dt;
+        it->transform.translate.x += it->velocity.x * kDeltaTime;
+        it->transform.translate.y += it->velocity.y * kDeltaTime;
+        it->transform.translate.z += it->velocity.z * kDeltaTime;
 
-        it->currentTime += dt;
+        it->currentTime += kDeltaTime;
         float alpha = 1.0f - (it->currentTime / it->lifeTime);
         it->color.w = alpha;
         ++it;

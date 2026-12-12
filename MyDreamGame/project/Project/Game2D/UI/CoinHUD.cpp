@@ -57,7 +57,7 @@ void CoinHUD::SetCoinCounts(int collectedCoins, int totalCoins) {
 void CoinHUD::Update() {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     if (coinPopAnimTimer_ > 0.0f) {
-        coinPopAnimTimer_ -= dt;
+        coinPopAnimTimer_ -= deltaTime;
         if (coinPopAnimTimer_ < 0.0f) {
             coinPopAnimTimer_ = 0.0f;
         }

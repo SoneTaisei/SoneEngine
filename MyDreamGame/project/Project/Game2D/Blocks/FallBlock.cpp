@@ -12,7 +12,7 @@
 
 #ifdef USE_IMGUI
 #include <imgui.h>
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 
 // BlockFactoryへの自動登録
@@ -80,7 +80,17 @@ void FallBlock::Update() {
     auto *cc = GetGameObject() ? GetGameObject()->GetComponent<BoxColliderComponent>() : nullptr;
     auto* prc = GetGameObject() ? GetGameObject()->GetComponent<PrimitiveRendererComponent>() : nullptr;
 
-    float dt = Time::GetDeltaTime();
+    bool isPlayingOrReplaying = false;
+#ifdef USE_IMGUI
+    if (EditorManager::IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
+#endif
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
 
     // MapChip2Dやエディタ（JSON）によって設定された色を初回または非プレイ時にキャプチャして同期
     if (prc) {
@@ -101,7 +111,7 @@ void FallBlock::Update() {
         }
     }
 
-    bool isAnimActive = dt && !ReplayManager::GetInstance()->IsPaused();
+    bool isAnimActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
     if (!isAnimActive) {
         // 非プレイ時は初期配置位置で静止
         velocity_ = { 0.0f, 0.0f, 0.0f };
@@ -115,6 +125,7 @@ void FallBlock::Update() {
         return;
     }
 
+    float dt = TimeManager::GetInstance().GetDeltaTime();
     if (dt <= 0.0f) return;
 
     currentShakeOffset_ = { 0.0f, 0.0f, 0.0f };

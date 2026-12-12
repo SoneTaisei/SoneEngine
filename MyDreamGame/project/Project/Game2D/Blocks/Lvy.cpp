@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #include <imgui.h>
 #endif
 #include "Editor/Replay/ReplayManager.h"

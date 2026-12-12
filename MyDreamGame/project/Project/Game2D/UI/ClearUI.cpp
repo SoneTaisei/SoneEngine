@@ -60,9 +60,7 @@ void ClearUI::Update() {
         return;
     }
 
-    float dt = Time::GetDeltaTime();
-
-    timer_ += dt;
+    timer_ += deltaTime;
 
     if (clearSprite_) {
         // 文字が遠くからズームして出てくる演出 (EaseOutBack)

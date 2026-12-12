@@ -15,9 +15,8 @@
 #include "Editor/Replay/ReplayManager.h"
 
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
-#include "Core/TimeManager.h"
 
 GameEffectManager::GameEffectManager() = default;
 GameEffectManager::~GameEffectManager() = default;
@@ -41,11 +40,10 @@ void GameEffectManager::Initialize() {
     }
 }
 
-void GameEffectManager::Update(bool isGameActive, GameCamera* camera) {
-    float dt = Time::GetDeltaTime();
+void GameEffectManager::Update(float deltaTime, bool isGameActive, GameCamera* camera) {
     // ゲームプレイ中のみBaseEffectを更新
     if (isGameActive) {
-        for (auto &effect : effects_) {
+        for (auto& effect : effects_) {
             if (effect) {
                 effect->Update(deltaTime);
             }
@@ -58,7 +56,7 @@ void GameEffectManager::Update(bool isGameActive, GameCamera* camera) {
         float halfW = (camera && camera->IsOrthographic()) ? (camera->GetOrthoWidth() * 0.5f) : 10.0f;
         Vector3 snowPos = { camPos.x + halfW, camPos.y, 0.0f };
         snowParticle_->SetPosition(snowPos);
-        snowParticle_->Update(dt);
+        snowParticle_->Update(deltaTime);
     }
 }
 

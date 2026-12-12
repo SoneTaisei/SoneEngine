@@ -46,7 +46,6 @@ void EditorReplayUI::DrawHierarchyWindow(bool* pOpen, EditorManager* editorManag
                 if (selectedHistoryIdx >= 0 && selectedHistoryIdx < (int)history.size()) {
                     ImGui::Spacing();
                     if (ImGui::Button("再生", ImVec2(70, 0))) {
-                        editorManager->SetUseDebugCamera(false);
                         replayMgr->StartPlayback(selectedHistoryIdx);
                         if (!history[selectedHistoryIdx].mapDataStr.empty()) {
                             editorManager->SetLoadMapDataNextFrame(history[selectedHistoryIdx].mapDataStr);
@@ -81,7 +80,6 @@ void EditorReplayUI::DrawHierarchyWindow(bool* pOpen, EditorManager* editorManag
                 if (selectedFileIdx >= 0 && selectedFileIdx < (int)savedFiles.size()) {
                     ImGui::Spacing();
                     if (ImGui::Button("ファイル再生", ImVec2(90, 0))) {
-                        editorManager->SetUseDebugCamera(false);
                         replayMgr->StartPlayback(-1, savedFiles[selectedFileIdx]);
                         const auto& curReplay = replayMgr->GetCurrentReplay();
                         if (!curReplay.mapDataStr.empty()) {
@@ -136,13 +134,6 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
         auto replayMgr = ReplayManager::GetInstance();
         const auto& currentReplay = replayMgr->GetCurrentReplay();
 
-        // インスペクター側（EditorManager）の選択状態と同期
-        selectedReplayBlock_ = {
-            editorManager->selectedReplayBlock_.trackIdx,
-            editorManager->selectedReplayBlock_.startFrame,
-            editorManager->selectedReplayBlock_.endFrame
-        };
-
         int currentFrame = replayMgr->GetCurrentFrame();
         int totalFrames = currentReplay.totalFrames;
         if (totalFrames <= 0 && replayMgr->IsRecording()) {
@@ -181,7 +172,7 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
             }
         }
         ImGui::PopStyleColor(3);
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("現在のリプレイデータを再生・再開します");
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("保存されている元のリプレイデータを再生します");
         ImGui::SameLine();
 
         if (ImGui::Button(">|", ImVec2(32, 28))) {
@@ -198,7 +189,6 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.24f, 0.68f, 0.42f, 1.0f));
         ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.14f, 0.45f, 0.27f, 1.0f));
         if (ImGui::Button("変更内容を再生", ImVec2(130, 28))) {
-            editorManager->SetUseDebugCamera(false);
             replayMgr->SetSnapEnabled(false);
             replayMgr->SetInterpolationEnabled(false);
             replayMgr->StartPlayback(-1, "");
@@ -281,7 +271,7 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
         ImVec2 rulerBottomRight = ImVec2(p0.x + trackHeaderWidth + timelineWidth, p0.y + rulerHeight);
         ImVec2 mousePos = ImGui::GetMousePos();
         bool isChildHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
-        bool mouseInRuler = (mousePos.x >= (std::max)(rulerTopLeft.x, headerLeftX + trackHeaderWidth) && mousePos.x <= rulerBottomRight.x &&
+        bool mouseInRuler = (mousePos.x >= rulerTopLeft.x && mousePos.x <= rulerBottomRight.x &&
                              mousePos.y >= rulerTopLeft.y && mousePos.y <= rulerBottomRight.y);
 
         if (isChildHovered && mouseInRuler && replayBlockDragMode_ == ReplayBlockDragMode::None) {
@@ -350,12 +340,11 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
                     float blockMaxY = trackY + trackHeight - 2.0f;
                     bool isSelected = selectedReplayBlock_.Equals(trackIdx, blockStart, blockEnd);
 
-                    bool mouseInCanvasArea = (mousePos.x >= headerLeftX + trackHeaderWidth);
                     bool mouseInY = (mousePos.y >= blockMinY && mousePos.y <= blockMaxY);
                     bool mouseInX = (mousePos.x >= bMinX && mousePos.x <= bMaxX);
-                    bool mouseHoverBlock = mouseInCanvasArea && mouseInY && mouseInX;
-                    bool nearLeft = mouseInCanvasArea && mouseInY && (std::abs(mousePos.x - bMinX) <= 6.0f);
-                    bool nearRight = mouseInCanvasArea && mouseInY && (std::abs(mousePos.x - bMaxX) <= 6.0f);
+                    bool mouseHoverBlock = mouseInY && mouseInX;
+                    bool nearLeft = mouseInY && (std::abs(mousePos.x - bMinX) <= 6.0f);
+                    bool nearRight = mouseInY && (std::abs(mousePos.x - bMaxX) <= 6.0f);
 
                     if (isChildHovered && replayBlockDragMode_ == ReplayBlockDragMode::None) {
                         if (nearLeft || nearRight) {

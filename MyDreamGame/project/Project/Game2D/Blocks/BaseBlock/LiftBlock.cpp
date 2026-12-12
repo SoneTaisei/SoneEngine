@@ -2,7 +2,7 @@
 #include "Game2D/MapChip2D.h"
 #include <cmath>
 #ifdef USE_IMGUI
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 #include "Editor/Replay/ReplayManager.h"
 
@@ -149,7 +149,22 @@ void LiftBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float 
 }
 
 void LiftBlock::Update() {
-    float dt = Time::GetDeltaTime();
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    
+    bool isPlayingOrReplaying = false;
+#ifdef USE_IMGUI
+    if (EditorManager::IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
+#endif
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
+
+    bool isAnimActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
+    float animDeltaTime = isAnimActive ? deltaTime : 0.0f;
 
     float prevT = currentT_; // 前フレームの進行度を保存
 
@@ -170,7 +185,7 @@ void LiftBlock::Update() {
     Vector3 shakeVec = {0.0f, 0.0f, 0.0f};
 
     if (shakeTimer_ > 0.0f) {
-        shakeTimer_ -= dt;
+        shakeTimer_ -= animDeltaTime;
         if (shakeTimer_ < 0.0f) shakeTimer_ = 0.0f;
         
         float shakeIntensity = 0.2f * (shakeTimer_ / 0.15f);
@@ -187,9 +202,9 @@ void LiftBlock::Update() {
     newPos.y += shakeVec.y;
 
     // プレイヤーに渡す用の速度を更新 (シェイクの影響を除外するため純粋な進行度(T)の変化量から計算)
-    if (dt > 0.0f) {
-        velocity_.x = (endPos_.x - startPos_.x) * (currentT_ - prevT) / dt;
-        velocity_.y = (endPos_.y - startPos_.y) * (currentT_ - prevT) / dt;
+    if (deltaTime > 0.0f) {
+        velocity_.x = (endPos_.x - startPos_.x) * (currentT_ - prevT) / deltaTime;
+        velocity_.y = (endPos_.y - startPos_.y) * (currentT_ - prevT) / deltaTime;
         velocity_.z = 0.0f;
     } else {
         velocity_ = { 0.0f, 0.0f, 0.0f };

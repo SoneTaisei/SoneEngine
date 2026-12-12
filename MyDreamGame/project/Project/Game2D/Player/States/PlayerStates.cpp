@@ -14,14 +14,14 @@ void PlayerNormalState::Enter(Player2D* player) {
     player->ResetActionFlags();
 }
 
-void PlayerNormalState::Update(Player2D* player, MapChip2D& map) {
+void PlayerNormalState::Update(Player2D* player, MapChip2D& map, float deltaTime) {
     const auto &state_ = player->GetState();
 
     // 壁ジャンプタイマーの更新
-    player->UpdateWallJumpTimer();
+    player->UpdateWallJumpTimer(deltaTime);
 
     // 物理演算と移動入力処理
-    player->UpdatePhysics();
+    player->UpdatePhysics(deltaTime);
 
     // 現在のルームを特定する
     const auto& rooms = map.GetRooms();
@@ -32,6 +32,11 @@ void PlayerNormalState::Update(Player2D* player, MapChip2D& map) {
             state_.position_.y >= rooms[i].y && state_.position_.y <= rooms[i].y + rooms[i].height) {
             player->SetCurrentRoomIndex(i);
             if (i != prevRoom) {
+                if (prevRoom != -1) {
+                    // 部屋（画面）が切り替わったら、ここまでに取得したコインとスコアを保存する
+                    map.SaveCollectedCoins();
+                    player->SetCheckpoint(player->GetCheckpointPosition(), state_.score_);
+                }
                 const auto& room = rooms[i];
                 for (int cy = 0; cy < map.GetHeight(); ++cy) {
                     for (int cx = 0; cx < map.GetWidth(); ++cx) {
@@ -74,7 +79,7 @@ void PlayerNormalState::Update(Player2D* player, MapChip2D& map) {
     player->UpdateVisualColor();
 
     // 走りエフェクトの発生
-    player->UpdateRunDust();
+    player->UpdateRunDust(deltaTime);
 
     // バグ検知処理（リプレイ再生中は無効化）
     if (!ReplayManager::GetInstance()->IsPlaying()) {
@@ -97,13 +102,13 @@ void PlayerDeadState::Enter(Player2D* player) {
     player->StartDeathSequence(isFallDeath_);
 }
 
-void PlayerDeadState::Update(Player2D* player, MapChip2D& map) {
+void PlayerDeadState::Update(Player2D* player, MapChip2D& map, float deltaTime) {
     const auto& state_ = player->GetState();
     const auto& params_ = player->GetParams();
     auto& visuals_ = player->GetVisuals();
 
     // ノックバック物理挙動と死亡タイマー加算
-    player->UpdateDeathKnockback();
+    player->UpdateDeathKnockback(deltaTime);
 
     // ディゾルブ演出の進行
     float t = (std::min)(player->GetDeathTimer() / params_.deathDuration_, 1.0f);
@@ -160,12 +165,12 @@ void PlayerRespawnState::Enter(Player2D* player) {
     player->StartRespawnSequence();
 }
 
-void PlayerRespawnState::Update(Player2D* player, MapChip2D& map) {
+void PlayerRespawnState::Update(Player2D* player, MapChip2D& map, float deltaTime) {
     const auto& state_ = player->GetState();
     const auto& params_ = player->GetParams();
     auto& visuals_ = player->GetVisuals();
 
-    player->UpdateRespawnTimer();
+    player->UpdateRespawnTimer(deltaTime);
     float t = (std::min)(player->GetRespawnTimer() / params_.respawnDuration_, 1.0f);
 
     // EaseOutBackによる弾むようなポップアップ
@@ -195,8 +200,8 @@ void PlayerGoalState::Enter(Player2D* player) {
     player->StartGoalSequence();
 }
 
-void PlayerGoalState::Update(Player2D* player, MapChip2D& map) {
-    player->UpdateGoalTimer();
+void PlayerGoalState::Update(Player2D* player, MapChip2D& map, float deltaTime) {
+    player->UpdateGoalTimer(deltaTime);
 }
 
 void PlayerGoalState::Exit(Player2D* player) {

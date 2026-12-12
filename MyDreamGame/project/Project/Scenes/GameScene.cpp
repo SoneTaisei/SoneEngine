@@ -5,7 +5,7 @@
 #include "Scene/SceneManager.h"
 #ifdef USE_IMGUI
 #include "../externals/imgui/imgui.h"
-#include "Editor/EditorManager/EditorManager.h"
+#include "Editor/EditorManager.h"
 #endif
 #include "GameSceneStates.h"
 #include "Core/TimeManager.h"
@@ -177,7 +177,7 @@ void GameScene::Update(SceneManager *sceneManager) {
     float dt = TimeManager::GetInstance().GetDeltaTime();
 
     if (effectManager_) {
-        effectManager_->Update(isGameActive, GetGameCamera());
+        effectManager_->Update(dt, isGameActive, GetGameCamera());
     }
 
     // フェードイン演出
@@ -217,15 +217,7 @@ void GameScene::Update(SceneManager *sceneManager) {
 
         // リプレイ再生中の場合、キーを注入し、必要に応じて位置補正を行う
         if (replayController_ && effectManager_) {
-            if (replayController_->UpdatePlayback(player_, map_.get(), GetGameCamera(), effectManager_->GetEffects(), previousScore_)) {
-                gameState_ = GameState::Playing;
-                if (clearUI_) {
-                    clearUI_->Reset(GetGameCamera());
-                }
-                if (cameraController_) {
-                    cameraController_->OnRespawn(map_.get());
-                }
-            }
+            replayController_->UpdatePlayback(player_, map_.get(), GetGameCamera(), effectManager_->GetEffects(), previousScore_);
         }
 
         if (player_) {
@@ -502,7 +494,7 @@ void GameScene::UpdateEditor() {
 
     // GPUパーティクル (snow) の更新（エディタ停止中も画面右端から常時降らせる）
     if (effectManager_) {
-        effectManager_->Update(false, GetGameCamera());
+        effectManager_->Update(dt, false, GetGameCamera());
     }
 
     // フェードイン演出 (エディタ停止中もフェードインさせる)

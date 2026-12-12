@@ -7,7 +7,7 @@ void WindParticle::Update() {
     // -------------------------------------------------
     const float kDeltaTime = TimeManager::GetInstance().GetDeltaTime();
 
-    GetEmitter().frequencyTime += dt;
+    GetEmitter().frequencyTime += kDeltaTime;
 
     // 発生頻度(frequency)を超えたらパーティクルを生成
     if (GetEmitter().frequencyTime >= GetEmitter().frequency) {
@@ -36,7 +36,7 @@ void WindParticle::Update() {
     for (auto it = GetParticles().begin(); it != GetParticles().end();) {
 
         // --- 寿命の処理 ---
-        it->currentTime += dt;
+        it->currentTime += kDeltaTime;
         if(it->currentTime >= it->lifeTime) {
             // 寿命が尽きたら削除して次の要素へ
             it = GetParticles().erase(it);
@@ -47,15 +47,15 @@ void WindParticle::Update() {
 
         if (IsCollision(GetAccelerationField().area, it->transform.translate)) {
             // エリア内なら、風の加速度を加える
-            it->velocity.x += GetAccelerationField().acceleration.x * dt;
-            it->velocity.y += GetAccelerationField().acceleration.y * dt;
-            it->velocity.z += GetAccelerationField().acceleration.z * dt;
+            it->velocity.x += GetAccelerationField().acceleration.x * kDeltaTime;
+            it->velocity.y += GetAccelerationField().acceleration.y * kDeltaTime;
+            it->velocity.z += GetAccelerationField().acceleration.z * kDeltaTime;
         }
 
         // 例: 速度を加算して移動させる
-        it->transform.translate.x += it->velocity.x * dt;
-        it->transform.translate.y += it->velocity.y * dt;
-        it->transform.translate.z += it->velocity.z * dt;
+        it->transform.translate.x += it->velocity.x * kDeltaTime;
+        it->transform.translate.y += it->velocity.y * kDeltaTime;
+        it->transform.translate.z += it->velocity.z * kDeltaTime;
 
         // 例: 徐々に透明にする処理
         // lifeTimeに対するcurrentTimeの割合でアルファ値を減らす
