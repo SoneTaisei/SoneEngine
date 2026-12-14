@@ -21,7 +21,7 @@ public:
 private:
     void DrawReplayNodeProperties(EditorManager* em);
     void DrawReplayGlobalSettings(EditorManager* em, SceneManager* sceneManager);
-    void DrawGlobalSettings(EditorManager* em, ModelCommon* modelCommon, GameCamera* gameCamera, DebugCamera* debugCamera);
+    void DrawGlobalSettings(EditorManager* em, SceneManager* sceneManager, ModelCommon* modelCommon, GameCamera* gameCamera, DebugCamera* debugCamera);
     void DrawCameraSettings(EditorManager* em, GameCamera* gameCamera, DebugCamera* debugCamera);
 };
 #endif

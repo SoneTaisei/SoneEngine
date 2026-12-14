@@ -94,6 +94,8 @@ void PlayerVisuals::Initialize(ID3D12Device* device, Primitive* boxPrimitive, Pr
         dashAuraParticle_->SetIsLoop(true);
         dashAuraParticle_->Play();
     }
+
+    dashDistortionEffect_ = std::make_unique<DashDistortionEffect>();
 }
 
 void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params, float deltaTime) {
@@ -356,6 +358,11 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
             dashAuraParticle_->Update(deltaTime);
         }
     }
+
+    if (dashDistortionEffect_) {
+        dashDistortionEffect_->SetPlayerPosition(state.position_);
+        dashDistortionEffect_->Update(deltaTime);
+    }
 }
 
 void PlayerVisuals::Draw(const PlayerState& state, const PlayerParams& params) {
@@ -497,6 +504,18 @@ void PlayerVisuals::Draw(const PlayerState& state, const PlayerParams& params) {
                 ModelManager* modelMgr = ModelManager::GetInstance();
                 dashAuraParticle_->Draw(commandList, viewProj, camMat, particleCommon, modelMgr);
             }
+        }
+    }
+
+    if (dashDistortionEffect_) {
+        bool canDrawEffect = true;
+#ifdef USE_IMGUI
+        canDrawEffect = EditorManager::IsShowEffects() || EditorManager::IsPlaying() || ReplayManager::GetInstance()->IsPlaying();
+#endif
+        if (canDrawEffect) {
+            dashDistortionEffect_->Draw();
+        } else if (auto* dxCommon = DirectXCommon::GetInstance()) {
+            dxCommon->ClearDistortionWaves();
         }
     }
 }
@@ -659,12 +678,21 @@ void PlayerVisuals::SpawnDashRing(const Vector3& basePos, const Vector3& dashDir
     }
 }
 
+void PlayerVisuals::SpawnDashDistortion(const Vector3& basePos, const DashDistortionConfig& config) {
+    if (dashDistortionEffect_) {
+        dashDistortionEffect_->Trigger(basePos, config);
+    }
+}
+
 void PlayerVisuals::ClearEffects() {
     dustParticles_.clear();
     confettiParticles_.clear();
     dashRingParticles_.clear();
     if (dashAuraParticle_) {
         dashAuraParticle_->Restart();
+    }
+    if (dashDistortionEffect_) {
+        dashDistortionEffect_->Reset();
     }
 }
 

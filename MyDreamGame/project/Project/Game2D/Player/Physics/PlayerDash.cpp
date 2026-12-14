@@ -39,6 +39,7 @@ void PlayerDash::TryStartDash(PlayerState& state, const PlayerParams& params, co
     state.dashJumpWindowTimer_ = params.dashDuration_ + params.dashJumpWindow_;
 
     visuals.SpawnDashRing(state.position_, inputDir);
+    visuals.SpawnDashDistortion(state.position_, params.dashDistortion_);
 
     if (player && player->GetCamera()) {
         player->GetCamera()->Shake(0.2f, 0.15f);

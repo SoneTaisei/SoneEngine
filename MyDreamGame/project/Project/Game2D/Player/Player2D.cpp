@@ -403,6 +403,9 @@ void Player2D::DisplayImGui() {
             ImGui::DragFloat("ダッシュジャンプ速度倍率", &params_.dashJumpSpeedMult_, 0.05f, 0.5f, 3.0f);
             ImGui::DragFloat("ダッシュジャンプ受付猶予時間", &params_.dashJumpWindow_, 0.01f, 0.0f, 1.0f);
             ImGui::Checkbox("ダッシュジャンプ時ダッシュ回復", &params_.dashJumpRefreshDash_);
+            ImGui::Separator();
+            ImGui::Text("ダッシュ歪みシェーダー (Dash Distortion)");
+            DisplayDashDistortionImGui();
             ImGui::TreePop();
         }
 
@@ -482,6 +485,24 @@ void Player2D::DisplayImGui() {
     }
 #endif
 }
+
+#ifdef USE_IMGUI
+void Player2D::DisplayDashDistortionImGui() {
+    ImGui::PushID("DashDistortion");
+    ImGui::Checkbox("歪みエフェクト有効", &params_.dashDistortion_.enabled);
+    ImGui::SliderFloat("歪み強度 (Strength)", &params_.dashDistortion_.strength, -0.20f, 0.20f, "%.3f");
+    ImGui::Checkbox("プレイヤーに追従", &params_.dashDistortion_.followPlayer);
+    ImGui::SliderFloat("歪み継続時間 (秒)", &params_.dashDistortion_.duration, 0.05f, 1.50f, "%.2f");
+    ImGui::SliderFloat("開始半径", &params_.dashDistortion_.startRadius, 0.0f, 0.30f, "%.3f");
+    ImGui::SliderFloat("終了半径", &params_.dashDistortion_.endRadius, 0.05f, 0.80f, "%.3f");
+    ImGui::SliderFloat("リング幅", &params_.dashDistortion_.thickness, 0.01f, 0.30f, "%.3f");
+    if (ImGui::Button("歪み設定を保存 (Save)")) {
+        std::filesystem::create_directories("resources/json/shared/Player");
+        PlayerConfig::Save(params_, "resources/json/shared/Player/player_parameters.json");
+    }
+    ImGui::PopID();
+}
+#endif
 
 void Player2D::ResetState(const Vector3& initPos) {
     state_.position_ = initPos;

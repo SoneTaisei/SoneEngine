@@ -9,6 +9,7 @@
 #include "GameObject/Object3D.h"
 #include "Component/AnimatorComponent.h"
 #include "Core/MathConstants.h"
+#include "Effect/BaseEffect/DashDistortionEffect.h"
 
 class GPUParticleSystem;
 
@@ -56,6 +57,7 @@ public:
     void SpawnRunDust(const Vector3& basePos, float dirX);
     void SpawnConfetti(const Vector3& pos);
     void SpawnDashRing(const Vector3& basePos, const Vector3& dashDir);
+    void SpawnDashDistortion(const Vector3& basePos, const DashDistortionConfig& config);
     void ClearEffects();
 
     // 表示制御・カプセル化用メソッド
@@ -91,6 +93,7 @@ private:
     std::unique_ptr<PrimitiveObject> dustPrimitive_;
     std::unique_ptr<PrimitiveObject> confettiPrimitive_;
     std::unique_ptr<GPUParticleSystem> dashAuraParticle_;
+    std::unique_ptr<DashDistortionEffect> dashDistortionEffect_;
 
     std::vector<DustParticle> dustParticles_;
     std::vector<ConfettiParticle> confettiParticles_;

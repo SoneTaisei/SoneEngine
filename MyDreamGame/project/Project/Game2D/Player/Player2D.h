@@ -69,6 +69,9 @@ public:
     void Update() override;
     void Draw() override;
     void DisplayImGui() override;
+#ifdef USE_IMGUI
+    void DisplayDashDistortionImGui();
+#endif
 
     // TODO: Mapは別途シーンかServiceLocator等から取得するように変更するまでの暫定
     void UpdateWithMap(MapChip2D &map, bool isTransitioning = false, bool canControl = true);

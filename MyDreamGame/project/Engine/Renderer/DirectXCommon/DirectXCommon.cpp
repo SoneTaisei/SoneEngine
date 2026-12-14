@@ -324,6 +324,9 @@ void DirectXCommon::ResizeSwapchain(int32_t width, int32_t height) {
     if (irisParamsData_ && height > 0) {
         irisParamsData_->aspectRatio = (float)width / (float)height;
     }
+    if (distortionParamsData_ && height > 0) {
+        distortionParamsData_->aspectRatio = (float)width / (float)height;
+    }
 }
 
 void DirectXCommon::CreateDxInstance() {
@@ -851,7 +854,7 @@ void DirectXCommon::CreatePostEffectPipelines() {
     depthDescriptorRange[0].OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 
     // RootParameterにセット
-    D3D12_ROOT_PARAMETER rootParameters[4] = {};
+    D3D12_ROOT_PARAMETER rootParameters[5] = {};
     // rootParameters[0]: t0
     rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
     rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
@@ -873,6 +876,11 @@ void DirectXCommon::CreatePostEffectPipelines() {
     rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
     rootParameters[3].Descriptor.ShaderRegister = 1;
+
+    // rootParameters[4]: b2 (DistortionParams)
+    rootParameters[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+    rootParameters[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+    rootParameters[4].Descriptor.ShaderRegister = 2;
 
     // Sampler用 (s0, s1)
     D3D12_STATIC_SAMPLER_DESC staticSamplers[2] = {};
@@ -917,6 +925,7 @@ void DirectXCommon::CreatePostEffectPipelines() {
     Microsoft::WRL::ComPtr<IDxcBlob> psCompositeBlob = CompileShader(L"resources/shaders/CompositePostProcess.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
     Microsoft::WRL::ComPtr<IDxcBlob> psDepthBasedOutlineBlob = CompileShader(L"resources/shaders/DepthBasedOutline.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
     Microsoft::WRL::ComPtr<IDxcBlob> psIrisBlob = CompileShader(L"resources/shaders/Iris.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
+    Microsoft::WRL::ComPtr<IDxcBlob> psDistortionBlob = CompileShader(L"resources/shaders/Distortion.PS.hlsl", L"ps_6_0", dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get());
 
 
     // 3. PipelineState (PSO) の作成
@@ -1105,11 +1114,25 @@ void DirectXCommon::CreatePostEffectPipelines() {
     projectionInverseParamResource_ = CreateBufferResource(device_.Get(), (sizeof(ProjectionInverseParams) + 255) & ~255);
     projectionInverseParamResource_->Map(0, nullptr, reinterpret_cast<void**>(&projectionInverseParamsData_));
     projectionInverseParamsData_->projectionInverse = TransformFunctions::MakeIdentity4x4();
+
+    // 歪みポストエフェクト用のPSOと定数バッファを作成
+    psoDesc.PS = {psDistortionBlob->GetBufferPointer(), psDistortionBlob->GetBufferSize()};
+    hr = device_->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&distortionPipelineState_));
+    assert(SUCCEEDED(hr));
+
+    distortionParamResource_ = CreateBufferResource(device_.Get(), (sizeof(DistortionParams) + 255) & ~255);
+    distortionParamResource_->Map(0, nullptr, reinterpret_cast<void**>(&distortionParamsData_));
+    *distortionParamsData_ = DistortionParams{};
+    distortionParamsData_->aspectRatio = windowHeight_ > 0 ? ((float)windowWidth_ / (float)windowHeight_) : (16.0f / 9.0f);
 }
 
 void DirectXCommon::ExecutePostEffect() {
+    if (distortionParamsData_ && windowHeight_ > 0) {
+        distortionParamsData_->aspectRatio = (float)windowWidth_ / (float)windowHeight_;
+    }
+
     if (!isPostEffectEnabled_) {
-        // ポストプロセス無効時は、単に renderTexture -> postProcess へコピーするだけにする
+        // ポストプロセス無効時は、歪みが有効なら歪みシェーダー、それ以外は renderTexture -> postProcess へコピーする
         D3D12_RESOURCE_BARRIER barriers[2] = {};
         barriers[0].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
         barriers[0].Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
@@ -1132,7 +1155,12 @@ void DirectXCommon::ExecutePostEffect() {
         commandList_->RSSetScissorRects(1, &scissorRect_);
 
         commandList_->SetGraphicsRootSignature(copyImageRootSignature_.Get());
-        commandList_->SetPipelineState(copyImagePipelineState_.Get());
+        if (distortionParamsData_ && distortionParamsData_->activeCount > 0 && distortionPipelineState_) {
+            commandList_->SetPipelineState(distortionPipelineState_.Get());
+            commandList_->SetGraphicsRootConstantBufferView(4, distortionParamResource_->GetGPUVirtualAddress());
+        } else {
+            commandList_->SetPipelineState(copyImagePipelineState_.Get());
+        }
 
         commandList_->SetGraphicsRootDescriptorTable(0, renderTextureSrvHandleGPU_);
         commandList_->DrawInstanced(3, 1, 0, 0);
@@ -1239,6 +1267,7 @@ void DirectXCommon::ExecutePostEffect() {
         commandList_->SetPipelineState(compositePipelineState_.Get());
         commandList_->SetGraphicsRootConstantBufferView(1, compositeParamResource_->GetGPUVirtualAddress());
         commandList_->SetGraphicsRootDescriptorTable(2, dissolveMaskSrvHandleGPU_);
+        commandList_->SetGraphicsRootConstantBufferView(4, distortionParamResource_->GetGPUVirtualAddress());
 
         // 入力として postProcessResource_ (パス1の出力) をバインド
         commandList_->SetGraphicsRootDescriptorTable(0, postProcessSrvHandleGPU_);
@@ -1307,6 +1336,7 @@ void DirectXCommon::ExecutePostEffect() {
             commandList_->SetPipelineState(compositePipelineState_.Get());
             commandList_->SetGraphicsRootConstantBufferView(1, compositeParamResource_->GetGPUVirtualAddress());
             commandList_->SetGraphicsRootDescriptorTable(2, dissolveMaskSrvHandleGPU_);
+            commandList_->SetGraphicsRootConstantBufferView(4, distortionParamResource_->GetGPUVirtualAddress());
 
         } else if (postEffect_ == PostEffect::kIris) {
             if (irisParamsData_ && windowHeight_ > 0) {
@@ -1317,7 +1347,12 @@ void DirectXCommon::ExecutePostEffect() {
 
         } else {
             // kNone または想定外
-            commandList_->SetPipelineState(copyImagePipelineState_.Get());
+            if (distortionParamsData_ && distortionParamsData_->activeCount > 0 && distortionPipelineState_) {
+                commandList_->SetPipelineState(distortionPipelineState_.Get());
+                commandList_->SetGraphicsRootConstantBufferView(4, distortionParamResource_->GetGPUVirtualAddress());
+            } else {
+                commandList_->SetPipelineState(copyImagePipelineState_.Get());
+            }
         }
 
         commandList_->SetGraphicsRootDescriptorTable(0, renderTextureSrvHandleGPU_);

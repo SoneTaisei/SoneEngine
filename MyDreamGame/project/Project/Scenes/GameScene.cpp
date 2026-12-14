@@ -68,6 +68,7 @@ void GameScene::OnExit(SceneManager *sceneManager) {
     // スコアなどを保存してTitleやStageSelectに渡す
     if (player_) {
         sceneManager->SetData("LastScore", player_->GetScore());
+        player_->ClearEffects();
     }
     // 注: TitleSceneやStageSelectSceneは自前でOnEnter/InitializeにてReset()やカメラ座標設定を行っているため、
     // GameScene終了時に無差別にReset()を呼ぶと、GameScene再突入時や内部遷移時にカメラが3Dパースペクティブに破壊される原因となるため呼び出さない。

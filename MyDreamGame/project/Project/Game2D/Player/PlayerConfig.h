@@ -1,5 +1,6 @@
 #pragma once
 #include "Core/Utility/Structs.h"
+#include "Effect/BaseEffect/DashDistortionEffect.h"
 #include <string>
 
 struct PlayerParams {
@@ -55,6 +56,7 @@ struct PlayerParams {
     float staminaConsumeClimb_ = 45.0f;
     float staminaConsumeJump_ = 27.5f;
     Vector4 colorTired_ = { 0.8f, 0.2f, 0.2f, 1.0f };
+    DashDistortionConfig dashDistortion_{};
 };
 
 class PlayerConfig {

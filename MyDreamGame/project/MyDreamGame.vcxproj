@@ -360,6 +360,7 @@
     <ClCompile Include="Engine\Effect\GPUParticle\GPUParticleEmitter.cpp" />
     <ClCompile Include="Engine\Effect\GPUParticle\GPUParticleSystem.cpp" />
     <ClCompile Include="Engine\Renderer\ConstantBufferPool.cpp" />
+    <ClCompile Include="Project\Effect\BaseEffect\DashDistortionEffect.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BlockFactory.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -573,6 +574,7 @@
     <ClInclude Include="Engine\State\StateMachine.h" />
     <ClInclude Include="Project\Effect\BaseEffect.h" />
     <ClInclude Include="Project\Effect\BaseEffect\CoinEffect.h" />
+    <ClInclude Include="Project\Effect\BaseEffect\DashDistortionEffect.h" />
     <ClInclude Include="Project\Game2D\Player\Player2D.h" />
     <ClInclude Include="Project\Game2D\Player\States\IPlayerState.h" />
     <ClInclude Include="Project\Game2D\Player\States\PlayerStates.h" />

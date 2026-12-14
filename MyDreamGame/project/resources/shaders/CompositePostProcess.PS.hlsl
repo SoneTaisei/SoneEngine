@@ -1,5 +1,6 @@
 #include "Fullscreen.hlsli"
 #include "MathConstants.hlsli"
+#include "Distortion.hlsli"
 
 Texture2D<float32_t4> gTexture : register(t0);
 Texture2D<float32_t4> gMaskTexture : register(t1);
@@ -148,8 +149,12 @@ float4 ProcessLetterbox(float4 sceneColor, float2 uv, float barHeight, float smo
 
 PixelShaderOutput main(VertexShaderOutput input) {
     PixelShaderOutput output;
-    
-    float32_t4 originalColor = gTexture.Sample(gSampler, input.texcoord);
+
+    // 0. Compute dash shockwave UV distortion offset
+    float2 distortionOffset = ComputeDistortionOffset(input.texcoord);
+    float2 sceneUv = clamp(input.texcoord - distortionOffset, float2(0.001f, 0.001f), float2(0.999f, 0.999f));
+
+    float32_t4 originalColor = gTexture.Sample(gSampler, sceneUv);
     float32_t4 processedColor = originalColor;
     
     // 1. Apply Blur Effects
@@ -162,7 +167,7 @@ PixelShaderOutput main(VertexShaderOutput input) {
         for (int y = -halfSize; y <= halfSize; y++) {
             for (int x = -halfSize; x <= halfSize; x++) {
                 float32_t2 offset = float32_t2(float(x), float(y)) * gCompositeParams.texelSize;
-                totalColor += gTexture.Sample(gSampler, input.texcoord + offset);
+                totalColor += gTexture.Sample(gSampler, sceneUv + offset);
                 sampleCount++;
             }
         }
@@ -188,7 +193,7 @@ PixelShaderOutput main(VertexShaderOutput input) {
         for (int y = -1; y <= 1; ++y) {
             for (int x = -1; x <= 1; ++x) {
                 float32_t2 offset = float32_t2(float(x), float(y)) * gCompositeParams.texelSize;
-                totalColor += gTexture.Sample(gSampler, input.texcoord + offset) * kernel3x3[x + 1][y + 1];
+                totalColor += gTexture.Sample(gSampler, sceneUv + offset) * kernel3x3[x + 1][y + 1];
             }
         }
         
@@ -201,14 +206,14 @@ PixelShaderOutput main(VertexShaderOutput input) {
         int32_t numSamples = clamp(gCompositeParams.radialBlurSamples, 1, 30);
         
         // Calculate direction from the center to current uv coordinate.
-        float32_t2 direction = input.texcoord - gCompositeParams.radialBlurCenter;
+        float32_t2 direction = sceneUv - gCompositeParams.radialBlurCenter;
         
         // Use processedColor (including box/gaussian blur if applied) for the first sample
         float32_t3 totalRadialColor = processedColor.rgb;
         
         for (int32_t sampleIndex = 1; sampleIndex < numSamples; ++sampleIndex) {
             // Step along the direction vector from current uv, scaled by radialBlurWidth
-            float32_t2 texcoord = input.texcoord + direction * gCompositeParams.radialBlurWidth * float32_t(sampleIndex);
+            float32_t2 texcoord = sceneUv + direction * gCompositeParams.radialBlurWidth * float32_t(sampleIndex);
             totalRadialColor.rgb += gTexture.Sample(gSampler, texcoord).rgb;
         }
         

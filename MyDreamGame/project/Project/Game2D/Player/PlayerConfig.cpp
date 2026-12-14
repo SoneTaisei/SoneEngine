@@ -69,6 +69,15 @@ void PlayerConfig::Save(const PlayerParams& params, const std::string& filepath)
         j["staminaConsumeClimb_"] = params.staminaConsumeClimb_;
         j["staminaConsumeJump_"] = params.staminaConsumeJump_;
         j["colorTired_"] = { params.colorTired_.x, params.colorTired_.y, params.colorTired_.z, params.colorTired_.w };
+        j["dashDistortion_"] = {
+            {"enabled", params.dashDistortion_.enabled},
+            {"followPlayer", params.dashDistortion_.followPlayer},
+            {"duration", params.dashDistortion_.duration},
+            {"startRadius", params.dashDistortion_.startRadius},
+            {"endRadius", params.dashDistortion_.endRadius},
+            {"thickness", params.dashDistortion_.thickness},
+            {"strength", params.dashDistortion_.strength}
+        };
         
         std::ofstream file(filepath);
         if (file.is_open()) {
@@ -167,6 +176,16 @@ void PlayerConfig::Load(PlayerParams& params, const std::string& filepath) {
             params.colorTired_.y = j["colorTired_"][1];
             params.colorTired_.z = j["colorTired_"][2];
             params.colorTired_.w = j["colorTired_"][3];
+        }
+        if (j.contains("dashDistortion_")) {
+            const auto& d = j["dashDistortion_"];
+            if (d.contains("enabled")) params.dashDistortion_.enabled = d["enabled"];
+            if (d.contains("followPlayer")) params.dashDistortion_.followPlayer = d["followPlayer"];
+            if (d.contains("duration")) params.dashDistortion_.duration = d["duration"];
+            if (d.contains("startRadius")) params.dashDistortion_.startRadius = d["startRadius"];
+            if (d.contains("endRadius")) params.dashDistortion_.endRadius = d["endRadius"];
+            if (d.contains("thickness")) params.dashDistortion_.thickness = d["thickness"];
+            if (d.contains("strength")) params.dashDistortion_.strength = d["strength"];
         }
         
         std::cout << "Player parameters loaded from " << filepath << std::endl;

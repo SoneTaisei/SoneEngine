@@ -97,7 +97,7 @@ void EditorInspector::Draw(bool* pOpen, EditorManager* em, SceneManager* sceneMa
                     handled = em->mapEditor_->DrawInspectorUI(sceneManager);
                 }
                 if (!handled) {
-                    DrawGlobalSettings(em, modelCommon, gameCamera, debugCamera);
+                    DrawGlobalSettings(em, sceneManager, modelCommon, gameCamera, debugCamera);
                 }
             }
         }
@@ -311,7 +311,7 @@ void EditorInspector::DrawReplayGlobalSettings(EditorManager* em, SceneManager* 
     }
 }
 
-void EditorInspector::DrawGlobalSettings(EditorManager* em, ModelCommon* modelCommon,
+void EditorInspector::DrawGlobalSettings(EditorManager* em, SceneManager* sceneManager, ModelCommon* modelCommon,
                                         GameCamera* gameCamera, DebugCamera* debugCamera) {
     ImGui::Text("グローバル表示設定");
     ImGui::Separator();
@@ -375,6 +375,15 @@ void EditorInspector::DrawGlobalSettings(EditorManager* em, ModelCommon* modelCo
     }
     ImGui::Spacing();
     DrawCameraSettings(em, gameCamera, debugCamera);
+
+    if (sceneManager && sceneManager->GetCurrentScene()) {
+        if (auto* player = sceneManager->GetCurrentScene()->GetPlayer()) {
+            ImGui::Spacing();
+            if (ImGui::CollapsingHeader("ダッシュ歪み設定 (Dash Distortion)", ImGuiTreeNodeFlags_DefaultOpen)) {
+                player->DisplayDashDistortionImGui();
+            }
+        }
+    }
 }
 
 void EditorInspector::DrawCameraSettings(EditorManager* em, GameCamera* gameCamera, DebugCamera* debugCamera) {

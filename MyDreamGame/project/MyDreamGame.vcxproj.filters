@@ -285,6 +285,9 @@
     <ClCompile Include="Project\Effect\BaseEffect\CoinEffect.cpp">
       <Filter>Project\Effect\BaseEffect</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Effect\BaseEffect\DashDistortionEffect.cpp">
+      <Filter>Project\Effect\BaseEffect</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\Player\Player2D.cpp">
       <Filter>Project\Game2D\Player</Filter>
     </ClCompile>
@@ -855,6 +858,9 @@
       <Filter>Project\Effect</Filter>
     </ClInclude>
     <ClInclude Include="Project\Effect\BaseEffect\CoinEffect.h">
+      <Filter>Project\Effect\BaseEffect</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Effect\BaseEffect\DashDistortionEffect.h">
       <Filter>Project\Effect\BaseEffect</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Player\Player2D.h">

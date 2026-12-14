@@ -119,6 +119,24 @@ public:
 
         float letterboxColor[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     };
+
+    static constexpr int kMaxDistortionWaves = 4;
+
+    struct DistortionWave {
+        float center[2] = {0.5f, 0.5f};
+        float radius = 0.0f;
+        float thickness = 0.08f;
+
+        float strength = 0.0f;
+        float padding[3] = {};
+    };
+
+    struct DistortionParams {
+        int activeCount = 0;
+        float aspectRatio = 16.0f / 9.0f;
+        float padding[2] = {};
+        DistortionWave waves[kMaxDistortionWaves]{};
+    };
     
 
 
@@ -200,6 +218,7 @@ public:
     ID3D12PipelineState *GetSmoothingPipelineState() const { return smoothingPipelineState_.Get(); }
     ID3D12PipelineState *GetGaussianPipelineState() const { return gaussianPipelineState_.Get(); }
     ID3D12PipelineState *GetIrisPipelineState() const { return irisPipelineState_.Get(); }
+    ID3D12PipelineState *GetDistortionPipelineState() const { return distortionPipelineState_.Get(); }
     ID3D12RootSignature *GetSkyboxRootSignature() const { return skyboxRootSignature_.Get(); }
     ID3D12PipelineState *GetSkyboxPipelineState() const { return skyboxPipelineState_.Get(); }
     D3D12_GPU_DESCRIPTOR_HANDLE GetRenderTextureSrvHandleGPU() const { return renderTextureSrvHandleGPU_; }
@@ -227,6 +246,13 @@ public:
     GaussianParams* GetGaussianParamsData() { return gaussianParamsData_; }
     CompositeParams* GetCompositeParamsData() { return compositeParamsData_; }
     IrisParams* GetIrisParamsData() { return irisParamsData_; }
+    DistortionParams* GetDistortionParamsData() { return distortionParamsData_; }
+
+    void ClearDistortionWaves() {
+        if (distortionParamsData_) {
+            distortionParamsData_->activeCount = 0;
+        }
+    }
 
     void SetVignetteParams(const VignetteParams& params) { if (vignetteParamsData_) *vignetteParamsData_ = params; }
     void SetSmoothingParams(const SmoothingParams& params) { if (smoothingParamsData_) *smoothingParamsData_ = params; }
@@ -422,6 +448,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12PipelineState> gaussianPipelineState_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> compositePipelineState_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> irisPipelineState_;
+    Microsoft::WRL::ComPtr<ID3D12PipelineState> distortionPipelineState_;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> vignetteParamResource_;
     VignetteParams* vignetteParamsData_ = nullptr;
@@ -437,6 +464,9 @@ private:
 
     Microsoft::WRL::ComPtr<ID3D12Resource> irisParamResource_;
     IrisParams* irisParamsData_ = nullptr;
+
+    Microsoft::WRL::ComPtr<ID3D12Resource> distortionParamResource_;
+    DistortionParams* distortionParamsData_ = nullptr;
 
 
     D3D12_GPU_DESCRIPTOR_HANDLE dissolveMaskSrvHandleGPU_{};
