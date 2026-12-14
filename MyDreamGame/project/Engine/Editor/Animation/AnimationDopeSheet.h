@@ -1,6 +1,7 @@
 #pragma once
 #ifdef USE_IMGUI
 #include <string>
+#include <vector>
 
 class SceneManager;
 class AnimationEditorContext;
@@ -28,6 +29,14 @@ private:
     bool isSummaryKeyDrag_ = false;
     float dragSummaryStartTime_ = 0.0f;
     float dragSummaryCurrentTime_ = 0.0f;
+
+    struct DragChannelKeys {
+        std::string nodeName;
+        std::vector<size_t> rotateIndices;
+        std::vector<size_t> translateIndices;
+        std::vector<size_t> scaleIndices;
+    };
+    std::vector<DragChannelKeys> dragTargetKeys_;
 
     bool isAnimRulerScrubbing_ = false;
     float animTimelineZoom_ = 200.0f; // 1秒あたりのピクセル幅

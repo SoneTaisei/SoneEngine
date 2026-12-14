@@ -43,6 +43,7 @@ void PlayerConfig::Save(const PlayerParams& params, const std::string& filepath)
         j["wallClimbSpeed_"] = params.wallClimbSpeed_;
         j["wallClingReleaseDuration_"] = params.wallClingReleaseDuration_;
         j["climbLandingDuration_"] = params.climbLandingDuration_;
+        j["vineHoldOffset_"] = { params.vineHoldOffset_.x, params.vineHoldOffset_.y, params.vineHoldOffset_.z };
         
         j["halfWidth_"] = params.halfWidth_;
         j["halfHeight_"] = params.halfHeight_;
@@ -135,6 +136,11 @@ void PlayerConfig::Load(PlayerParams& params, const std::string& filepath) {
         if (j.contains("wallClimbSpeed_")) params.wallClimbSpeed_ = j["wallClimbSpeed_"];
         if (j.contains("wallClingReleaseDuration_")) params.wallClingReleaseDuration_ = j["wallClingReleaseDuration_"];
         if (j.contains("climbLandingDuration_")) params.climbLandingDuration_ = j["climbLandingDuration_"];
+        if (j.contains("vineHoldOffset_") && j["vineHoldOffset_"].is_array() && j["vineHoldOffset_"].size() >= 3) {
+            params.vineHoldOffset_.x = j["vineHoldOffset_"][0];
+            params.vineHoldOffset_.y = j["vineHoldOffset_"][1];
+            params.vineHoldOffset_.z = j["vineHoldOffset_"][2];
+        }
         
         if (j.contains("halfWidth_")) params.halfWidth_ = j["halfWidth_"];
         if (j.contains("halfHeight_")) params.halfHeight_ = j["halfHeight_"];

@@ -183,6 +183,7 @@ bool LoadAnimationFromJsonFile(Animation& outAnimation, const std::string& filep
                 outAnimation.nodeAnimations[nodeName] = nodeAnim;
             }
         }
+        DeduplicateAnimationKeyframes(outAnimation, 0.0005f, false);
         return true;
     } catch (...) {
         return false;

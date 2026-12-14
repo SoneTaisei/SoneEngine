@@ -50,6 +50,7 @@ public:
     ~PlayerVisuals();
 
     void Initialize(ID3D12Device* device, Primitive* boxPrimitive, Primitive* ringPrimitive, uint32_t texHandle, Model* playerModel);
+    void ReloadAnimations();
     void Update(const PlayerState& state, const PlayerParams& params, float deltaTime);
     void Draw(const PlayerState& state, const PlayerParams& params);
 
@@ -89,6 +90,7 @@ private:
     Animation holdingWallAnimation_;
     Animation holdingWallMoveAnimation_;
     Animation dashAnimation_;
+    Animation lvyHoldAnimation_;
     std::unique_ptr<PrimitiveObject> dashRingPrimitive_;
     std::unique_ptr<PrimitiveObject> dustPrimitive_;
     std::unique_ptr<PrimitiveObject> confettiPrimitive_;
@@ -101,11 +103,13 @@ private:
 
     float visualTime_ = 0.0f;
     float currentRotationY_ = -MathConstants::kHalfPi;
+    float currentRotationZ_ = 0.0f;
     float climbBlendFactor_ = 0.0f;
     float wallClimbAnimTime_ = 0.0f;
     float holdingWallAnimTime_ = 0.0f;
     float holdingWallMoveAnimTime_ = 0.0f;
     float dashAnimTime_ = 0.0f;
+    float lvyHoldAnimTime_ = 0.0f;
 
     // しがみつき時の腕の調整用パラメータ（親空間での回転：X=ピッチ, Y=ヨー, Z=ロール、ラジアン単位）
     float debugLArmRot_[3] = { -0.200f, -3.140f, 0.262f }; 

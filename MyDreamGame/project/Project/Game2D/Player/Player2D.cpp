@@ -26,6 +26,7 @@ void Player2D::ResetActionFlags() {
     state_.isGoal_ = false;
     state_.isRespawning_ = false;
     state_.isGrabbingVine_ = false;
+    state_.vineAngle_ = 0.0f;
 }
 
 void Player2D::UpdateWallJumpTimer(float deltaTime) {
@@ -63,6 +64,7 @@ void Player2D::StartDeathSequence(bool isFallDeath) {
     state_.isDead_ = true;
     state_.isRespawning_ = false;
     state_.isGrabbingVine_ = false;
+    state_.vineAngle_ = 0.0f;
     state_.deathTimer_ = 0.0f;
     state_.isDashing_ = false;
     state_.hasDashInertia_ = false;
@@ -136,6 +138,7 @@ void Player2D::RespawnAt(const Vector3 &respawnPos) {
     state_.springControlDisableTimer_ = 0.0f;
     state_.hitstopTimer_ = 0.0f;
     state_.isGrabbingVine_ = false;
+    state_.vineAngle_ = 0.0f;
     state_.climbingUpTimer_ = 0.0f;
     state_.climbLandingTimer_ = 0.0f;
     if (camera_) {
@@ -430,6 +433,7 @@ void Player2D::DisplayImGui() {
             ImGui::DragFloat("死亡演出時間", &params_.deathDuration_, 0.01f, 0.0f, 5.0f);
             ImGui::DragFloat("リスポーン時間", &params_.respawnDuration_, 0.01f, 0.0f, 5.0f);
             ImGui::DragFloat("ゴール待機時間", &params_.goalWaitTime_, 0.01f, 0.0f, 10.0f);
+            ImGui::DragFloat3("ツタ掴まりオフセット (前後/上下/奥行)", &params_.vineHoldOffset_.x, 0.01f, -3.0f, 3.0f);
             ImGui::TreePop();
         }
 
@@ -565,6 +569,7 @@ void Player2D::ResetState(const Vector3& initPos) {
         camera_->SnapToTarget();
     }
     state_.isGrabbingVine_ = false;
+    state_.vineAngle_ = 0.0f;
     
     visuals_.ResetVisuals(state_.position_, params_);
     visuals_.ClearEffects();

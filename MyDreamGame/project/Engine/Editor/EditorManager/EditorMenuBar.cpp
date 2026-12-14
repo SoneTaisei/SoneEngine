@@ -11,6 +11,7 @@
 #include "GameObject/WorldGif.h"
 #include "Editor/Model3DEditor/Model3DEditorContext.h"
 #include "Game2D/MapChip2D.h"
+#include "Game2D/Player/Player2D.h"
 #include "Editor/Replay/ReplayManager.h"
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -42,6 +43,9 @@ void EditorMenuBar::Draw(EditorManager* em, SceneManager* sceneManager, ModelCom
                         em->savedRoomsForPlay_ = mapChip->GetRooms();
                         mapChip->SaveInitialMapState();
                         mapChip->ResetBlocks();
+                    }
+                    if (auto* player = sceneManager->GetCurrentScene()->GetPlayer()) {
+                        player->ReloadAnimations();
                     }
                 }
                 // GIFの配置状態も自動保存

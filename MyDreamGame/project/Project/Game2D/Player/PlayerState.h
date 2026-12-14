@@ -63,4 +63,5 @@ struct PlayerState {
     float climbingUpTimer_ = 0.0f; // 崖（壁）登りを行っていた直近猶予タイマー
     float climbLandingTimer_ = 0.0f; // 崖登り着地後の停止タイマー
     bool isGrabbingVine_ = false; // ツタに掴まっているかどうかのフラグ
+    float vineAngle_ = 0.0f;      // 掴まっているツタの傾き角度（ラジアン）
 };

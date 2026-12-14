@@ -166,6 +166,7 @@ Lvy::VinePoint Lvy::GetPointAtDistance(const ChainInfo& chain, float distance) c
                 0.0f
             };
             pt.segmentIndex = i;
+            pt.angle = angle;
             return pt;
         }
 
@@ -182,6 +183,7 @@ Lvy::VinePoint Lvy::GetPointAtDistance(const ChainInfo& chain, float distance) c
     pt.position = currentJoint;
     pt.velocity = currentVel;
     pt.segmentIndex = numSegs - 1;
+    pt.angle = GetSegmentAngle(numSegs - 1);
     return pt;
 }
 
@@ -400,6 +402,7 @@ void Lvy::SimulatePhysics(const ChainInfo& chain, float deltaTime, bool isPhysic
         attachedPlayer_->SetPosition(pt.position);
         attachedPlayer_->SetVelocity(pt.velocity);
         attachedPlayer_->SetIsOnGround(false);
+        attachedPlayer_->SetVineAngle(pt.angle);
     }
 }
 
@@ -462,6 +465,7 @@ void Lvy::HandlePlayerGrab(Player2D* player, const ChainInfo& chain) {
 
     // プレイヤーの突入速度をつかまったセグメントに伝達（初期しなり発生）
     VinePoint pt = GetPointAtDistance(chain, grabDistance_);
+    attachedPlayer_->SetVineAngle(pt.angle);
     float playerSpeedX = player->GetVelocity().x;
     if (pt.segmentIndex < segmentPhysics_.size()) {
         segmentPhysics_[pt.segmentIndex].angularVelocity += (playerSpeedX / chain.totalLength) * 1.0f;

@@ -680,55 +680,10 @@ void AnimationEditorContext::InsertSelectedJointSRTKey(SceneManager* sceneManage
         if (itTemp->second.scale) curS = *itTemp->second.scale;
     }
 
-    // Translation
-    bool foundT = false;
-    for (size_t idx = 0; idx < nodeAnim.translate.size(); ++idx) {
-        if (std::abs(nodeAnim.translate[idx].time - animEditorTime_) < 0.005f) {
-            nodeAnim.translate[idx].value = curT;
-            foundT = true;
-            break;
-        }
-    }
-    if (!foundT) {
-        KeyframeVector3 newKf{ animEditorTime_, curT };
-        auto itK = nodeAnim.translate.begin();
-        while (itK != nodeAnim.translate.end() && itK->time < newKf.time) ++itK;
-        nodeAnim.translate.insert(itK, newKf);
-    }
-
-    // Rotation
-    bool foundR = false;
-    for (size_t idx = 0; idx < nodeAnim.rotate.size(); ++idx) {
-        if (std::abs(nodeAnim.rotate[idx].time - animEditorTime_) < 0.005f) {
-            nodeAnim.rotate[idx].value = curQ;
-            animEditorSelectedKeyIndex_ = static_cast<int>(idx);
-            foundR = true;
-            break;
-        }
-    }
-    if (!foundR) {
-        KeyframeQuaternion newKf{ animEditorTime_, curQ };
-        auto itK = nodeAnim.rotate.begin();
-        while (itK != nodeAnim.rotate.end() && itK->time < newKf.time) ++itK;
-        auto ins = nodeAnim.rotate.insert(itK, newKf);
-        animEditorSelectedKeyIndex_ = static_cast<int>(std::distance(nodeAnim.rotate.begin(), ins));
-    }
-
-    // Scale
-    bool foundS = false;
-    for (size_t idx = 0; idx < nodeAnim.scale.size(); ++idx) {
-        if (std::abs(nodeAnim.scale[idx].time - animEditorTime_) < 0.005f) {
-            nodeAnim.scale[idx].value = curS;
-            foundS = true;
-            break;
-        }
-    }
-    if (!foundS) {
-        KeyframeVector3 newKf{ animEditorTime_, curS };
-        auto itK = nodeAnim.scale.begin();
-        while (itK != nodeAnim.scale.end() && itK->time < newKf.time) ++itK;
-        nodeAnim.scale.insert(itK, newKf);
-    }
+    // Translation / Rotation / Scale（重複キーを残さず更新・挿入）
+    UpsertKeyframe(nodeAnim.translate, animEditorTime_, curT);
+    animEditorSelectedKeyIndex_ = static_cast<int>(UpsertKeyframe(nodeAnim.rotate, animEditorTime_, curQ));
+    UpsertKeyframe(nodeAnim.scale, animEditorTime_, curS);
 
     // 対称編集
     std::string oppJointName = FindOppositeJointName(animEditorSelectedJointName_, animSymmetryAxisX_, animSymmetryAxisY_, animSymmetryAxisZ_, skel);
@@ -738,51 +693,9 @@ void AnimationEditorContext::InsertSelectedJointSRTKey(SceneManager* sceneManage
         Quaternion oppQ;
         if (ComputeBlenderSymmetrySRT(*skel, animEditorSelectedJointName_, oppJointName, curS, curQ, curT, animSymmetryAxisX_, animSymmetryAxisY_, animSymmetryAxisZ_, oppS, oppQ, oppT)) {
             NodeAnimation& oppNodeAnim = editingAnimation_.nodeAnimations[oppJointName];
-            // Translate
-            bool foundOppT = false;
-            for (size_t idx = 0; idx < oppNodeAnim.translate.size(); ++idx) {
-                if (std::abs(oppNodeAnim.translate[idx].time - animEditorTime_) < 0.005f) {
-                    oppNodeAnim.translate[idx].value = oppT;
-                    foundOppT = true;
-                    break;
-                }
-            }
-            if (!foundOppT) {
-                KeyframeVector3 newKf{ animEditorTime_, oppT };
-                auto itK = oppNodeAnim.translate.begin();
-                while (itK != oppNodeAnim.translate.end() && itK->time < newKf.time) ++itK;
-                oppNodeAnim.translate.insert(itK, newKf);
-            }
-            // Rotate
-            bool foundOppR = false;
-            for (size_t idx = 0; idx < oppNodeAnim.rotate.size(); ++idx) {
-                if (std::abs(oppNodeAnim.rotate[idx].time - animEditorTime_) < 0.005f) {
-                    oppNodeAnim.rotate[idx].value = oppQ;
-                    foundOppR = true;
-                    break;
-                }
-            }
-            if (!foundOppR) {
-                KeyframeQuaternion newKf{ animEditorTime_, oppQ };
-                auto itK = oppNodeAnim.rotate.begin();
-                while (itK != oppNodeAnim.rotate.end() && itK->time < newKf.time) ++itK;
-                oppNodeAnim.rotate.insert(itK, newKf);
-            }
-            // Scale
-            bool foundOppS = false;
-            for (size_t idx = 0; idx < oppNodeAnim.scale.size(); ++idx) {
-                if (std::abs(oppNodeAnim.scale[idx].time - animEditorTime_) < 0.005f) {
-                    oppNodeAnim.scale[idx].value = oppS;
-                    foundOppS = true;
-                    break;
-                }
-            }
-            if (!foundOppS) {
-                KeyframeVector3 newKf{ animEditorTime_, oppS };
-                auto itK = oppNodeAnim.scale.begin();
-                while (itK != oppNodeAnim.scale.end() && itK->time < newKf.time) ++itK;
-                oppNodeAnim.scale.insert(itK, newKf);
-            }
+            UpsertKeyframe(oppNodeAnim.translate, animEditorTime_, oppT);
+            UpsertKeyframe(oppNodeAnim.rotate, animEditorTime_, oppQ);
+            UpsertKeyframe(oppNodeAnim.scale, animEditorTime_, oppS);
             animTempOverrides_.erase(oppJointName);
         }
     }
@@ -824,53 +737,10 @@ void AnimationEditorContext::InsertAllJointsSRTKey(SceneManager* sceneManager) {
             if (itTemp->second.scale) curS = *itTemp->second.scale;
         }
 
-        // Translation
-        bool foundT = false;
-        for (size_t idx = 0; idx < nodeAnim.translate.size(); ++idx) {
-            if (std::abs(nodeAnim.translate[idx].time - animEditorTime_) < 0.005f) {
-                nodeAnim.translate[idx].value = curT;
-                foundT = true;
-                break;
-            }
-        }
-        if (!foundT) {
-            KeyframeVector3 newKf{ animEditorTime_, curT };
-            auto itK = nodeAnim.translate.begin();
-            while (itK != nodeAnim.translate.end() && itK->time < newKf.time) ++itK;
-            nodeAnim.translate.insert(itK, newKf);
-        }
-
-        // Rotation
-        bool foundR = false;
-        for (size_t idx = 0; idx < nodeAnim.rotate.size(); ++idx) {
-            if (std::abs(nodeAnim.rotate[idx].time - animEditorTime_) < 0.005f) {
-                nodeAnim.rotate[idx].value = curQ;
-                foundR = true;
-                break;
-            }
-        }
-        if (!foundR) {
-            KeyframeQuaternion newKf{ animEditorTime_, curQ };
-            auto itK = nodeAnim.rotate.begin();
-            while (itK != nodeAnim.rotate.end() && itK->time < newKf.time) ++itK;
-            nodeAnim.rotate.insert(itK, newKf);
-        }
-
-        // Scale
-        bool foundS = false;
-        for (size_t idx = 0; idx < nodeAnim.scale.size(); ++idx) {
-            if (std::abs(nodeAnim.scale[idx].time - animEditorTime_) < 0.005f) {
-                nodeAnim.scale[idx].value = curS;
-                foundS = true;
-                break;
-            }
-        }
-        if (!foundS) {
-            KeyframeVector3 newKf{ animEditorTime_, curS };
-            auto itK = nodeAnim.scale.begin();
-            while (itK != nodeAnim.scale.end() && itK->time < newKf.time) ++itK;
-            nodeAnim.scale.insert(itK, newKf);
-        }
+        // Translation / Rotation / Scale（重複キーを残さず更新・挿入）
+        UpsertKeyframe(nodeAnim.translate, animEditorTime_, curT);
+        UpsertKeyframe(nodeAnim.rotate, animEditorTime_, curQ);
+        UpsertKeyframe(nodeAnim.scale, animEditorTime_, curS);
     }
 
     // 全一時オーバーライドを確定したのでクリア
@@ -988,54 +858,13 @@ void AnimationEditorContext::PasteKeyframe(SceneManager* sceneManager) {
 
     auto applyDataToNodeAnim = [pasteTime](NodeAnimation& nodeAnim, const AnimJointKeyData& data) {
         if (data.translate) {
-            bool found = false;
-            for (auto& kf : nodeAnim.translate) {
-                if (std::abs(kf.time - pasteTime) < 0.005f) {
-                    kf.value = *data.translate;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                nodeAnim.translate.push_back(KeyframeVector3{ pasteTime, *data.translate });
-            }
-            std::sort(nodeAnim.translate.begin(), nodeAnim.translate.end(), [](const KeyframeVector3& a, const KeyframeVector3& b) {
-                return a.time < b.time;
-            });
+            UpsertKeyframe(nodeAnim.translate, pasteTime, *data.translate);
         }
-
         if (data.rotate) {
-            bool found = false;
-            for (auto& kf : nodeAnim.rotate) {
-                if (std::abs(kf.time - pasteTime) < 0.005f) {
-                    kf.value = *data.rotate;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                nodeAnim.rotate.push_back(KeyframeQuaternion{ pasteTime, *data.rotate });
-            }
-            std::sort(nodeAnim.rotate.begin(), nodeAnim.rotate.end(), [](const KeyframeQuaternion& a, const KeyframeQuaternion& b) {
-                return a.time < b.time;
-            });
+            UpsertKeyframe(nodeAnim.rotate, pasteTime, *data.rotate);
         }
-
         if (data.scale) {
-            bool found = false;
-            for (auto& kf : nodeAnim.scale) {
-                if (std::abs(kf.time - pasteTime) < 0.005f) {
-                    kf.value = *data.scale;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) {
-                nodeAnim.scale.push_back(KeyframeVector3{ pasteTime, *data.scale });
-            }
-            std::sort(nodeAnim.scale.begin(), nodeAnim.scale.end(), [](const KeyframeVector3& a, const KeyframeVector3& b) {
-                return a.time < b.time;
-            });
+            UpsertKeyframe(nodeAnim.scale, pasteTime, *data.scale);
         }
     };
 

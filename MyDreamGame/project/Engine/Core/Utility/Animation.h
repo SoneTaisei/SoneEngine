@@ -6,6 +6,8 @@
 #include <map>
 #include <string>
 #include <optional>
+#include <algorithm>
+#include <cmath>
 #include <d3d12.h>
 #include <wrl.h>
 #include "Core/Utility/Structs.h"
@@ -81,6 +83,73 @@ inline float AdvanceAnimationTime(float currentTime, float duration, float delta
 
 bool SaveAnimationToJsonFile(const Animation& animation, const std::string& filepath);
 bool LoadAnimationFromJsonFile(Animation& outAnimation, const std::string& filepath);
+
+template <typename KeyframeT>
+inline void DeduplicateKeyframes(std::vector<KeyframeT>& keyframes, float epsilon = 0.0005f, bool keepLast = false) {
+    if (keyframes.size() <= 1) return;
+    std::stable_sort(keyframes.begin(), keyframes.end(), [](const KeyframeT& a, const KeyframeT& b) {
+        return a.time < b.time;
+    });
+    std::vector<KeyframeT> uniqueKeys;
+    uniqueKeys.reserve(keyframes.size());
+    for (const auto& kf : keyframes) {
+        if (!uniqueKeys.empty() && std::abs(kf.time - uniqueKeys.back().time) < epsilon) {
+            if (keepLast) {
+                uniqueKeys.back() = kf;
+            }
+        } else {
+            uniqueKeys.push_back(kf);
+        }
+    }
+    keyframes = std::move(uniqueKeys);
+}
+
+inline void DeduplicateAnimationKeyframes(Animation& animation, float epsilon = 0.0005f, bool keepLast = false) {
+    for (auto& [nodeName, nodeAnim] : animation.nodeAnimations) {
+        (void)nodeName;
+        DeduplicateKeyframes(nodeAnim.translate, epsilon, keepLast);
+        DeduplicateKeyframes(nodeAnim.rotate, epsilon, keepLast);
+        DeduplicateKeyframes(nodeAnim.scale, epsilon, keepLast);
+    }
+}
+
+template <typename KeyframeT, typename ValueT>
+inline size_t UpsertKeyframe(std::vector<KeyframeT>& keyframes, float time, const ValueT& value, float epsilon = 0.005f) {
+    std::optional<size_t> matchedIdx;
+    for (size_t idx = 0; idx < keyframes.size(); ++idx) {
+        if (std::abs(keyframes[idx].time - time) < epsilon) {
+            if (!matchedIdx) {
+                keyframes[idx].value = value;
+                matchedIdx = idx;
+            }
+        }
+    }
+    if (matchedIdx) {
+        // 同一時刻付近に重複キーが既に存在していた場合は最初の1つを残して除去
+        size_t keepIdx = *matchedIdx;
+        std::vector<KeyframeT> cleaned;
+        cleaned.reserve(keyframes.size());
+        size_t finalIdx = 0;
+        for (size_t idx = 0; idx < keyframes.size(); ++idx) {
+            if (idx == keepIdx || std::abs(keyframes[idx].time - time) >= epsilon) {
+                if (idx == keepIdx) {
+                    finalIdx = cleaned.size();
+                }
+                cleaned.push_back(keyframes[idx]);
+            }
+        }
+        keyframes = std::move(cleaned);
+        return finalIdx;
+    }
+
+    KeyframeT newKf{ time, value };
+    auto itK = keyframes.begin();
+    while (itK != keyframes.end() && itK->time < newKf.time) {
+        ++itK;
+    }
+    auto ins = keyframes.insert(itK, newKf);
+    return static_cast<size_t>(std::distance(keyframes.begin(), ins));
+}
 Animation CreateDefaultWallClimbAnimation();
 Animation CreateDefaultAirDashAnimation();
 

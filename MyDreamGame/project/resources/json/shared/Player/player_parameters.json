@@ -68,6 +68,11 @@
     "staminaConsumeCling_": 10.0,
     "staminaConsumeJump_": 27.5,
     "turnDuration_": 0.15000000596046448,
+    "vineHoldOffset_": [
+        -0.35,
+        -0.1,
+        0.0
+    ],
     "wallClimbSpeed_": 5.0,
     "wallClingReleaseDuration_": 0.5,
     "wallJumpDirLockDuration_": 0.4000000059604645,

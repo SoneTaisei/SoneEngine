@@ -35,6 +35,7 @@ struct PlayerParams {
     float wallClimbSpeed_ = 5.0f;
     float wallClingReleaseDuration_ = 0.5f;
     float climbLandingDuration_ = 0.2f;
+    Vector3 vineHoldOffset_ = { -0.35f, -0.10f, 0.0f }; // ツタ掴まり時のモデル位置オフセット (X:前後, Y:上下, Z:奥行き)
     float halfWidth_ = 0.4f;
     float halfHeight_ = 0.8f;
     float bodyHalfWidth_ = 0.28f;

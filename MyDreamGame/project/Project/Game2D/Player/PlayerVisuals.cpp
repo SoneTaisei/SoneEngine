@@ -44,26 +44,14 @@ void PlayerVisuals::Initialize(ID3D12Device* device, Primitive* boxPrimitive, Pr
         walkAnimation_ = LoadAnimationFile("resources/Object/Original/gaikotu", "scene.gltf", "Walk");
         jumpAnimation_ = LoadAnimationFile("resources/Object/Original/gaikotu", "scene.gltf", "Jump");
 
-        if (!LoadAnimationFromJsonFile(wallClimbAnimation_, "resources/json/shared/Player/wall_climb_animation.json")) {
-            wallClimbAnimation_ = CreateDefaultWallClimbAnimation();
-        }
-        if (!LoadAnimationFromJsonFile(holdingWallAnimation_, "resources/json/shared/Player/holding_wall.json")) {
-            holdingWallAnimation_ = idleAnimation_;
-        }
-        if (!LoadAnimationFromJsonFile(holdingWallMoveAnimation_, "resources/json/shared/Player/holding_wall_Move.json") &&
-            !LoadAnimationFromJsonFile(holdingWallMoveAnimation_, "resources/json/shared/Player/holding_wall_move.json")) {
-            holdingWallMoveAnimation_ = wallClimbAnimation_;
-        }
-        if (!LoadAnimationFromJsonFile(dashAnimation_, "resources/json/shared/Player/dash.json") &&
-            !LoadAnimationFromJsonFile(dashAnimation_, "resources/json/shared/Player/air_dash_animation.json")) {
-            dashAnimation_ = CreateDefaultAirDashAnimation();
-        }
+        ReloadAnimations();
 
         animator_->SetAnimation(idleAnimation_);
         animator_->Play();
 
         modelObj_->SetAnimator(animator_.get());
         currentRotationY_ = -kModelHalfPi;
+        currentRotationZ_ = 0.0f;
         modelObj_->SetRotation({ 0.0f, currentRotationY_, 0.0f });
     }
 
@@ -96,6 +84,26 @@ void PlayerVisuals::Initialize(ID3D12Device* device, Primitive* boxPrimitive, Pr
     }
 
     dashDistortionEffect_ = std::make_unique<DashDistortionEffect>();
+}
+
+void PlayerVisuals::ReloadAnimations() {
+    if (!LoadAnimationFromJsonFile(wallClimbAnimation_, "resources/json/shared/Player/wall_climb_animation.json")) {
+        wallClimbAnimation_ = CreateDefaultWallClimbAnimation();
+    }
+    if (!LoadAnimationFromJsonFile(holdingWallAnimation_, "resources/json/shared/Player/holding_wall.json")) {
+        holdingWallAnimation_ = idleAnimation_;
+    }
+    if (!LoadAnimationFromJsonFile(holdingWallMoveAnimation_, "resources/json/shared/Player/holding_wall_Move.json") &&
+        !LoadAnimationFromJsonFile(holdingWallMoveAnimation_, "resources/json/shared/Player/holding_wall_move.json")) {
+        holdingWallMoveAnimation_ = wallClimbAnimation_;
+    }
+    if (!LoadAnimationFromJsonFile(dashAnimation_, "resources/json/shared/Player/dash.json") &&
+        !LoadAnimationFromJsonFile(dashAnimation_, "resources/json/shared/Player/air_dash_animation.json")) {
+        dashAnimation_ = CreateDefaultAirDashAnimation();
+    }
+    if (!LoadAnimationFromJsonFile(lvyHoldAnimation_, "resources/json/shared/Player/Lvy_Hold.json")) {
+        lvyHoldAnimation_ = holdingWallAnimation_;
+    }
 }
 
 void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params, float deltaTime) {
@@ -158,6 +166,7 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
             if (state.isDashing_) {
                 // ダッシュアニメーションの再生
                 dashAnimTime_ = AdvanceAnimationTime(dashAnimTime_, dashAnimation_.duration, deltaTime, AnimationWrapMode::Loop);
+                lvyHoldAnimTime_ = 0.0f;
                 animator_->ClearJointOverrides();
                 animator_->SetAnimation(dashAnimation_);
                 animator_->SetTime(dashAnimTime_);
@@ -165,53 +174,81 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
             } else {
                 dashAnimTime_ = 0.0f;
 
-                // しがみつき中ならブレンド率を上げ、それ以外は下げる
-                bool isClinging = state.isWallClinging_ || state.isWallSliding_;
-                if (isClinging) {
-                    climbBlendFactor_ += deltaTime * 5.0f; // 約0.2秒で最大値1.0fへ遷移
-                    if (climbBlendFactor_ > 1.0f) climbBlendFactor_ = 1.0f;
-
-                    // 壁つかまり移動（登り・降り）のアニメーション判定
-                    bool isClimbMoving = (std::abs(state.velocity_.y) > 0.1f);
-                    if (isClimbMoving) {
-                        // 上下移動に合わせてアニメーション時間を進行
-                        float speedFactor = std::clamp(std::abs(state.velocity_.y) / 4.0f, 0.6f, 2.5f);
-                        holdingWallMoveAnimTime_ = AdvanceAnimationTime(holdingWallMoveAnimTime_, holdingWallMoveAnimation_.duration, deltaTime * speedFactor, AnimationWrapMode::Loop);
-                        animator_->ClearJointOverrides();
-                        animator_->SetAnimation(holdingWallMoveAnimation_);
-                        animator_->SetTime(holdingWallMoveAnimTime_);
-                        animator_->Stop(); // 手動で時間を制御
-                    } else {
-                        // 静止した崖つかまり・壁つかまり時は holding_wall アニメーションを再生（最後のフレームで停止）
-                        holdingWallAnimTime_ = AdvanceAnimationTime(holdingWallAnimTime_, holdingWallAnimation_.duration, deltaTime, AnimationWrapMode::HoldLastFrame);
-                        animator_->ClearJointOverrides();
-                        animator_->SetAnimation(holdingWallAnimation_);
-                        animator_->SetTime(holdingWallAnimTime_);
-                        animator_->Stop(); // 手動で時間を制御（最後のフレームの姿勢を維持）
-                    }
-                } else {
-                    climbBlendFactor_ -= deltaTime * 5.0f;
-                    if (climbBlendFactor_ < 0.0f) climbBlendFactor_ = 0.0f;
+                if (state.isGrabbingVine_) {
+                    // ツタにつかまっているときは Lvy_Hold アニメーションを再生（最後のフレームで停止）
+                    climbBlendFactor_ = 0.0f;
                     wallClimbAnimTime_ = 0.0f;
                     holdingWallAnimTime_ = 0.0f;
                     holdingWallMoveAnimTime_ = 0.0f;
 
+                    lvyHoldAnimTime_ = AdvanceAnimationTime(lvyHoldAnimTime_, lvyHoldAnimation_.duration, deltaTime, AnimationWrapMode::HoldLastFrame);
                     animator_->ClearJointOverrides();
-                    animator_->Play(); // 通常アニメーションは自動再生
-                    animator_->SetWrapMode(AnimationWrapMode::Loop);
+                    animator_->SetAnimation(lvyHoldAnimation_);
+                    animator_->SetTime(lvyHoldAnimTime_);
+                    animator_->Stop(); // 手動で時間を制御（最後のフレームの姿勢を維持）
+                } else {
+                    lvyHoldAnimTime_ = 0.0f;
 
-                    if (state.isGoal_) {
-                        animator_->SetAnimation(jumpAnimation_);
-                    } else if (!state.isOnGround_) {
-                        animator_->SetAnimation(jumpAnimation_);
-                    } else if (std::abs(state.velocity_.x) > 0.1f) {
-                        animator_->SetAnimation(walkAnimation_);
+                    // しがみつき中ならブレンド率を上げ、それ以外は下げる
+                    bool isClinging = state.isWallClinging_ || state.isWallSliding_;
+                    if (isClinging) {
+                        climbBlendFactor_ += deltaTime * 5.0f; // 約0.2秒で最大値1.0fへ遷移
+                        if (climbBlendFactor_ > 1.0f) climbBlendFactor_ = 1.0f;
+
+                        // 壁つかまり移動（登り・降り）のアニメーション判定
+                        bool isClimbMoving = (std::abs(state.velocity_.y) > 0.1f);
+                        if (isClimbMoving) {
+                            // 上下移動に合わせてアニメーション時間を進行
+                            float speedFactor = std::clamp(std::abs(state.velocity_.y) / 4.0f, 0.6f, 2.5f);
+                            holdingWallMoveAnimTime_ = AdvanceAnimationTime(holdingWallMoveAnimTime_, holdingWallMoveAnimation_.duration, deltaTime * speedFactor, AnimationWrapMode::Loop);
+                            animator_->ClearJointOverrides();
+                            animator_->SetAnimation(holdingWallMoveAnimation_);
+                            animator_->SetTime(holdingWallMoveAnimTime_);
+                            animator_->Stop(); // 手動で時間を制御
+                        } else {
+                            // 静止した崖つかまり・壁つかまり時は holding_wall アニメーションを再生（最後のフレームで停止）
+                            holdingWallAnimTime_ = AdvanceAnimationTime(holdingWallAnimTime_, holdingWallAnimation_.duration, deltaTime, AnimationWrapMode::HoldLastFrame);
+                            animator_->ClearJointOverrides();
+                            animator_->SetAnimation(holdingWallAnimation_);
+                            animator_->SetTime(holdingWallAnimTime_);
+                            animator_->Stop(); // 手動で時間を制御（最後のフレームの姿勢を維持）
+                        }
                     } else {
-                        animator_->SetAnimation(idleAnimation_);
+                        climbBlendFactor_ -= deltaTime * 5.0f;
+                        if (climbBlendFactor_ < 0.0f) climbBlendFactor_ = 0.0f;
+                        wallClimbAnimTime_ = 0.0f;
+                        holdingWallAnimTime_ = 0.0f;
+                        holdingWallMoveAnimTime_ = 0.0f;
+
+                        animator_->ClearJointOverrides();
+                        animator_->Play(); // 通常アニメーションは自動再生
+                        animator_->SetWrapMode(AnimationWrapMode::Loop);
+
+                        if (state.isGoal_) {
+                            animator_->SetAnimation(jumpAnimation_);
+                        } else if (!state.isOnGround_) {
+                            animator_->SetAnimation(jumpAnimation_);
+                        } else if (std::abs(state.velocity_.x) > 0.1f) {
+                            animator_->SetAnimation(walkAnimation_);
+                        } else {
+                            animator_->SetAnimation(idleAnimation_);
+                        }
                     }
                 }
             }
             animator_->Update();
+        }
+
+        // ツタの傾きに合わせたZ回転の更新
+        float targetRotationZ = state.isGrabbingVine_ ? state.vineAngle_ : 0.0f;
+        if (state.isGrabbingVine_) {
+            float blend = (std::min)(1.0f, deltaTime * 30.0f);
+            currentRotationZ_ += (targetRotationZ - currentRotationZ_) * blend;
+        } else if (state.isOnGround_ || state.isWallClinging_ || state.isWallSliding_ || state.isGoal_ || state.isDashing_ || state.isDead_) {
+            currentRotationZ_ = 0.0f;
+        } else {
+            float blend = (std::min)(1.0f, deltaTime * 12.0f);
+            currentRotationZ_ += (0.0f - currentRotationZ_) * blend;
         }
 
         // gaikotuモデルは足元原点のため、当たり判定の底辺に合わせるようY軸をオフセットする
@@ -224,6 +261,12 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
             targetRotationY = 0.0f;
             float hop = std::abs(std::sin(state.goalTimer_ * 8.0f)) * 0.35f;
             modelPos.y += hop;
+        } else if (state.isGrabbingVine_) {
+            if (state.facingDirectionX_ < 0.0f) {
+                targetRotationY = kModelHalfPi;
+            } else if (state.facingDirectionX_ > 0.0f) {
+                targetRotationY = -kModelHalfPi;
+            }
         } else if (state.isWallClinging_ || state.isWallSliding_) {
             if (state.isTouchingWallRight_) {
                 targetRotationY = -kModelHalfPi;
@@ -253,6 +296,16 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
             }
         }
         float rotationY = currentRotationY_;
+
+        if (state.isGrabbingVine_) {
+            // ツタの傾き・プレイヤーの向きに合わせてモデル位置をオフセット（JSONパラメータで調整可能）
+            float forwardSign = -std::sin(rotationY);
+            float localX = forwardSign * params.vineHoldOffset_.x;
+            float localY = -params.halfHeight_ + params.vineHoldOffset_.y;
+            modelPos.x = state.position_.x + localX * std::cos(currentRotationZ_) - localY * std::sin(currentRotationZ_);
+            modelPos.y = state.position_.y + localX * std::sin(currentRotationZ_) + localY * std::cos(currentRotationZ_);
+            modelPos.z = state.position_.z + params.vineHoldOffset_.z;
+        }
         
         modelObj_->SetTranslation(modelPos);
         
@@ -268,7 +321,7 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
             float stretch = 1.0f + (speed * 0.02f);
             float squash = 1.0f / stretch;
             modelObj_->SetScale({ 1.0f * stretch, 1.0f * squash, 1.0f });
-            modelObj_->SetRotation({ 0.0f, rotationY, 0.0f });
+            modelObj_->SetRotation({ 0.0f, rotationY, currentRotationZ_ });
         } else {
             if (state.stamina_ <= params.maxStamina_ * 0.2f || state.isExhausted_) {
                 float blink = std::sin(visualTime_ * 40.0f);
@@ -288,7 +341,7 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
                 modelObj_->SetColor(params.colorNormal_);
             }
             modelObj_->SetScale({ 1.0f, 1.0f, 1.0f });
-            modelObj_->SetRotation({ 0.0f, rotationY, 0.0f });
+            modelObj_->SetRotation({ 0.0f, rotationY, currentRotationZ_ });
         }
         
         if (!state.isDead_) {
@@ -704,6 +757,7 @@ void PlayerVisuals::SetDissolveThreshold(float threshold) {
 
 void PlayerVisuals::ResetRotation(float facingDirectionX) {
     currentRotationY_ = (facingDirectionX < 0.0f) ? kModelHalfPi : -kModelHalfPi;
+    currentRotationZ_ = 0.0f;
     if (modelObj_) {
         modelObj_->SetRotation({ 0.0f, currentRotationY_, 0.0f });
     }
@@ -711,6 +765,8 @@ void PlayerVisuals::ResetRotation(float facingDirectionX) {
 
 void PlayerVisuals::ResetVisuals(const Vector3& position, const PlayerParams& params) {
     currentRotationY_ = -kModelHalfPi;
+    currentRotationZ_ = 0.0f;
+    lvyHoldAnimTime_ = 0.0f;
     if (primitiveObj_) {
         primitiveObj_->SetTranslation(position);
         primitiveObj_->SetColor(params.colorNormal_);

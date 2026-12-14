@@ -20,6 +20,43 @@ AnimationDopeSheet::AnimationDopeSheet() {
 void AnimationDopeSheet::Initialize() {
 }
 
+namespace {
+template <typename KeyframeT>
+void CollectDragIndices(const std::vector<KeyframeT>& keys, float targetTime, std::vector<size_t>& outIndices) {
+    for (size_t i = 0; i < keys.size(); ++i) {
+        if (std::abs(keys[i].time - targetTime) < 0.0005f) {
+            outIndices.push_back(i);
+        }
+    }
+}
+
+template <typename KeyframeT>
+void ApplyDragTime(std::vector<KeyframeT>& keys, const std::vector<size_t>& indices, float newTime) {
+    for (size_t idx : indices) {
+        if (idx < keys.size()) {
+            keys[idx].time = newTime;
+        }
+    }
+}
+
+template <typename KeyframeT>
+void FinalizeDraggedChannel(std::vector<KeyframeT>& keys, const std::vector<size_t>& draggedIndices, float finalTime) {
+    if (!draggedIndices.empty()) {
+        // ドラッグした先で既存キーと同一時刻になった場合、移動してきたキーを優先し既存の衝突キーを除去
+        std::vector<KeyframeT> filtered;
+        filtered.reserve(keys.size());
+        for (size_t i = 0; i < keys.size(); ++i) {
+            bool isDragged = std::find(draggedIndices.begin(), draggedIndices.end(), i) != draggedIndices.end();
+            if (isDragged || std::abs(keys[i].time - finalTime) >= 0.0005f) {
+                filtered.push_back(keys[i]);
+            }
+        }
+        keys = std::move(filtered);
+    }
+    DeduplicateKeyframes(keys, 0.0005f, false);
+}
+}
+
 void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEditorContext* context) {
     if (!context->GetAnimEditorInitialized()) {
         context->ScanAnimationFiles();
@@ -99,6 +136,7 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
         ImGui::SameLine();
         // 上書き保存ボタン
         if (ImGui::Button("[Save] 上書き保存")) {
+            DeduplicateAnimationKeyframes(context->GetEditingAnimationMutable(), 0.0005f, false);
             SaveAnimationToJsonFile(context->GetEditingAnimation(), context->GetCurrentAnimFilePath());
             LogManager::GetInstance()->AddLog(LogLevel::Info, "アニメーション上書き保存: " + context->GetCurrentAnimFilePath());
         }
@@ -135,6 +173,7 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                         inputName += ".json";
                     }
                     std::string fullPath = context->GetModelAnimationDirectory() + "/" + inputName;
+                    DeduplicateAnimationKeyframes(context->GetEditingAnimationMutable(), 0.0005f, false);
                     SaveAnimationToJsonFile(context->GetEditingAnimation(), fullPath);
                     context->ScanAnimationFiles();
                     context->GetCurrentAnimFilePath() = fullPath;
@@ -628,15 +667,13 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                 float newT = (mousePos.x - timelineStartX + animTimelineScrollX_) / animTimelineZoom_;
                 newT = std::clamp(newT, 0.0f, context->GetEditingAnimation().duration);
                 if (std::abs(newT - dragSummaryCurrentTime_) > 0.0001f) {
-                    for (auto& [nName, nAnim] : context->GetEditingAnimationMutable().nodeAnimations) {
-                        for (auto& k : nAnim.rotate) {
-                            if (std::abs(k.time - dragSummaryCurrentTime_) < 0.005f) k.time = newT;
-                        }
-                        for (auto& k : nAnim.translate) {
-                            if (std::abs(k.time - dragSummaryCurrentTime_) < 0.005f) k.time = newT;
-                        }
-                        for (auto& k : nAnim.scale) {
-                            if (std::abs(k.time - dragSummaryCurrentTime_) < 0.005f) k.time = newT;
+                    auto& nodeAnims = context->GetEditingAnimationMutable().nodeAnimations;
+                    for (const auto& entry : dragTargetKeys_) {
+                        auto it = nodeAnims.find(entry.nodeName);
+                        if (it != nodeAnims.end()) {
+                            ApplyDragTime(it->second.rotate, entry.rotateIndices, newT);
+                            ApplyDragTime(it->second.translate, entry.translateIndices, newT);
+                            ApplyDragTime(it->second.scale, entry.scaleIndices, newT);
                         }
                     }
                     dragSummaryCurrentTime_ = newT;
@@ -644,11 +681,16 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                     context->UpdateAnimationPosePreview(sceneManager);
                 }
             } else {
-                for (auto& [nName, nAnim] : context->GetEditingAnimationMutable().nodeAnimations) {
-                    std::sort(nAnim.rotate.begin(), nAnim.rotate.end(), [](const KeyframeQuaternion& a, const KeyframeQuaternion& b) { return a.time < b.time; });
-                    std::sort(nAnim.translate.begin(), nAnim.translate.end(), [](const KeyframeVector3& a, const KeyframeVector3& b) { return a.time < b.time; });
-                    std::sort(nAnim.scale.begin(), nAnim.scale.end(), [](const KeyframeVector3& a, const KeyframeVector3& b) { return a.time < b.time; });
+                auto& nodeAnims = context->GetEditingAnimationMutable().nodeAnimations;
+                for (const auto& entry : dragTargetKeys_) {
+                    auto it = nodeAnims.find(entry.nodeName);
+                    if (it != nodeAnims.end()) {
+                        FinalizeDraggedChannel(it->second.rotate, entry.rotateIndices, dragSummaryCurrentTime_);
+                        FinalizeDraggedChannel(it->second.translate, entry.translateIndices, dragSummaryCurrentTime_);
+                        FinalizeDraggedChannel(it->second.scale, entry.scaleIndices, dragSummaryCurrentTime_);
+                    }
                 }
+                dragTargetKeys_.clear();
                 if (std::abs(dragSummaryCurrentTime_ - dragSummaryStartTime_) > 0.0001f) {
                     if (context->GetHasAnimDragPreSnapshot()) {
                         context->GetUndoStack().push_back(context->GetAnimDragPreSnapshot());
@@ -668,17 +710,13 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                 float newT = (mousePos.x - timelineStartX + animTimelineScrollX_) / animTimelineZoom_;
                 newT = std::clamp(newT, 0.0f, context->GetEditingAnimation().duration);
                 if (std::abs(newT - dragAnimKeyCurrentTime_) > 0.0001f) {
-                    auto itNodeAnim = context->GetEditingAnimationMutable().nodeAnimations.find(dragAnimKeyJointName_);
-                    if (itNodeAnim != context->GetEditingAnimationMutable().nodeAnimations.end()) {
-                        auto& nodeAnim = itNodeAnim->second;
-                        for (auto& k : nodeAnim.rotate) {
-                            if (std::abs(k.time - dragAnimKeyCurrentTime_) < 0.005f) k.time = newT;
-                        }
-                        for (auto& k : nodeAnim.translate) {
-                            if (std::abs(k.time - dragAnimKeyCurrentTime_) < 0.005f) k.time = newT;
-                        }
-                        for (auto& k : nodeAnim.scale) {
-                            if (std::abs(k.time - dragAnimKeyCurrentTime_) < 0.005f) k.time = newT;
+                    auto& nodeAnims = context->GetEditingAnimationMutable().nodeAnimations;
+                    for (const auto& entry : dragTargetKeys_) {
+                        auto it = nodeAnims.find(entry.nodeName);
+                        if (it != nodeAnims.end()) {
+                            ApplyDragTime(it->second.rotate, entry.rotateIndices, newT);
+                            ApplyDragTime(it->second.translate, entry.translateIndices, newT);
+                            ApplyDragTime(it->second.scale, entry.scaleIndices, newT);
                         }
                     }
                     dragAnimKeyCurrentTime_ = newT;
@@ -686,13 +724,16 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                     context->UpdateAnimationPosePreview(sceneManager);
                 }
             } else {
-                auto itNodeAnim = context->GetEditingAnimationMutable().nodeAnimations.find(dragAnimKeyJointName_);
-                if (itNodeAnim != context->GetEditingAnimationMutable().nodeAnimations.end()) {
-                    auto& nodeAnim = itNodeAnim->second;
-                    std::sort(nodeAnim.rotate.begin(), nodeAnim.rotate.end(), [](const KeyframeQuaternion& a, const KeyframeQuaternion& b) { return a.time < b.time; });
-                    std::sort(nodeAnim.translate.begin(), nodeAnim.translate.end(), [](const KeyframeVector3& a, const KeyframeVector3& b) { return a.time < b.time; });
-                    std::sort(nodeAnim.scale.begin(), nodeAnim.scale.end(), [](const KeyframeVector3& a, const KeyframeVector3& b) { return a.time < b.time; });
+                auto& nodeAnims = context->GetEditingAnimationMutable().nodeAnimations;
+                for (const auto& entry : dragTargetKeys_) {
+                    auto it = nodeAnims.find(entry.nodeName);
+                    if (it != nodeAnims.end()) {
+                        FinalizeDraggedChannel(it->second.rotate, entry.rotateIndices, dragAnimKeyCurrentTime_);
+                        FinalizeDraggedChannel(it->second.translate, entry.translateIndices, dragAnimKeyCurrentTime_);
+                        FinalizeDraggedChannel(it->second.scale, entry.scaleIndices, dragAnimKeyCurrentTime_);
+                    }
                 }
+                dragTargetKeys_.clear();
                 if (std::abs(dragAnimKeyCurrentTime_ - dragAnimKeyStartTime_) > 0.0001f) {
                     if (context->GetHasAnimDragPreSnapshot()) {
                         context->GetUndoStack().push_back(context->GetAnimDragPreSnapshot());
@@ -752,6 +793,17 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                     isSummaryKeyDrag_ = true;
                     dragSummaryStartTime_ = sTime;
                     dragSummaryCurrentTime_ = sTime;
+                    dragTargetKeys_.clear();
+                    for (const auto& [nName, nAnim] : context->GetEditingAnimation().nodeAnimations) {
+                        DragChannelKeys entry;
+                        entry.nodeName = nName;
+                        CollectDragIndices(nAnim.rotate, sTime, entry.rotateIndices);
+                        CollectDragIndices(nAnim.translate, sTime, entry.translateIndices);
+                        CollectDragIndices(nAnim.scale, sTime, entry.scaleIndices);
+                        if (!entry.rotateIndices.empty() || !entry.translateIndices.empty() || !entry.scaleIndices.empty()) {
+                            dragTargetKeys_.push_back(std::move(entry));
+                        }
+                    }
                     context->SetAnimEditorTime(sTime);
                     context->SetSelectedKeyIndex(-1);
                     context->SetIsSummarySelected(true);
@@ -836,6 +888,17 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
                                 dragAnimKeyJointName_ = jointName;
                                 dragAnimKeyStartTime_ = kTime;
                                 dragAnimKeyCurrentTime_ = kTime;
+                                dragTargetKeys_.clear();
+                                {
+                                    DragChannelKeys entry;
+                                    entry.nodeName = jointName;
+                                    CollectDragIndices(nodeAnim.rotate, kTime, entry.rotateIndices);
+                                    CollectDragIndices(nodeAnim.translate, kTime, entry.translateIndices);
+                                    CollectDragIndices(nodeAnim.scale, kTime, entry.scaleIndices);
+                                    if (!entry.rotateIndices.empty() || !entry.translateIndices.empty() || !entry.scaleIndices.empty()) {
+                                        dragTargetKeys_.push_back(std::move(entry));
+                                    }
+                                }
                                 context->SetSelectedJointName(jointName);
                                 context->SetSelectedKeyIndex(kIdx);
                                 context->SetIsSummarySelected(false);

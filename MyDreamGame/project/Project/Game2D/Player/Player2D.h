@@ -106,9 +106,14 @@ public:
         if (grabbing) {
             state_.isJumping_ = false;
             state_.minJumpTimer_ = 0.0f;
+            state_.isWallClinging_ = false;
+            state_.isWallSliding_ = false;
+        } else {
+            state_.vineAngle_ = 0.0f;
         }
     }
     bool IsGrabbingVine() const { return state_.isGrabbingVine_; }
+    void SetVineAngle(float angle) { state_.vineAngle_ = angle; }
 
     // ダッシュ状態の取得
     bool IsDashing() const { return state_.isDashing_; }
@@ -151,6 +156,7 @@ public:
     // リプレイのループやシーク時に物理状態（速度や各種フラグ）をリセットする
     void ResetState(const Vector3 &initPos);
     void ClearEffects() { visuals_.ClearEffects(); }
+    void ReloadAnimations() { visuals_.ReloadAnimations(); }
 
     // ゲーム状態取得用ゲッター追加
     AABB2D GetAABB() const;

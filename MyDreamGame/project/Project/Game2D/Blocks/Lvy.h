@@ -31,6 +31,7 @@ public:
         Vector3 position = { 0.0f, 0.0f, 0.0f }; // ワールド座標
         Vector3 velocity = { 0.0f, 0.0f, 0.0f }; // 接線速度
         size_t segmentIndex = 0;                 // 属しているセグメント番号
+        float angle = 0.0f;                      // その地点のセグメント傾き角（ラジアン）
     };
 
     // 初期化処理（モデル・マテリアル・コライダーのセットアップ）
