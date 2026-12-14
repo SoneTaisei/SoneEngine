@@ -138,7 +138,7 @@
                 "z": 1.0
             },
             "shaderMode": 0,
-            "textureMappingMode": 3,
+            "textureMappingMode": 2,
             "textureName": "Sprite/Original/GameBlock/MovingBlock.png",
             "topTextureName": "",
             "type": "LiftBlock"
@@ -296,7 +296,7 @@
                 "z": 1.0
             },
             "shaderMode": 0,
-            "textureMappingMode": 3,
+            "textureMappingMode": 2,
             "textureName": "Sprite/Original/GameBlock/FallBlock.png",
             "topTextureName": "Sprite/Original/GameBlock/FallBlockTop.png",
             "type": "FallBlock"
