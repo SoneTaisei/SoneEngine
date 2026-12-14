@@ -239,7 +239,7 @@ float4 ComputeDustMiasma(
         return float4(0.0f, 0.0f, 0.0f, 0.0f);
     }
 
-    // 1. Decode 8-neighbor Miasma mask (bits 0..7) and 4-neighbor solid block mask (bits 8..11) from uvTransform[3][1]
+    // 1. Decode 8-neighbor Miasma mask (bits 0..7) and 3-neighbor solid block mask (bits 8..10: L/R/B) from uvTransform[3][1]
     int rawMask = (int)round(uvTransform[3][1]);
     int neighborMask = (rawMask >= 256) ? (rawMask - 256) : 0;
     bool hasL   = (neighborMask & 1) != 0;
@@ -253,13 +253,12 @@ float4 ComputeDustMiasma(
     bool solidL = (neighborMask & 256) != 0;
     bool solidR = (neighborMask & 512) != 0;
     bool solidB = (neighborMask & 1024) != 0;
-    bool solidT = (neighborMask & 2048) != 0;
 
-    // Discard internal or blocked 3D side/top/bottom faces immediately
+    // Discard internal or blocked 3D side/bottom faces (keep top face visible even under non-miasma blocks)
     if (normal.x < -0.5f && (hasL || solidL)) return float4(0.0f, 0.0f, 0.0f, 0.0f);
     if (normal.x >  0.5f && (hasR || solidR)) return float4(0.0f, 0.0f, 0.0f, 0.0f);
     if (normal.y < -0.5f && (hasB || solidB)) return float4(0.0f, 0.0f, 0.0f, 0.0f);
-    if (normal.y >  0.5f && (hasT || solidT)) return float4(0.0f, 0.0f, 0.0f, 0.0f);
+    if (normal.y >  0.5f && hasT) return float4(0.0f, 0.0f, 0.0f, 0.0f);
 
     // 2. Physical 3D box half-extents (+0.06 overhang per side) and virtual SDF half-extents (+0.24 overhang)
     float3 spanSize = max(float3(uvTransform[0][0], uvTransform[1][1], uvTransform[2][2]), float3(1.0f, 1.0f, 1.0f));
@@ -276,7 +275,7 @@ float4 ComputeDustMiasma(
         visL    = !hasL && !solidL && (cameraForward.x >  0.01f);
         visR    = !hasR && !solidR && (cameraForward.x < -0.01f);
         visB    = !hasB && !solidB && (cameraForward.y >  0.01f);
-        visT    = !hasT && !solidT && (cameraForward.y < -0.01f);
+        visT    = !hasT && (cameraForward.y < -0.01f);
         visF    = (cameraForward.z > -0.01f);
         visBack = (cameraForward.z <  0.01f);
     } else {
@@ -284,7 +283,7 @@ float4 ComputeDustMiasma(
         visL    = !hasL && !solidL && (cameraPos.x < boxCenter.x - boxHalf.x);
         visR    = !hasR && !solidR && (cameraPos.x > boxCenter.x + boxHalf.x);
         visB    = !hasB && !solidB && (cameraPos.y < boxCenter.y - boxHalf.y);
-        visT    = !hasT && !solidT && (cameraPos.y > boxCenter.y + boxHalf.y);
+        visT    = !hasT && (cameraPos.y > boxCenter.y + boxHalf.y);
         visF    = (cameraPos.z < boxCenter.z - boxHalf.z);
         visBack = (cameraPos.z > boxCenter.z + boxHalf.z);
     }
@@ -386,14 +385,13 @@ float4 ComputeDustMiasma(
         if (visL || visR || visB || visT) {
             if ((solidL && p0.x < -nominalHalf.x - 0.002f) ||
                 (solidR && p0.x >  nominalHalf.x + 0.002f) ||
-                (solidB && p0.y < -nominalHalf.y - 0.002f) ||
-                (solidT && p0.y >  nominalHalf.y + 0.002f)) {
+                (solidB && p0.y < -nominalHalf.y - 0.002f)) {
                 return float4(0.0f, 0.0f, 0.0f, 0.0f);
             }
             float dL_sil = (hasL || solidL || visL) ? 10.0f : dL;
             float dR_sil = (hasR || solidR || visR) ? 10.0f : dR;
             float dB_sil = (hasB || solidB || visB) ? 10.0f : dB;
-            float dT_sil = (hasT || solidT || visT) ? 10.0f : dT;
+            float dT_sil = (hasT || visT) ? 10.0f : dT;
             float distSil = EvaluateRoundedFaceDist(dL_sil, dR_sil, dB_sil, dT_sil);
             float silMargin = distSil - requiredDist;
             if (distSil >= 0.275f) {
@@ -463,7 +461,6 @@ float4 ComputeDustMiasma(
 
     // 6. Left / Right 3D Side Faces (abs(normal.x) > 0.5f): Watertight 3D Depth Surface
     if (solidB && p0.y < -nominalHalf.y - 0.002f) return float4(0.0f, 0.0f, 0.0f, 0.0f);
-    if (solidT && p0.y >  nominalHalf.y + 0.002f) return float4(0.0f, 0.0f, 0.0f, 0.0f);
 
     float zOffset = max(0.0f, worldPos.z - (boxCenter.z - boxHalf.z));
     float2 unfoldedXY = float2(worldPos.x + ((normal.x > 0.0f) ? zOffset : -zOffset), worldPos.y);
@@ -479,7 +476,7 @@ float4 ComputeDustMiasma(
     float requiredDist = 0.04f + (1.0f - puffField) * 0.20f + (1.0f - macroWave) * 0.04f;
 
     float dB_sil = (hasB || solidB || visB) ? 10.0f : (effHalf.y + p0.y);
-    float dT_sil = (hasT || solidT || visT) ? 10.0f : (effHalf.y - p0.y);
+    float dT_sil = (hasT || visT) ? 10.0f : (effHalf.y - p0.y);
     float dF_sil = visF    ? 10.0f : (effHalf.z + p0.z);
     float dBack  = visBack ? 10.0f : (effHalf.z - p0.z);
     float distSide = EvaluateRoundedFaceDist(dB_sil, dT_sil, dF_sil, dBack);

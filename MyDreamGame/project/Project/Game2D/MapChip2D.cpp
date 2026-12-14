@@ -1149,9 +1149,9 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                                 int nId = static_cast<int>(nt);
                                 const CustomBlockDef* nDef = (nId >= 100) ? FindCustomBlockDef(nId) : FindTemplateBlockDef(nId);
                                 if (nDef) {
-                                    return (nDef->type == "NormalBlock" || nDef->type == "DeathBlock" || nDef->type == "OneWayBlock" || nDef->type == "BreakableBlock");
+                                    return (nDef->type == "NormalBlock" || nDef->type == "DeathBlock" || nDef->type == "BreakableBlock");
                                 }
-                                return (nt == ChipType::kBlock || nt == ChipType::kDeathBlock || nt == ChipType::kOneWayBlock || nt == ChipType::kBreakableBlock);
+                                return (nt == ChipType::kBlock || nt == ChipType::kDeathBlock || nt == ChipType::kBreakableBlock);
                             };
                             int neighborMask = 0;
                             if (isMiasmaNeighbor(x - 1, y))     neighborMask |= 1;
@@ -1165,7 +1165,6 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                             if (isSolidNonMiasmaNeighbor(x - 1, y)) neighborMask |= 256;
                             if (isSolidNonMiasmaNeighbor(x + 1, y)) neighborMask |= 512;
                             if (isSolidNonMiasmaNeighbor(x, y - 1)) neighborMask |= 1024;
-                            if (isSolidNonMiasmaNeighbor(x, y + 1)) neighborMask |= 2048;
                             uvTrans.m[3][1] = static_cast<float>(neighborMask + 256);
                         }
                         if (def && def->textureMappingMode == kMappingSprite) {
