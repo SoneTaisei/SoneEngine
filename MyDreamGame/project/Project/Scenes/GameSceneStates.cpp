@@ -108,7 +108,7 @@ void GameClearState::Update(GameScene *owner, float deltaTime) {
         ui->Update();
         if (ui->IsReturnRequested() && owner->GetSceneManager()) {
             ui->Reset(); // ← Update() から Reset() に戻す！
-            owner->GetSceneManager()->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kTitle));
+            owner->GetSceneManager()->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kStageSelect));
         }
     }
 }

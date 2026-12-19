@@ -47,6 +47,15 @@ LRESULT CALLBACK Window::WindowProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM l
 #endif
 
     switch (msg) {
+#ifndef USE_IMGUI
+    case WM_SETCURSOR:
+        // リリースビルド時はゲーム画面（クライアント領域）上でマウスカーソルを非表示にする
+        if (LOWORD(lparam) == HTCLIENT) {
+            SetCursor(nullptr);
+            return TRUE;
+        }
+        break;
+#endif
     case WM_SETFOCUS:
         // フォーカス復帰時にも確実にIMEを無効化
         ImmAssociateContext(hwnd, nullptr);
@@ -121,6 +130,17 @@ void Window::Create(const wchar_t *title, int32_t width, int32_t height) {
 
     ShowWindow(hwnd_, SW_SHOW);
 
+#ifndef USE_IMGUI
+    // リリースビルド時は起動直後にカーソルがクライアント領域内にある場合も非表示にする
+    POINT cursorPos{};
+    if (GetCursorPos(&cursorPos) && ScreenToClient(hwnd_, &cursorPos)) {
+        RECT clientRect{};
+        if (GetClientRect(hwnd_, &clientRect) && PtInRect(&clientRect, cursorPos)) {
+            SetCursor(nullptr);
+        }
+    }
+#endif
+
 }
 
 bool Window::ProcessMessage() {
@@ -181,6 +201,10 @@ void Window::SetFullscreen(bool fullscreen) {
                 SWP_NOZORDER | SWP_FRAMECHANGED);
         }
         isFullscreen_ = true;
+#ifndef USE_IMGUI
+        // リリースビルド時はフルスクリーン切り替え直後もカーソルを非表示にする
+        SetCursor(nullptr);
+#endif
     } else {
         // 元のウィンドウスタイルに戻す
         SetWindowLong(hwnd_, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);

@@ -101,41 +101,54 @@ float4 main(VertexShaderOutput input) : SV_TARGET {
         float colRight = is4x4 ? 0.625f : (2.0f / 3.0f);
 
         float2 faceUV = float2(0.0f, 0.0f);
+        float2 faceSpan = float2(1.0f, 1.0f);
         float2 cellOffset = float2(colMid, 0.25f);
 
         if (input.normal.y > 0.5f) {
             // Top (+Y) -> row=0
             faceUV = float2(scaledPos.x + 0.5f * spanWidth, scaledPos.z + 0.5f * spanDepth);
+            faceSpan = float2(spanWidth, spanDepth);
             cellOffset = float2(colMid, 0.0f);
         } else if (input.normal.y < -0.5f) {
             // Bottom (-Y) -> row=2 in 4x4, row=3 in 3x4
             faceUV = float2(scaledPos.x + 0.5f * spanWidth, -scaledPos.z + 0.5f * spanDepth);
+            faceSpan = float2(spanWidth, spanDepth);
             cellOffset = float2(colMid, is4x4 ? 0.50f : 0.75f);
         } else if (input.normal.z < -0.5f) {
             // Front-facing side in 2D camera (-Z) -> row=1
             faceUV = float2(scaledPos.x + 0.5f * spanWidth, -scaledPos.y + 0.5f * spanHeight);
+            faceSpan = float2(spanWidth, spanHeight);
             cellOffset = float2(colMid, 0.25f);
         } else if (input.normal.z > 0.5f) {
             // Back side (+Z) -> row=3 in 4x4, row=2 in 3x4
             faceUV = float2(-scaledPos.x + 0.5f * spanWidth, -scaledPos.y + 0.5f * spanHeight);
+            faceSpan = float2(spanWidth, spanHeight);
             cellOffset = float2(colMid, is4x4 ? 0.75f : 0.50f);
         } else if (input.normal.x < -0.5f) {
             // Left (-X) -> colLeft, row=1
             faceUV = float2(-scaledPos.z + 0.5f * spanDepth, -scaledPos.y + 0.5f * spanHeight);
+            faceSpan = float2(spanDepth, spanHeight);
             cellOffset = float2(colLeft, 0.25f);
         } else {
             // Right (+X) -> colRight, row=1
             faceUV = float2(scaledPos.z + 0.5f * spanDepth, -scaledPos.y + 0.5f * spanHeight);
+            faceSpan = float2(spanDepth, spanHeight);
             cellOffset = float2(colRight, 0.25f);
         }
 
-        // Compute continuous gradients before frac() to avoid mipmap seams at tile edges
+        // Compute continuous gradients before clamping/frac() and cap max mip level to prevent cross-cell bleeding
         uvGradX = ddx(faceUV) * cellScale;
         uvGradY = ddy(faceUV) * cellScale;
+        float2 maxCellGrad = cellScale * 0.008f;
+        uvGradX = clamp(uvGradX, -maxCellGrad, maxCellGrad);
+        uvGradY = clamp(uvGradY, -maxCellGrad, maxCellGrad);
         useCustomGrad = true;
 
-        // Tile per unit block and clamp slightly inside the cell to prevent bleeding
-        float2 tiledUV = clamp(frac(faceUV), 0.004f, 0.996f);
+        // Prevent outer edge floating-point overshoot from wrapping frac() back to 0.0 (e.g. snow top leaking onto bottom edge)
+        float2 safeFaceUV = clamp(faceUV, float2(0.002f, 0.002f), max(faceSpan - float2(0.002f, 0.002f), float2(0.002f, 0.002f)));
+
+        // Tile per unit block and keep inside the outer texel padding margin so mipmaps never bleed across cell borders
+        float2 tiledUV = clamp(frac(safeFaceUV), 0.020f, 0.980f);
         transformedUV = float4(cellOffset + tiledUV * cellScale, 0.0f, 1.0f);
     } else if (gMaterial.enableBoxMapping > 0.5f) {
         float3 absNormal = abs(input.normal);

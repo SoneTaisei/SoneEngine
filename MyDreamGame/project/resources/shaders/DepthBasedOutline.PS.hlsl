@@ -53,7 +53,10 @@ PixelShaderOutput main(VertexShaderOutput input)
             float32_t2 uv = input.texcoord + offset;
             
             float32_t3 neighborColor = gTexture.Sample(gSamplerPoint, uv).rgb;
-            if (neighborColor.g < 0.16f && (neighborColor.r > 0.60f || neighborColor.b < 0.18f))
+            // Suppress depth outline only on vivid crimson Dust Miasma rim pixels
+            // (avoid false positives on dark bricks, mortar, or character shadows)
+            if (neighborColor.r > 0.50f && neighborColor.g < 0.12f &&
+                neighborColor.b < 0.25f && neighborColor.r > neighborColor.b * 2.5f)
             {
                 touchesMiasma = true;
             }
