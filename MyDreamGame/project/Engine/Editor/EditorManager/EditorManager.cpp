@@ -185,6 +185,32 @@ void EditorManager::DrawGameViewportTexture(D3D12_GPU_DESCRIPTOR_HANDLE renderTe
     ImGui::Image((ImTextureID)renderTextureSrvHandle.ptr, imageSize);
 }
 
+void EditorManager::PrepareMainTabFocus(const char* tabName) {
+    if (focusActiveTabCountdown_ > 0 && activeMainTab_ == tabName) {
+        ImGui::SetNextWindowFocus();
+    }
+}
+
+bool EditorManager::TryActivateMainTab(const char* tabName, EditorMode mode, bool isTriggered) {
+    if (focusActiveTabCountdown_ == 0 && isTriggered && activeMainTab_ != tabName) {
+        activeMainTab_ = tabName;
+        currentMode_ = mode;
+        SaveSceneConfig();
+        return true;
+    }
+    return false;
+}
+
+bool EditorManager::BeginMainTab(const char* tabName, bool* pOpen, EditorMode mode, ImGuiWindowFlags flags) {
+    PrepareMainTabFocus(tabName);
+    if (!ImGui::Begin(tabName, pOpen, flags)) {
+        return false;
+    }
+    bool isTriggered = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) || ImGui::IsWindowAppearing();
+    TryActivateMainTab(tabName, mode, isTriggered);
+    return true;
+}
+
 void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, DebugCamera *debugCamera,
                              Camera **activeCamera, bool &isDebugCameraActive,
                              D3D12_GPU_DESCRIPTOR_HANDLE renderTextureSrvHandle, SceneManager *sceneManager) {
@@ -225,11 +251,7 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
 
     // ゲームビュー
     if (showGameView_) {
-        if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "ゲームビュー") ImGui::SetNextWindowFocus();
-        if (ImGui::Begin("ゲームビュー", &showGameView_)) {
-            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && activeMainTab_ != "ゲームビュー") {
-                activeMainTab_ = "ゲームビュー"; currentMode_ = EditorMode::Normal; SaveSceneConfig();
-            }
+        if (BeginMainTab("ゲームビュー", &showGameView_, EditorMode::Normal)) {
             if (activeMainTab_ == "ゲームビュー") {
                 currentMode_ = EditorMode::Normal; selectedReplaySeekbar_ = false; PopPreviewScenes(sceneManager);
             }
@@ -242,11 +264,7 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
     // リプレイエディター
     isReplayEditorHovered_ = false;
     if (showReplayEditor_) {
-        if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "リプレイエディター") ImGui::SetNextWindowFocus();
-        if (ImGui::Begin("リプレイエディター", &showReplayEditor_)) {
-            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && activeMainTab_ != "リプレイエディター") {
-                activeMainTab_ = "リプレイエディター"; currentMode_ = EditorMode::Replay; SaveSceneConfig();
-            }
+        if (BeginMainTab("リプレイエディター", &showReplayEditor_, EditorMode::Replay)) {
             if (activeMainTab_ == "リプレイエディター") { currentMode_ = EditorMode::Replay; PopPreviewScenes(sceneManager); }
             isReplayEditorHovered_ = ImGui::IsWindowHovered();
             DrawGameViewportTexture(renderTextureSrvHandle);
@@ -262,17 +280,18 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
     // アニメーションエディター
     if (animationEditor_) animationEditor_->SetHovered(false);
     if (showAnimEditor_) {
-        if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "アニメーションエディター") ImGui::SetNextWindowFocus();
-        if (ImGui::Begin("アニメーションエディター", &showAnimEditor_)) {
-            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && activeMainTab_ != "アニメーションエディター") {
-                activeMainTab_ = "アニメーションエディター"; currentMode_ = EditorMode::Animation; SaveSceneConfig();
-            }
+        if (BeginMainTab("アニメーションエディター", &showAnimEditor_, EditorMode::Animation)) {
             if (activeMainTab_ == "アニメーションエディター") {
                 currentMode_ = EditorMode::Animation;
                 if (gpuParticleEditor_ && gpuParticleEditor_->IsParticleScenePushed()) { sceneManager->PopScene(); gpuParticleEditor_->SetParticleScenePushed(false); }
                 if (animationEditor_ && !animationEditor_->IsAnimScenePushed()) {
                     sceneManager->PushScene(std::make_unique<AnimationPreviewScene>());
                     animationEditor_->SetAnimScenePushed(true);
+                    if (activeCamera && *activeCamera) {
+                        (*activeCamera)->SetTranslation({ 0.0f, 1.2f, -6.0f });
+                        (*activeCamera)->SetRotation({ 0.0f, 0.0f, 0.0f });
+                        (*activeCamera)->UpdateMatrix();
+                    }
                     selectedObject_ = nullptr; selectedPrimitive_ = nullptr;
                     auto* pushedScene = dynamic_cast<AnimationPreviewScene*>(sceneManager->GetCurrentScene());
                     if (pushedScene && !pushedScene->GetGameObjects().empty()) {
@@ -302,11 +321,7 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
     // GPUパーティクルエディター
     if (gpuParticleEditor_) gpuParticleEditor_->SetHovered(false);
     if (showGPUParticleEditor_) {
-        if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "GPUパーティクルエディター") ImGui::SetNextWindowFocus();
-        if (ImGui::Begin("GPUパーティクルエディター", &showGPUParticleEditor_)) {
-            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && activeMainTab_ != "GPUパーティクルエディター") {
-                activeMainTab_ = "GPUパーティクルエディター"; currentMode_ = EditorMode::GPUParticle; SaveSceneConfig();
-            }
+        if (BeginMainTab("GPUパーティクルエディター", &showGPUParticleEditor_, EditorMode::GPUParticle)) {
             if (activeMainTab_ == "GPUパーティクルエディター") {
                 currentMode_ = EditorMode::GPUParticle;
                 if (animationEditor_ && animationEditor_->IsAnimScenePushed()) { sceneManager->PopScene(); animationEditor_->SetAnimScenePushed(false); }
@@ -333,13 +348,14 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
 
     // ライトエディター
     if (showLightEditor_ && lightEditor_) {
-        if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "ライトエディター") ImGui::SetNextWindowFocus();
-        if (ImGui::Begin("ライトエディター", &showLightEditor_, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
-            if (ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) || ImGui::IsWindowAppearing() || (focusActiveTabCountdown_ > 0 && activeMainTab_ == "ライトエディター")) {
-                if (activeMainTab_ != "ライトエディター") { activeMainTab_ = "ライトエディター"; focusSpotLightTabCountdown_ = 5; SaveSceneConfig(); }
-                currentMode_ = EditorMode::Light; PopPreviewScenes(sceneManager);
+        if (BeginMainTab("ライトエディター", &showLightEditor_, EditorMode::Light, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+            if (activeMainTab_ == "ライトエディター") {
+                if (currentMode_ != EditorMode::Light) {
+                    focusSpotLightTabCountdown_ = 5;
+                }
+                currentMode_ = EditorMode::Light;
+                PopPreviewScenes(sceneManager);
             }
-            if (activeMainTab_ == "ライトエディター") currentMode_ = EditorMode::Light;
             Matrix4x4 vpMatrix = (activeCamera && *activeCamera) ? 
                 TransformFunctions::Multiply((*activeCamera)->GetViewMatrix(), (*activeCamera)->GetProjectionMatrix()) : TransformFunctions::MakeIdentity4x4();
             lightEditor_->DrawViewportContent(renderTextureSrvHandle, &vpMatrix);
@@ -351,10 +367,10 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
     if (model3DEditor_) {
         model3DEditor_->Update();
         if (showModelPlacementEditor_) {
-            if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "3Dモデル配置") ImGui::SetNextWindowFocus();
+            PrepareMainTabFocus("3Dモデル配置");
             model3DEditor_->DrawMainViewport(showModelPlacementEditor_, sceneManager, activeCamera, renderTextureSrvHandle, [&]() {
                 currentMode_ = EditorMode::ModelPlacement; PopPreviewScenes(sceneManager);
-                if (focusActiveTabCountdown_ == 0 && activeMainTab_ != "3Dモデル配置") { activeMainTab_ = "3Dモデル配置"; SaveSceneConfig(); }
+                TryActivateMainTab("3Dモデル配置", EditorMode::ModelPlacement, true);
             });
         }
     }
@@ -390,11 +406,11 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
 
     // マップエディター
     if (showMapEditor_ && mapEditor_) {
-        if (focusActiveTabCountdown_ > 0 && activeMainTab_ == "マップチップ画面") ImGui::SetNextWindowFocus();
+        PrepareMainTabFocus("マップチップ画面");
         mapEditor_->SetVisible(showMapEditor_);
         mapEditor_->DrawCanvas(sceneManager, activeCamera, renderTextureSrvHandle, [&]() {
             currentMode_ = EditorMode::Normal; PopPreviewScenes(sceneManager);
-            if (focusActiveTabCountdown_ == 0 && activeMainTab_ != "マップチップ画面") { activeMainTab_ = "マップチップ画面"; SaveSceneConfig(); }
+            TryActivateMainTab("マップチップ画面", EditorMode::Normal, true);
         });
         showMapEditor_ = mapEditor_->IsVisible();
     }

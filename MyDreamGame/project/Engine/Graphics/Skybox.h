@@ -41,7 +41,7 @@ private:
     Vector3 rotationOffset_ = { 0.0f, 0.0f, 0.0f }; // 追加の回転（見渡し用）
     Vector2 parallaxScale_ = { 0.015f, 0.015f };    // 2D移動時の視差回転スケール
     float baseFov_ = 0.45f;                         // 基準視野角
-    bool enableParallax_ = true;                    // 2D時の移動連動視差を有効にするか
+    bool enableParallax_ = false;                   // 2D時の移動連動視差を有効にするか（通常Skyboxはカメラ移動に連動しない）
 
     // バッファリソース
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexBuffer_;

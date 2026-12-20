@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include "Scenes/GameScene.h"
 
 void EditorConfigManager::SaveSceneConfig(EditorManager *editor) {
     if (!editor)
@@ -138,11 +139,13 @@ void EditorConfigManager::LoadSceneConfig(EditorManager *editor) {
 
         if (j.contains("activeMainTab") && j["activeMainTab"].is_string()) {
             editor->SetActiveMainTab(j["activeMainTab"].get<std::string>());
+            editor->focusActiveTabCountdown_ = 5;
         }
 
         if (j.contains("currentMapFile") && j["currentMapFile"].is_string()) {
             std::string mapFile = j["currentMapFile"].get<std::string>();
             if (!mapFile.empty()) {
+                GameScene::SetTargetMapFilePath("resources/json/shared/MapData/" + mapFile);
                 editor->SetStageFilename(mapFile.c_str());
                 if (editor->GetMapEditor()) {
                     editor->GetMapEditor()->SetStageFilename(mapFile.c_str());
@@ -264,15 +267,25 @@ void EditorConfigManager::InitializeMapOnStart(EditorManager *editor, SceneManag
     }
 
     if (activeScene && activeScene->GetMapChip()) {
-        MapChip2D* mapChip = activeScene->GetMapChip();
-        const std::string& sceneMapPath = mapChip->GetCurrentFilePath();
+        MapChip2D *mapChip = activeScene->GetMapChip();
+        const char *currentStageName = (editor->mapEditor_ && strlen(editor->mapEditor_->GetStageFilename()) > 0)
+                                           ? editor->mapEditor_->GetStageFilename()
+                                           : "map_data.txt";
+
+        const std::string &sceneMapPath = mapChip->GetCurrentFilePath();
+        // デフォルトマップ(Map/map_data.json)ではなく、設定中のステージ名と一致している場合のみ「読込済み」とみなす
+        std::string loadedStem = std::filesystem::path(sceneMapPath).stem().string();
+        std::string targetStem = std::filesystem::path(currentStageName).stem().string();
+
         bool loaded = !sceneMapPath.empty() &&
                       sceneMapPath.find("temp_play_map") == std::string::npos &&
+                      sceneMapPath.find("Map/map_data.json") == std::string::npos &&
+                      loadedStem == targetStem &&
                       std::filesystem::exists(sceneMapPath);
         if (!loaded) {
-            const char* currentStageName = editor->mapEditor_ ? editor->mapEditor_->GetStageFilename() : "map_data.txt";
             loaded = mapChip->LoadFromStageName(currentStageName);
             if (loaded) {
+                GameScene::SetTargetMapFilePath(mapChip->GetCurrentFilePath());
                 StageGifManager::GetInstance()->LoadForStage(currentStageName);
                 Model3DEditorContext::GetInstance()->LoadForStage(currentStageName);
             }

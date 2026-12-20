@@ -13,6 +13,8 @@
 #include "Game2D/MapChip2D.h"
 #include "Game2D/Player/Player2D.h"
 #include "Editor/Replay/ReplayManager.h"
+#include "Editor/MapEditor/MapEditor.h"
+#include "Scenes/GameScene.h"
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <cstdio>
@@ -185,6 +187,11 @@ void EditorMenuBar::Draw(EditorManager* em, SceneManager* sceneManager, ModelCom
                 SceneType newType = static_cast<SceneType>(sceneIndex);
                 if (newType != em->currentSceneType_) {
                     em->currentSceneType_ = newType;
+                    if (newType == SceneType::kGame && em->GetMapEditor() && em->GetMapEditor()->GetContext() &&
+                        strlen(em->GetMapEditor()->GetStageFilename()) > 0) {
+                        GameScene::SetTargetMapFilePath(
+                            em->GetMapEditor()->GetContext()->GetFullFilePath(em->GetMapEditor()->GetStageFilename()));
+                    }
                     sceneManager->ChangeScene(SceneFactory::CreateScene(em->currentSceneType_));
                     em->selectedGameObject_ = nullptr;
                     em->selectedObject_ = nullptr;

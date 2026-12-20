@@ -422,5 +422,8 @@ private:
 
     void PopPreviewScenes(SceneManager* sceneManager);
     void DrawGameViewportTexture(D3D12_GPU_DESCRIPTOR_HANDLE renderTextureSrvHandle);
+    void PrepareMainTabFocus(const char* tabName);
+    bool TryActivateMainTab(const char* tabName, EditorMode mode, bool isTriggered);
+    bool BeginMainTab(const char* tabName, bool* pOpen, EditorMode mode, ImGuiWindowFlags flags = 0);
 };
 #endif
