@@ -13,6 +13,7 @@ public:
         bool showHierarchy = true;
         bool showGameView = true;
         bool showPostEffect = true;
+        bool showFadeEditor = false;
         bool showMapEditor = true;
         bool showMapSettings = true;
         bool showReplayEditor = true;

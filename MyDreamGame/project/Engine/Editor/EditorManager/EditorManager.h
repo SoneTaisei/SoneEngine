@@ -21,6 +21,7 @@
 #include "Editor/LightEditor/LightEditor.h"
 #include "Editor/Model3DEditor/Model3DEditor.h"
 #include "Editor/PostEffectEditor/PostEffectEditor.h"
+#include "Editor/FadeEditor/FadeEditor.h"
 #include "Editor/SpriteAnimationEditor/SpriteAnimationEditor.h"
 #include "Editor/Common/ModelSelectModal.h"
 #include "Editor/EditorManager/EditorCommandManager.h"
@@ -140,6 +141,7 @@ public:
     LightEditor* GetLightEditor() const { return lightEditor_; }
     Model3DEditor* GetModel3DEditor() const { return model3DEditor_.get(); }
     PostEffectEditor* GetPostEffectEditor() const { return postEffectEditor_.get(); }
+    FadeEditor* GetFadeEditor() const { return fadeEditor_.get(); }
     SpriteAnimationEditor* GetSpriteAnimationEditor() const { return spriteAnimEditor_.get(); }
     GPUParticleEditor* GetGPUParticleEditor() const { return gpuParticleEditor_.get(); }
     void SetTakeoverCountdown(float count) { takeoverCountdown_ = count; }
@@ -344,6 +346,7 @@ private:
     bool showHierarchy_ = true;
     bool showGameView_ = true;
     bool showPostEffect_ = true;
+    bool showFadeEditor_ = false;
     bool showReplayEditor_ = true;
     bool showMapEditor_ = true;
     bool showMapSettings_ = true;
@@ -370,6 +373,7 @@ private:
     LightEditor* lightEditor_ = nullptr;
     std::unique_ptr<Model3DEditor> model3DEditor_;
     std::unique_ptr<PostEffectEditor> postEffectEditor_;
+    std::unique_ptr<FadeEditor> fadeEditor_;
     std::unique_ptr<SpriteAnimationEditor> spriteAnimEditor_;
     std::unique_ptr<ModelSelectModal> animModelSelectModal_;
     std::unique_ptr<EditorLayoutManager> layoutManager_;

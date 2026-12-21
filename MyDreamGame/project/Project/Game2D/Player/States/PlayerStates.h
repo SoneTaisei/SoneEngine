@@ -32,6 +32,8 @@ public:
 
 private:
     bool isFallDeath_ = false;
+    bool fadeTriggered_ = false;
+    bool respawnCompleted_ = false;
 };
 
 /// <summary>

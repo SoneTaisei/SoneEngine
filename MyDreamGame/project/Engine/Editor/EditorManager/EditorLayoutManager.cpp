@@ -47,6 +47,7 @@ void EditorLayoutManager::ApplyDefaultLayout(ImGuiID explicitDockspaceId) {
     // 右側
     ImGui::DockBuilderDockWindow("インスペクター", dock_id_right);
     ImGui::DockBuilderDockWindow("ポストエフェクト", dock_id_right);
+    ImGui::DockBuilderDockWindow("フェードエディター", dock_id_right);
     ImGui::DockBuilderDockWindow("スプライトアニメーション", dock_id_right);
 
     // 下側

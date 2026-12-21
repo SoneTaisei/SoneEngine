@@ -182,14 +182,6 @@ void GameScene::Update(SceneManager *sceneManager) {
         effectManager_->Update(dt, isGameActive, GetGameCamera());
     }
 
-    // フェードイン演出
-    float transitionSpeed = ParameterManager::GetInstance()->GetValue("GameScene", "transitionSpeed", 1.5f);
-    if (transitionAlpha_ > 0.0f) {
-        transitionAlpha_ -= dt * transitionSpeed;
-        if (transitionAlpha_ < 0.0f)
-            transitionAlpha_ = 0.0f;
-    }
-
     stateMachine_.Update(this, dt);
     if (GetCurrentState() && GetCurrentState()->IsPaused()) {
         return;
@@ -291,75 +283,6 @@ void GameScene::DisplayImGui(PrimitiveObject *selectedPrimitive) {
         player_->DisplayImGui();
     }
 
-    // エディター側でプレイ状態になっていないときは、インゲームUI（スコア等）を描画しない
-    if (!EditorManager::IsPlaying() || (GetCurrentState() && GetCurrentState()->IsPaused())) {
-        return;
-    }
-
-    ImVec2 windowPos = ImVec2(0.0f, 0.0f);
-    float windowWidth = 1280.0f;
-    float windowHeight = 720.0f;
-
-    windowPos = EditorManager::GetGameViewPos();
-    windowWidth = EditorManager::GetGameViewSize().x;
-    windowHeight = EditorManager::GetGameViewSize().y;
-
-    // スコアの簡易表示
-    if (player_) {
-        ImGui::SetNextWindowPos(ImVec2(windowPos.x + 10.0f, windowPos.y + 10.0f), ImGuiCond_Always);
-        ImGui::Begin("Game HUD", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
-        ImGui::SetWindowFontScale(2.0f);
-        ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "Score: %d", player_->GetScore());
-        ImGui::SetWindowFontScale(1.0f);
-        ImGui::End();
-
-        // 操作ガイド
-        ImGui::SetNextWindowPos(ImVec2(windowPos.x + 10.0f, windowPos.y + 70.0f), ImGuiCond_Always);
-        ImGui::Begin("Operation Guide", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
-
-        ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "[Operation Guide]");
-        if (GamepadInput::GetInstance()->IsConnected()) {
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "LStick / D-Pad : Move (Up/Down to Climb)");
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "[A] : Jump / Wall Jump");
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "[X] : Dash");
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "[RB] / [RT] : Wall Cling");
-        } else {
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "A/D or Left/Right : Move");
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "SPACE : Jump / Wall Jump");
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "J : Dash");
-            ImGui::TextColored(ImVec4(1, 1, 1, 0.8f), "K : Wall Cling (W/S to Climb)");
-        }
-        ImGui::End();
-    }
-
-    // Game Over (ミス) 演出
-    if (player_ && player_->IsDead()) {
-        ImGui::SetNextWindowPos(windowPos);
-        ImGui::SetNextWindowSize(ImVec2(windowWidth, windowHeight));
-        ImGui::Begin("GameOverOverlay", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
-        ImDrawList *drawList = ImGui::GetWindowDrawList();
-        ImVec2 p = ImGui::GetWindowPos();
-        drawList->AddRectFilled(p, ImVec2(p.x + windowWidth, p.y + windowHeight), IM_COL32(255, 0, 0, 100));
-
-        ImGui::SetCursorPos(ImVec2(windowWidth / 2.0f - 150.0f, windowHeight / 2.0f - 50.0f));
-        ImGui::SetWindowFontScale(6.0f);
-        const char *text = "MISS!";
-        float textW = ImGui::CalcTextSize(text).x;
-        ImGui::SetCursorPosX((windowWidth - textW) * 0.5f);
-        ImGui::TextColored(ImVec4(1, 1, 1, 1), "%s", text);
-        ImGui::End();
-    }
-
-    // フェードイン/アウト画面遷移演出
-    if (transitionAlpha_ > 0.0f) {
-        ImGui::SetNextWindowPos(windowPos);
-        ImGui::SetNextWindowSize(ImVec2(windowWidth, windowHeight));
-        ImGui::Begin("TransitionOverlay", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoInputs);
-        ImDrawList *drawList = ImGui::GetWindowDrawList();
-        ImVec2 p = ImGui::GetWindowPos();
-        drawList->AddRectFilled(p, ImVec2(p.x + windowWidth, p.y + windowHeight), IM_COL32(0, 0, 0, static_cast<int>(transitionAlpha_ * 255.0f)));
-        ImGui::End();
-    }
 #endif
 }
 
@@ -497,13 +420,6 @@ void GameScene::UpdateEditor() {
     // GPUパーティクル (snow) の更新（エディタ停止中も画面右端から常時降らせる）
     if (effectManager_) {
         effectManager_->Update(dt, false, GetGameCamera());
-    }
-
-    // フェードイン演出 (エディタ停止中もフェードインさせる)
-    if (transitionAlpha_ > 0.0f) {
-        transitionAlpha_ -= dt * 1.5f;
-        if (transitionAlpha_ < 0.0f)
-            transitionAlpha_ = 0.0f;
     }
 
     // 録画状態のままエディタが停止した場合、確実に停止させて履歴に保存する

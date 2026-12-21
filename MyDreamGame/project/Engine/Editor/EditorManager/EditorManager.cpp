@@ -21,6 +21,7 @@
 #include "Editor/Model3DEditor/Model3DEditor.h"
 #include "Editor/Model3DEditor/Model3DEditorContext.h"
 #include "Editor/PostEffectEditor/PostEffectEditor.h"
+#include "Editor/FadeEditor/FadeEditor.h"
 #include "Editor/SpriteAnimationEditor/SpriteAnimationEditor.h"
 #include "Game2D/MapChip2D.h"
 #include "Game2D/Player/Player2D.h"
@@ -89,6 +90,8 @@ void EditorManager::Initialize(HWND hwnd, ID3D12Device *device, ID3D12CommandQue
     }
     postEffectEditor_ = std::make_unique<PostEffectEditor>();
     postEffectEditor_->Initialize();
+    fadeEditor_ = std::make_unique<FadeEditor>();
+    fadeEditor_->Initialize();
     spriteAnimEditor_ = std::make_unique<SpriteAnimationEditor>();
     spriteAnimEditor_->Initialize();
     animModelSelectModal_ = std::make_unique<ModelSelectModal>();
@@ -344,6 +347,7 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
     }
 
     if (postEffectEditor_) postEffectEditor_->Update(TimeManager::GetInstance().GetDeltaTime());
+    if (fadeEditor_) fadeEditor_->Update(TimeManager::GetInstance().GetUnscaledDeltaTime());
     if (spriteAnimEditor_) spriteAnimEditor_->Update(TimeManager::GetInstance().GetDeltaTime());
 
     // ライトエディター
@@ -393,6 +397,15 @@ void EditorManager::UpdateUI(ModelCommon *modelCommon, GameCamera *gameCamera, D
             if (postEffectEditor_) postEffectEditor_->DrawUI(&showPostEffect_);
         }
         ImGui::End();
+    }
+
+    // フェードエディター
+    if (showFadeEditor_ && fadeEditor_) {
+        if (fadeEditor_->IsShouldFocusWindow()) {
+            ImGui::SetNextWindowFocus();
+            fadeEditor_->SetShouldFocusWindow(false);
+        }
+        fadeEditor_->DrawUI(&showFadeEditor_);
     }
 
     // スプライトアニメーション

@@ -1,0 +1,68 @@
+{
+    "deathPickMode": "Sequential",
+    "presets": [
+        {
+            "angleDeg": 0.0,
+            "center": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                0.025282299146056175,
+                0.2505803108215332,
+                0.2939068078994751,
+                1.0
+            ],
+            "edgeColor": [
+                0.0,
+                0.7607843279838562,
+                0.8509804010391235,
+                0.7607843279838562
+            ],
+            "edgeWidth": 0.019999999552965164,
+            "fadeInDuration": 0.5,
+            "fadeInEasing": "OutCubic",
+            "fadeOutDuration": 0.44999998807907104,
+            "fadeOutEasing": "InOutCubic",
+            "holdDuration": 0.07999999821186066,
+            "name": "SceneIris",
+            "patternScale": 18.0,
+            "smoothness": 0.019999999552965164,
+            "tag": "Scene",
+            "type": "BlockDissolve",
+            "useUnscaledTime": true
+        },
+        {
+            "angleDeg": 0.0,
+            "center": [
+                0.5,
+                0.5
+            ],
+            "color": [
+                0.0,
+                0.0850965827703476,
+                0.24731183052062988,
+                1.0
+            ],
+            "edgeColor": [
+                0.003921568859368563,
+                0.3921568691730499,
+                0.3529411852359772,
+                1.0
+            ],
+            "edgeWidth": 0.03999999910593033,
+            "fadeInDuration": 0.20000000298023224,
+            "fadeInEasing": "InQuad",
+            "fadeOutDuration": 0.20000000298023224,
+            "fadeOutEasing": "OutQuad",
+            "holdDuration": 0.05000000074505806,
+            "name": "NewFade",
+            "patternScale": 18.0,
+            "smoothness": 0.029999999329447746,
+            "tag": "Death",
+            "type": "Iris",
+            "useUnscaledTime": true
+        }
+    ],
+    "version": 1
+}

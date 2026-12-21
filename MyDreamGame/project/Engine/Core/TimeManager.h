@@ -17,6 +17,7 @@ public:
         referenceTime_ = std::chrono::steady_clock::now();
         timeScale_ = 1.0f; // タイムスケールを初期化
         deltaTime_ = 0.0f;
+        unscaledDeltaTime_ = 0.0f;
     }
 
     void Update() {
@@ -28,8 +29,10 @@ public:
         // タイムスケールを適用したデルタタイムを計算
         if (useFixedTimeStep_) {
             // TASやリプレイの完全な再現性を保つため、固定フレームレート(60FPS)で更新する
-            deltaTime_ = (1.0f / 60.0f) * timeScale_;
+            unscaledDeltaTime_ = 1.0f / 60.0f;
+            deltaTime_ = unscaledDeltaTime_ * timeScale_;
         } else {
+            unscaledDeltaTime_ = rawDeltaTime;
             deltaTime_ = rawDeltaTime * timeScale_;
         }
     }
@@ -37,6 +40,11 @@ public:
     // タイムスケール適用済みのデルタタイムを取得
     float GetDeltaTime() const {
         return deltaTime_;
+    }
+
+    // タイムスケール非適用のデルタタイムを取得（フェードやUIアニメーション用）
+    float GetUnscaledDeltaTime() const {
+        return unscaledDeltaTime_;
     }
 
     // タイムスケールを設定する
@@ -63,6 +71,7 @@ private:
 
     std::chrono::steady_clock::time_point referenceTime_;
     float deltaTime_ = 0.0f;
+    float unscaledDeltaTime_ = 0.0f;
     float timeScale_ = 1.0f; // 時間の倍率
     bool useFixedTimeStep_ = true; // デフォルトでON (リプレイ完全同期のため)
 };

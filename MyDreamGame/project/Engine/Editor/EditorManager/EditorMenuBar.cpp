@@ -216,6 +216,7 @@ void EditorMenuBar::Draw(EditorManager* em, SceneManager* sceneManager, ModelCom
                 em->SaveSceneConfig();
             }
             if (ImGui::MenuItem("ポストエフェクト", nullptr, &em->showPostEffect_)) { em->SaveSceneConfig(); }
+            if (ImGui::MenuItem("フェードエディター", nullptr, &em->showFadeEditor_)) { em->SaveSceneConfig(); }
             if (ImGui::MenuItem("スプライトアニメーション", nullptr, &em->showSpriteAnimation_)) { em->SaveSceneConfig(); }
             if (ImGui::MenuItem("マップチップ画面", nullptr, &em->showMapEditor_)) {
                 if (em->showMapEditor_) {

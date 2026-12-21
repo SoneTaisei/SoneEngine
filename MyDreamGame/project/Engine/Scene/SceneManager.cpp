@@ -7,6 +7,7 @@
 #include "Resource/Sprite/SpriteCommon.h"
 #include "Resource/Model/ModelCommon.h"
 #include "Effect/ParticleCommon.h"
+#include "Effect/Fade/FadeController.h"
 #include "Editor/Model3DEditor/Model3DEditorContext.h"
 
 namespace {
@@ -35,10 +36,7 @@ void SceneManager::Update() {
         currentScene_->Update(this);
     }
 
-    // 2. フェード演出の更新（フェードアウト完了時にシーン遷移を行う）
-    UpdateFade();
-
-    // 3. 更新が終わった後、シーン遷移を処理する
+    // 2. 更新が終わった後、シーン遷移を処理する
     ProcessSceneTransition();
 }
 
@@ -91,18 +89,6 @@ void SceneManager::Draw2D() {
     if (currentScene_) {
         currentScene_->Draw2D();
     }
-
-    // 最前面にフェードオーバーレイを描画
-    if (fadeAlpha_ > 0.0f && spriteCommon_) {
-        EnsureFadeSprite();
-        if (fadeSprite_) {
-            spriteCommon_->PreDraw();
-            fadeSprite_->SetPosition({ 0.0f, 0.0f });
-            fadeSprite_->SetSize({ spriteCommon_->GetBaseWidth(), spriteCommon_->GetBaseHeight() });
-            fadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, fadeAlpha_ });
-            fadeSprite_->Draw();
-        }
-    }
 }
 
 void SceneManager::ChangeScene(std::unique_ptr<IScene> nextScene) {
@@ -110,9 +96,7 @@ void SceneManager::ChangeScene(std::unique_ptr<IScene> nextScene) {
 
     // 即時遷移が呼ばれた場合は進行中のフェードをリセットする
     fadeNextScene_.reset();
-    fadeState_ = FadeState::None;
-    fadeTimer_ = 0.0f;
-    fadeAlpha_ = 0.0f;
+    FadeController::GetInstance()->Stop();
 
     // currentScene_ が未設定の場合、即時適用して初期化する（アプリ層がシーン生成するため）
     if (!currentScene_) {
@@ -140,11 +124,32 @@ void SceneManager::ChangeScene(std::unique_ptr<IScene> nextScene) {
     }
 }
 
+void SceneManager::ChangeSceneWithFade(std::unique_ptr<IScene> nextScene) {
+    assert(nextScene);
+
+    auto* fadeCtrl = FadeController::GetInstance();
+    // すでにフェードアウト中（遷移予約済み）の場合は二重遷移を防止
+    if (fadeCtrl->IsFadingOut() || fadeNextScene_) {
+        return;
+    }
+
+    auto* presetMgr = FadePresetManager::GetInstance();
+    if (!currentScene_) {
+        ChangeScene(std::move(nextScene));
+        fadeCtrl->StartFadeInByTag("Scene", presetMgr->GetScenePickMode());
+        return;
+    }
+
+    fadeNextScene_ = std::move(nextScene);
+    fadeCtrl->PlayByTag("Scene", presetMgr->GetScenePickMode(), [this]() { CommitFadeSceneTransition(); });
+}
+
 void SceneManager::ChangeSceneWithFade(std::unique_ptr<IScene> nextScene, float duration) {
     assert(nextScene);
 
+    auto* fadeCtrl = FadeController::GetInstance();
     // すでにフェードアウト中（遷移予約済み）の場合は二重遷移を防止
-    if (fadeState_ == FadeState::FadeOut || fadeNextScene_) {
+    if (fadeCtrl->IsFadingOut() || fadeNextScene_) {
         return;
     }
 
@@ -158,76 +163,62 @@ void SceneManager::ChangeSceneWithFade(std::unique_ptr<IScene> nextScene, float 
     }
 
     fadeNextScene_ = std::move(nextScene);
-    fadeDuration_ = duration;
-    fadeTimer_ = 0.0f;
-    fadeAlpha_ = 0.0f;
-    fadeState_ = FadeState::FadeOut;
+    FadePreset preset;
+    if (const FadePreset* scenePreset = FadePresetManager::GetInstance()->PickByTag("Scene", FadePresetManager::GetInstance()->GetScenePickMode())) {
+        preset = *scenePreset;
+    }
+    preset.fadeOutDuration = duration;
+    preset.fadeInDuration = duration;
+    fadeCtrl->PlayPreset(preset, [this]() { CommitFadeSceneTransition(); });
+}
+
+void SceneManager::ChangeSceneWithFade(std::unique_ptr<IScene> nextScene, const std::string& presetName) {
+    assert(nextScene);
+
+    auto* fadeCtrl = FadeController::GetInstance();
+    if (fadeCtrl->IsFadingOut() || fadeNextScene_) {
+        return;
+    }
+
+    if (!currentScene_) {
+        ChangeScene(std::move(nextScene));
+        fadeCtrl->StartFadeIn(presetName);
+        return;
+    }
+
+    fadeNextScene_ = std::move(nextScene);
+    fadeCtrl->Play(presetName, [this]() { CommitFadeSceneTransition(); });
+}
+
+void SceneManager::StartFadeIn() {
+    fadeNextScene_.reset();
+    FadeController::GetInstance()->StartFadeInByTag("Scene", FadePresetManager::GetInstance()->GetScenePickMode());
 }
 
 void SceneManager::StartFadeIn(float duration) {
-    if (duration <= 0.0f) {
-        fadeState_ = FadeState::None;
-        fadeTimer_ = 0.0f;
-        fadeAlpha_ = 0.0f;
-        return;
-    }
-
     fadeNextScene_.reset();
-    fadeDuration_ = duration;
-    fadeTimer_ = 0.0f;
-    fadeAlpha_ = 1.0f;
-    fadeState_ = FadeState::FadeIn;
+    FadeController::GetInstance()->StartFadeInWithDuration(duration);
 }
 
-void SceneManager::UpdateFade() {
-    if (fadeState_ == FadeState::None) {
-        return;
-    }
-
-    float dt = TimeManager::GetInstance().GetDeltaTime();
-    fadeTimer_ += dt;
-    float t = (fadeDuration_ > 0.0f) ? std::clamp(fadeTimer_ / fadeDuration_, 0.0f, 1.0f) : 1.0f;
-
-    if (fadeState_ == FadeState::FadeOut) {
-        fadeAlpha_ = t;
-        if (t >= 1.0f) {
-            // 画面が完全に暗転したタイミングでシーンを切り替え、フェードインへ移行
-            if (fadeNextScene_) {
-                nextScene_ = std::move(fadeNextScene_);
-                ProcessSceneTransition();
-            }
-            fadeState_ = FadeState::FadeIn;
-            fadeTimer_ = 0.0f;
-            fadeAlpha_ = 1.0f;
-        }
-    } else if (fadeState_ == FadeState::FadeIn) {
-        fadeAlpha_ = 1.0f - t;
-        if (t >= 1.0f) {
-            fadeState_ = FadeState::None;
-            fadeTimer_ = 0.0f;
-            fadeAlpha_ = 0.0f;
-        }
-    }
+bool SceneManager::IsFading() const {
+    return FadeController::GetInstance()->IsFading();
 }
 
-void SceneManager::EnsureFadeSprite() {
-    if (fadeSprite_ || !spriteCommon_) {
-        return;
+bool SceneManager::IsFadingOut() const {
+    return FadeController::GetInstance()->IsFadingOut();
+}
+
+void SceneManager::CommitFadeSceneTransition() {
+    if (fadeNextScene_) {
+        nextScene_ = std::move(fadeNextScene_);
+        ProcessSceneTransition();
     }
-    uint32_t whiteTexHandle = TextureManager::GetInstance()->Load("resources/Sprite/Original/UI/white.png");
-    fadeSprite_ = std::make_unique<Sprite>();
-    fadeSprite_->Initialize(spriteCommon_, whiteTexHandle);
-    fadeSprite_->SetPosition({ 0.0f, 0.0f });
-    fadeSprite_->SetSize({ spriteCommon_->GetBaseWidth(), spriteCommon_->GetBaseHeight() });
-    fadeSprite_->SetColor({ 0.0f, 0.0f, 0.0f, fadeAlpha_ });
 }
 
 void SceneManager::PushScene(std::unique_ptr<IScene> nextScene) {
     assert(nextScene);
     fadeNextScene_.reset();
-    fadeState_ = FadeState::None;
-    fadeTimer_ = 0.0f;
-    fadeAlpha_ = 0.0f;
+    FadeController::GetInstance()->Stop();
     if (currentScene_) {
         currentScene_->OnExit(this);
         sceneStack_.push_back(std::move(currentScene_));
@@ -254,9 +245,7 @@ void SceneManager::PushScene(std::unique_ptr<IScene> nextScene) {
 void SceneManager::PopScene() {
     if (sceneStack_.empty()) return;
     fadeNextScene_.reset();
-    fadeState_ = FadeState::None;
-    fadeTimer_ = 0.0f;
-    fadeAlpha_ = 0.0f;
+    FadeController::GetInstance()->Stop();
 
     if (currentScene_) {
         currentScene_->OnExit(this);

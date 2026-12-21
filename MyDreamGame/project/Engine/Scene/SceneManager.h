@@ -28,10 +28,13 @@ public:
     IScene *GetCurrentScene() const { return currentScene_.get(); }
 
     void ChangeScene(std::unique_ptr<IScene> nextScene);
-    void ChangeSceneWithFade(std::unique_ptr<IScene> nextScene, float duration = 0.4f);
-    void StartFadeIn(float duration = 0.4f);
-    bool IsFading() const { return fadeState_ != FadeState::None; }
-    bool IsFadingOut() const { return fadeState_ == FadeState::FadeOut; }
+    void ChangeSceneWithFade(std::unique_ptr<IScene> nextScene);
+    void ChangeSceneWithFade(std::unique_ptr<IScene> nextScene, float duration);
+    void ChangeSceneWithFade(std::unique_ptr<IScene> nextScene, const std::string& presetName);
+    void StartFadeIn();
+    void StartFadeIn(float duration);
+    bool IsFading() const;
+    bool IsFadingOut() const;
     void PushScene(std::unique_ptr<IScene> nextScene);
     void PopScene();
     bool HasSceneStack() const { return !sceneStack_.empty(); }
@@ -77,14 +80,7 @@ public:
     void ClearData() { blackboard_.clear(); }
 
 private:
-    enum class FadeState {
-        None,
-        FadeOut,
-        FadeIn,
-    };
-
-    void UpdateFade();
-    void EnsureFadeSprite();
+    void CommitFadeSceneTransition();
 
     std::unique_ptr<IScene> currentScene_ = nullptr;
     
@@ -102,11 +98,6 @@ private:
     // データ共有用の辞書
     std::unordered_map<std::string, std::any> blackboard_;
 
-    // フェード演出用
-    std::unique_ptr<Sprite> fadeSprite_ = nullptr;
+    // フェード切り替え待ちの次シーン
     std::unique_ptr<IScene> fadeNextScene_ = nullptr;
-    FadeState fadeState_ = FadeState::None;
-    float fadeTimer_ = 0.0f;
-    float fadeDuration_ = 0.4f;
-    float fadeAlpha_ = 0.0f;
 };

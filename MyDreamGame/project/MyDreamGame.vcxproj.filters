@@ -519,11 +519,23 @@
     <ClCompile Include="Engine\Editor\Model3DEditor\PlacedObject3D.cpp">
       <Filter>Engine\Editor\Model3DEditor</Filter>
     </ClCompile>
+    <ClCompile Include="Engine\Editor\FadeEditor\FadeEditor.cpp">
+      <Filter>Engine\Editor\FadeEditor</Filter>
+    </ClCompile>
     <ClCompile Include="Engine\Editor\PostEffectEditor\PostEffectEditor.cpp">
       <Filter>Engine\Editor\PostEffectEditor</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Editor\SpriteAnimationEditor\SpriteAnimationEditor.cpp">
       <Filter>Engine\Editor\SpriteAnimationEditor</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Effect\Fade\FadeController.cpp">
+      <Filter>Engine\Effect\Fade</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Effect\Fade\FadePreset.cpp">
+      <Filter>Engine\Effect\Fade</Filter>
+    </ClCompile>
+    <ClCompile Include="Engine\Effect\Fade\FadeRenderer.cpp">
+      <Filter>Engine\Effect\Fade</Filter>
     </ClCompile>
     <ClCompile Include="Engine\Effect\GPUParticle\GPUParticleEmitter.cpp">
       <Filter>Engine\Effect\GPUParticle</Filter>
@@ -1073,11 +1085,26 @@
     <ClInclude Include="Engine\Editor\Model3DEditor\PlacedObject3D.h">
       <Filter>Engine\Editor\Model3DEditor</Filter>
     </ClInclude>
+    <ClInclude Include="Engine\Core\Utility\Easing.h">
+      <Filter>Engine\Core\Utility</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Editor\FadeEditor\FadeEditor.h">
+      <Filter>Engine\Editor\FadeEditor</Filter>
+    </ClInclude>
     <ClInclude Include="Engine\Editor\PostEffectEditor\PostEffectEditor.h">
       <Filter>Engine\Editor\PostEffectEditor</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Editor\SpriteAnimationEditor\SpriteAnimationEditor.h">
       <Filter>Engine\Editor\SpriteAnimationEditor</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\Fade\FadeController.h">
+      <Filter>Engine\Effect\Fade</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\Fade\FadePreset.h">
+      <Filter>Engine\Effect\Fade</Filter>
+    </ClInclude>
+    <ClInclude Include="Engine\Effect\Fade\FadeRenderer.h">
+      <Filter>Engine\Effect\Fade</Filter>
     </ClInclude>
     <ClInclude Include="Engine\Effect\GPUParticle\GPUParticleData.h">
       <Filter>Engine\Effect\GPUParticle</Filter>
@@ -1197,6 +1224,9 @@
     <Filter Include="Engine\Editor\Model3DEditor">
       <UniqueIdentifier>{ebe46459-1313-474d-b876-0cc7998b70dc}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Engine\Editor\FadeEditor">
+      <UniqueIdentifier>{24e77d19-6c2a-4b4e-8f5d-4a9c0f3e7b11}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Engine\Editor\PostEffectEditor">
       <UniqueIdentifier>{61d65ef4-4190-475c-8143-1b4135d8f4b6}</UniqueIdentifier>
     </Filter>
@@ -1208,6 +1238,9 @@
     </Filter>
     <Filter Include="Engine\Effect">
       <UniqueIdentifier>{c8611177-59c8-4169-bc36-924a68c3b998}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Engine\Effect\Fade">
+      <UniqueIdentifier>{d1a82e45-7b3f-48c9-9e12-6f4b3a2c8d55}</UniqueIdentifier>
     </Filter>
     <Filter Include="Engine\Effect\GPUParticle">
       <UniqueIdentifier>{55e65b10-8308-4b4d-8a1a-ea4d56fa9017}</UniqueIdentifier>

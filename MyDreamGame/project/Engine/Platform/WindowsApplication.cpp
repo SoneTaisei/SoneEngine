@@ -12,6 +12,8 @@
 #include "Editor/GPUParticle/GPUParticlePreviewScene.h"
 #endif
 #include "Effect/ParticleCommon.h"
+#include "Effect/Fade/FadeController.h"
+#include "Effect/Fade/FadePreset.h"
 #include "Graphics/Camera/DebugCamera.h"
 #include "Graphics/Camera/GameCamera.h"
 #ifdef USE_IMGUI
@@ -128,6 +130,10 @@ void WindowsApplication::Initialize() {
 
     // SceneManager初期化
     sceneManager_->Initialize();
+
+    // フェードプリセット・フェードコントローラー初期化
+    FadePresetManager::GetInstance()->Initialize();
+    FadeController::GetInstance()->Initialize(dxCommon_.get());
 
     // ParticleCommon の生成と初期化
     particleCommon_ = std::make_unique<ParticleCommon>();
@@ -436,6 +442,11 @@ void WindowsApplication::Update() {
 
     // 音声の更新処理（再生終了ボイスの破棄など）
     AudioManager::Update();
+
+    // フェード演出の進行更新（エディター停止中のプレビューとプレイ中の両方で動作）
+    FadeController::GetInstance()->Update(
+        TimeManager::GetInstance().GetUnscaledDeltaTime(),
+        TimeManager::GetInstance().GetDeltaTime());
 }
 
 void WindowsApplication::Draw() {
@@ -489,6 +500,7 @@ void WindowsApplication::Draw() {
     // （これにより、深度アウトラインやポストプロセスが文字の上に被って透けて見える現象を完全に防止）
     dxCommon_->PreDraw2D();
     sceneManager_->Draw2D();
+    FadeController::GetInstance()->Draw();
     dxCommon_->PostDraw2D();
 
     // 2. Swapchain（最終画面）への描画準備
@@ -554,6 +566,7 @@ void WindowsApplication::Finalize() {
 
     // 2. ゲーム層のマネージャー・共通部の解放
     // 下にいくほど「土台」に近いものを消す順番にする
+    FadeController::GetInstance()->Finalize();
     sceneManager_.reset();
     modelCommon_.reset(); // ★追加：Model共通部の実体を消す
 

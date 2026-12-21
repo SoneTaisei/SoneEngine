@@ -77,6 +77,7 @@ void EditorConfigManager::SaveSceneConfig(EditorManager *editor) {
             winObj["showHierarchy"] = vis.showHierarchy;
             winObj["showGameView"] = vis.showGameView;
             winObj["showPostEffect"] = vis.showPostEffect;
+            winObj["showFadeEditor"] = editor->showFadeEditor_;
             winObj["showSpriteAnimation"] = vis.showSpriteAnimation;
             winObj["showMapEditor"] = vis.showMapEditor;
             winObj["showMapSettings"] = vis.showMapSettings;
@@ -198,6 +199,8 @@ void EditorConfigManager::LoadSceneConfig(EditorManager *editor) {
                 vis.showGameView = winObj["showGameView"].get<bool>();
             if (winObj.contains("showPostEffect") && winObj["showPostEffect"].is_boolean())
                 vis.showPostEffect = winObj["showPostEffect"].get<bool>();
+            if (winObj.contains("showFadeEditor") && winObj["showFadeEditor"].is_boolean())
+                editor->showFadeEditor_ = winObj["showFadeEditor"].get<bool>();
             if (winObj.contains("showSpriteAnimation") && winObj["showSpriteAnimation"].is_boolean())
                 vis.showSpriteAnimation = winObj["showSpriteAnimation"].get<bool>();
             if (winObj.contains("showMapEditor") && winObj["showMapEditor"].is_boolean())
