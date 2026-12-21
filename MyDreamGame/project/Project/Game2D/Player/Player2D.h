@@ -71,6 +71,7 @@ public:
     void DisplayImGui() override;
 #ifdef USE_IMGUI
     void DisplayDashDistortionImGui();
+    void DisplayDeathParticleImGui();
 #endif
 
     // TODO: Mapは別途シーンかServiceLocator等から取得するように変更するまでの暫定

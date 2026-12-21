@@ -48,6 +48,7 @@ struct PlayerParams {
     float headOffsetY_ = 0.31f;
     float headWallOffsetX_ = 0.15f;
     float deathDuration_ = 0.175f;
+    std::string deathParticlePath_ = "resources/json/shared/Particle/dethParticle.json";
     float respawnDuration_ = 0.5f;
     float goalWaitTime_ = 2.0f;
     float runDustInterval_ = 0.1f;

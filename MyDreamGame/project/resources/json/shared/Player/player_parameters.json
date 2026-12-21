@@ -45,6 +45,7 @@
     "dashJumpWindow_": 0.15000000596046448,
     "dashSpeed_": 15.0,
     "deathDuration_": 0.17499999701976776,
+    "deathParticlePath_": "resources/json/shared/Particle/dethParticle.json",
     "goalWaitTime_": 2.0,
     "gravity_": -40.0,
     "groundAcceleration_": 140.0,

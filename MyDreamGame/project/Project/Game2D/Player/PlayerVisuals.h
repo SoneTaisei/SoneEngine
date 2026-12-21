@@ -59,10 +59,11 @@ public:
     void SpawnConfetti(const Vector3& pos);
     void SpawnDashRing(const Vector3& basePos, const Vector3& dashDir);
     void SpawnDashDistortion(const Vector3& basePos, const DashDistortionConfig& config);
+    void LoadDeathParticle(const std::string& filePath);
+    void SpawnDeathParticle(const Vector3& position);
     void ClearEffects();
 
     // 表示制御・カプセル化用メソッド
-    void SetDissolveThreshold(float threshold);
     void ResetRotation(float facingDirectionX);
     void ResetVisuals(const Vector3& position, const PlayerParams& params);
     void SyncTransform(const Vector3& position, const PlayerParams& params);
@@ -95,6 +96,7 @@ private:
     std::unique_ptr<PrimitiveObject> dustPrimitive_;
     std::unique_ptr<PrimitiveObject> confettiPrimitive_;
     std::unique_ptr<GPUParticleSystem> dashAuraParticle_;
+    std::unique_ptr<GPUParticleSystem> deathParticle_;
     std::unique_ptr<DashDistortionEffect> dashDistortionEffect_;
 
     std::vector<DustParticle> dustParticles_;

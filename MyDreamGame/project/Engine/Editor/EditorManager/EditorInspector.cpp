@@ -382,6 +382,10 @@ void EditorInspector::DrawGlobalSettings(EditorManager* em, SceneManager* sceneM
             if (ImGui::CollapsingHeader("ダッシュ歪み設定 (Dash Distortion)", ImGuiTreeNodeFlags_DefaultOpen)) {
                 player->DisplayDashDistortionImGui();
             }
+            ImGui::Spacing();
+            if (ImGui::CollapsingHeader("死亡パーティクル設定 (Death Particle)", ImGuiTreeNodeFlags_DefaultOpen)) {
+                player->DisplayDeathParticleImGui();
+            }
         }
     }
 }

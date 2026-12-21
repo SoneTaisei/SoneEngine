@@ -61,6 +61,7 @@ void PlayerConfig::Save(const PlayerParams& params, const std::string& filepath)
         j["colorDashed_"] = { params.colorDashed_.x, params.colorDashed_.y, params.colorDashed_.z, params.colorDashed_.w };
         
         j["deathDuration_"] = params.deathDuration_;
+        j["deathParticlePath_"] = params.deathParticlePath_;
         j["respawnDuration_"] = params.respawnDuration_;
         j["goalWaitTime_"] = params.goalWaitTime_;
         j["runDustInterval_"] = params.runDustInterval_;
@@ -168,6 +169,7 @@ void PlayerConfig::Load(PlayerParams& params, const std::string& filepath) {
         }
         
         if (j.contains("deathDuration_")) params.deathDuration_ = j["deathDuration_"];
+        if (j.contains("deathParticlePath_")) params.deathParticlePath_ = j["deathParticlePath_"];
         if (j.contains("respawnDuration_")) params.respawnDuration_ = j["respawnDuration_"];
         if (j.contains("goalWaitTime_")) params.goalWaitTime_ = j["goalWaitTime_"];
         if (j.contains("runDustInterval_")) params.runDustInterval_ = j["runDustInterval_"];

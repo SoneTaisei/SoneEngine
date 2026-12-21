@@ -353,15 +353,40 @@ void GPUParticleInspector::DrawPhysicsSection(GPUParticleEditorContext* context)
         if (ImGui::DragFloatRange2("初速 (Speed)", &data.initialSpeedMin, &data.initialSpeedMax, 0.1f, 0.0f, 200.0f, "Min: %.1f", "Max: %.1f")) {}
         if (ImGui::IsItemActivated()) context->PushUndoState("Change Speed");
 
-        // 主方向 & 散開角
-        float dir[3] = { data.initialVelocityDir.x, data.initialVelocityDir.y, data.initialVelocityDir.z };
-        if (ImGui::DragFloat3("射出主方向", dir, 0.05f, -1.0f, 1.0f, "%.2f")) {
-            data.initialVelocityDir = { dir[0], dir[1], dir[2] };
+        // 射出モード
+        int velModeIdx = static_cast<int>(data.velocityMode);
+        const char* velModeNames[] = { "ランダム散開 (Random Spread)", "均等放射 (Radial 2D)" };
+        if (ImGui::Combo("射出モード", &velModeIdx, velModeNames, IM_ARRAYSIZE(velModeNames))) {
+            context->PushUndoState("Change Velocity Mode");
+            data.velocityMode = static_cast<GPUParticleVelocityMode>(velModeIdx);
         }
-        if (ImGui::IsItemActivated()) context->PushUndoState("Change Velocity Dir");
 
-        if (ImGui::DragFloat("散開角度 (Spread)", &data.velocitySpread, 0.5f, 0.0f, 180.0f, "%.1f°")) {}
-        if (ImGui::IsItemActivated()) context->PushUndoState("Change Spread");
+        if (data.velocityMode == GPUParticleVelocityMode::Radial2D) {
+            int planeIdx = static_cast<int>(data.radialPlane);
+            const char* planeNames[] = { "XY平面 (正面 / 2D)", "XZ平面 (水平)", "YZ平面 (側面)" };
+            if (ImGui::Combo("放射平面", &planeIdx, planeNames, IM_ARRAYSIZE(planeNames))) {
+                context->PushUndoState("Change Radial Plane");
+                data.radialPlane = static_cast<GPUParticleRadialPlane>(planeIdx);
+            }
+
+            if (ImGui::DragInt("分割数 (0=バースト数自動)", &data.radialCount, 1, 0, 128)) {
+                if (data.radialCount < 0) data.radialCount = 0;
+            }
+            if (ImGui::IsItemActivated()) context->PushUndoState("Change Radial Count");
+
+            if (ImGui::DragFloat("開始角度オフセット", &data.radialAngleOffset, 1.0f, -360.0f, 360.0f, "%.1f°")) {}
+            if (ImGui::IsItemActivated()) context->PushUndoState("Change Radial Angle Offset");
+        } else {
+            // 主方向 & 散開角
+            float dir[3] = { data.initialVelocityDir.x, data.initialVelocityDir.y, data.initialVelocityDir.z };
+            if (ImGui::DragFloat3("射出主方向", dir, 0.05f, -1.0f, 1.0f, "%.2f")) {
+                data.initialVelocityDir = { dir[0], dir[1], dir[2] };
+            }
+            if (ImGui::IsItemActivated()) context->PushUndoState("Change Velocity Dir");
+
+            if (ImGui::DragFloat("散開角度 (Spread)", &data.velocitySpread, 0.5f, 0.0f, 180.0f, "%.1f°")) {}
+            if (ImGui::IsItemActivated()) context->PushUndoState("Change Spread");
+        }
 
         // 重力 & 空気抵抗
         if (ImGui::DragFloat("重力 (Gravity Y)", &data.gravity, 0.1f, -100.0f, 100.0f, "%.2f m/s²")) {}

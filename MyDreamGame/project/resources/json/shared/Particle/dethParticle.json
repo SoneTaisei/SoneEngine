@@ -1,23 +1,23 @@
 {
-    "duration": 1.5,
+    "duration": 1.2000000476837158,
     "emitters": [
         {
             "billboardType": 1,
             "blendMode": 2,
             "bursts": [
                 {
-                    "count": 20,
+                    "count": 1,
                     "time": 0.0
                 }
             ],
             "colorKeys": [],
             "drag": 0.0,
-            "duration": 2.0,
+            "duration": 1.2000000476837158,
             "enabled": true,
             "endColor": [
                 1.0,
-                0.20000000298023224,
-                0.0,
+                0.4000000059604645,
+                0.6499999761581421,
                 0.0
             ],
             "endScaleFactor": 0.0,
@@ -33,35 +33,38 @@
                 0.0
             ],
             "initialScaleMax": [
-                0.800000011920929,
-                0.800000011920929,
-                0.800000011920929
+                1.2000000476837158,
+                1.2000000476837158,
+                1.2000000476837158
             ],
             "initialScaleMin": [
-                0.4000000059604645,
-                0.4000000059604645,
-                0.4000000059604645
+                1.2000000476837158,
+                1.2000000476837158,
+                1.2000000476837158
             ],
-            "initialSpeedMax": 3.0,
-            "initialSpeedMin": 1.0,
+            "initialSpeedMax": 0.0,
+            "initialSpeedMin": 0.0,
             "initialVelocityDir": [
                 0.0,
                 1.0,
                 0.0
             ],
             "isLoop": true,
-            "lifetimeMax": 1.5,
-            "lifetimeMin": 0.800000011920929,
-            "maxParticles": 20,
+            "lifetimeMax": 0.15000000596046448,
+            "lifetimeMin": 0.15000000596046448,
+            "maxParticles": 1,
             "modelPath": "resources/Object/Original/sphere/sphere.obj",
             "name": "Flash",
             "orbitAxis": [
                 0.0,
-                1.0,
-                0.0
+                0.0,
+                1.0
             ],
             "orbitalSpeed": 0.0,
-            "psPath": "resources/shaders/Particle.PS.hlsl",
+            "psPath": "resources/shaders/ParticleSolidCircle.PS.hlsl",
+            "radialAngleOffset": 0.0,
+            "radialCount": 8,
+            "radialPlane": 0,
             "renderType": 0,
             "rotateSpeedMax": [
                 0.0,
@@ -82,18 +85,118 @@
             "shapeConeAngle": 30.0,
             "shapeConeRadius": 0.5,
             "shapeRadius": 1.0,
-            "spawnRate": 20.0,
+            "spawnRate": 0.0,
             "startColor": [
                 1.0,
-                0.800000011920929,
-                0.30000001192092896,
+                1.0,
+                1.0,
                 1.0
             ],
             "startDelay": 0.0,
             "stretchFactor": 0.10000000149011612,
-            "texturePath": "resources/Sprite/School/circle.png",
+            "texturePath": "white",
             "useColorGradient": false,
-            "velocitySpread": 180.0,
+            "velocityMode": 0,
+            "velocitySpread": 0.0,
+            "vsPath": "resources/shaders/Particle.VS.hlsl"
+        },
+        {
+            "billboardType": 1,
+            "blendMode": 1,
+            "bursts": [
+                {
+                    "count": 8,
+                    "time": 0.0
+                }
+            ],
+            "colorKeys": [],
+            "drag": 6.0,
+            "duration": 1.2000000476837158,
+            "enabled": true,
+            "endColor": [
+                0.3490196168422699,
+                0.9372549057006836,
+                1.0,
+                0.0
+            ],
+            "endScaleFactor": 0.0,
+            "gravity": 0.0,
+            "initialRotateMax": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "initialRotateMin": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "initialScaleMax": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "initialScaleMin": [
+                0.5,
+                0.5,
+                0.5
+            ],
+            "initialSpeedMax": 16.0,
+            "initialSpeedMin": 16.0,
+            "initialVelocityDir": [
+                0.0,
+                1.0,
+                0.0
+            ],
+            "isLoop": true,
+            "lifetimeMax": 0.5,
+            "lifetimeMin": 0.5,
+            "maxParticles": 16,
+            "modelPath": "resources/Object/Original/sphere/sphere.obj",
+            "name": "BurstCircles",
+            "orbitAxis": [
+                0.0,
+                0.0,
+                1.0
+            ],
+            "orbitalSpeed": 180.0,
+            "psPath": "resources/shaders/ParticleSolidCircle.PS.hlsl",
+            "radialAngleOffset": 0.0,
+            "radialCount": 8,
+            "radialPlane": 0,
+            "renderType": 0,
+            "rotateSpeedMax": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "rotateSpeedMin": [
+                0.0,
+                0.0,
+                0.0
+            ],
+            "shape": 0,
+            "shapeBoxSize": [
+                1.0,
+                1.0,
+                1.0
+            ],
+            "shapeConeAngle": 30.0,
+            "shapeConeRadius": 0.5,
+            "shapeRadius": 1.0,
+            "spawnRate": 0.0,
+            "startColor": [
+                0.3500000238418579,
+                0.9370968341827393,
+                1.0,
+                1.0
+            ],
+            "startDelay": 0.03999999910593033,
+            "stretchFactor": 0.10000000149011612,
+            "texturePath": "white",
+            "useColorGradient": false,
+            "velocityMode": 1,
+            "velocitySpread": 0.0,
             "vsPath": "resources/shaders/Particle.VS.hlsl"
         }
     ],

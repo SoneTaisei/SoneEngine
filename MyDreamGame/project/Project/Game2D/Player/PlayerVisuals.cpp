@@ -8,9 +8,9 @@
 #include "Effect/ParticleCommon.h"
 #include "Core/Utility/TransformFunctions.h"
 #include "Core/MathConstants.h"
+#include "Editor/Replay/ReplayManager.h"
 #ifdef USE_IMGUI
 #include "Editor/EditorManager.h"
-#include "Editor/Replay/ReplayManager.h"
 #endif
 #include <random>
 #include <cmath>
@@ -82,6 +82,9 @@ void PlayerVisuals::Initialize(ID3D12Device* device, Primitive* boxPrimitive, Pr
         dashAuraParticle_->SetIsLoop(true);
         dashAuraParticle_->Play();
     }
+
+    deathParticle_ = std::make_unique<GPUParticleSystem>();
+    deathParticle_->Initialize(device);
 
     dashDistortionEffect_ = std::make_unique<DashDistortionEffect>();
 }
@@ -412,6 +415,11 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
         }
     }
 
+    if (deathParticle_ && (deathParticle_->IsPlaying() || deathParticle_->GetTotalActiveParticles() > 0)) {
+        float deathParticleDt = ReplayManager::GetInstance()->IsPlaying() ? deltaTime : TimeManager::GetInstance().GetUnscaledDeltaTime();
+        deathParticle_->Update(deathParticleDt);
+    }
+
     if (dashDistortionEffect_) {
         dashDistortionEffect_->SetPlayerPosition(state.position_);
         dashDistortionEffect_->Update(deltaTime);
@@ -419,59 +427,7 @@ void PlayerVisuals::Update(const PlayerState& state, const PlayerParams& params,
 }
 
 void PlayerVisuals::Draw(const PlayerState& state, const PlayerParams& params) {
-    if (state.isDead_ && primitiveObj_) {
-        // メインオブジェクトを描画せず、6x6のブロックに対してゴースト描画する
-        primitiveObj_->ResetGhostIndex();
-        float dissolveProgress = state.deathTimer_ / params.deathDuration_;
-        
-        for (int y = 0; y < 6; ++y) {
-            for (int x = 0; x < 6; ++x) {
-                float bx = (float)x;
-                float by = (float)(5 - y);
-                // シェーダーと同じ乱数計算をCPUで行う
-                float dot_val = bx * 12.9898f + by * 78.233f;
-                float s = std::sin(dot_val);
-                float n = s * 43758.5453f;
-                n = n - std::floor(n);
-                
-                float cellW = (params.halfWidth_ * 2.0f) / 6.0f;
-                float cellH = (params.halfHeight_ * 2.0f) / 6.0f;
-                float offsetX = -params.halfWidth_ + cellW * 0.5f + cellW * x;
-                float offsetY = -params.halfHeight_ + cellH * 0.5f + cellH * y;
-                
-                EulerTransform ghostTransform;
-                ghostTransform.scale = { cellW, cellH, 1.0f };
-                ghostTransform.rotate = {0.0f, 0.0f, 0.0f};
-                
-                Vector3 basePos = state.position_;
-                basePos.x += offsetX;
-                basePos.y += offsetY;
-                
-                Material ghostMat = primitiveObj_->GetMaterial();
-                ghostMat.dissolveThreshold = 0.0f; // ゴースト自体はディゾルブさせない
-                
-                if (dissolveProgress > n) {
-                    // ディゾルブ時間を超えたブロックは上に飛んでいく
-                    float timeSinceDissolve = (dissolveProgress - n) * params.deathDuration_;
-                    basePos.y += timeSinceDissolve * 10.0f; 
-                    ghostTransform.rotate.z = timeSinceDissolve * 15.0f; // 回転を加える
-                    
-                    // 徐々に小さくする
-                    float shrink = 1.0f - (timeSinceDissolve / 0.1f);
-                    if (shrink < 0.0f) shrink = 0.0f;
-                    ghostTransform.scale.x *= shrink;
-                    ghostTransform.scale.y *= shrink;
-                    ghostMat.color.w *= shrink; // 透明度も下げる
-                }
-                
-                if (ghostTransform.scale.x > 0.0f) {
-                    ghostTransform.translate = basePos;
-                    // DrawGhostは内部的に引数無しのGetCommandListを使っている想定
-                    primitiveObj_->DrawGhost(ghostTransform, ghostMat);
-                }
-            }
-        }
-    } else if (!state.isDead_ && primitiveObj_) {
+    if (!state.isDead_ && primitiveObj_) {
         if (modelObj_) {
             modelObj_->Draw();
         } else {
@@ -540,8 +496,8 @@ void PlayerVisuals::Draw(const PlayerState& state, const PlayerParams& params) {
         }
     }
 
-    // DashAura GPUパーティクルの描画（ダッシュゲージ未使用時に発生中）
-    if (dashAuraParticle_ && (dashAuraParticle_->IsPlaying() || dashAuraParticle_->GetTotalActiveParticles() > 0)) {
+    auto drawGpuParticle = [](GPUParticleSystem* particleSystem) {
+        if (!particleSystem || (!particleSystem->IsPlaying() && particleSystem->GetTotalActiveParticles() == 0)) return;
         bool canDrawEffect = true;
 #ifdef USE_IMGUI
         canDrawEffect = EditorManager::IsShowEffects() || EditorManager::IsPlaying() || ReplayManager::GetInstance()->IsPlaying();
@@ -555,10 +511,16 @@ void PlayerVisuals::Draw(const PlayerState& state, const PlayerParams& params) {
                 Matrix4x4 viewProj = TransformFunctions::Multiply(cameraMgr->GetViewMatrix(), cameraMgr->GetProjectionMatrix());
                 Matrix4x4 camMat = TransformFunctions::Inverse(cameraMgr->GetViewMatrix());
                 ModelManager* modelMgr = ModelManager::GetInstance();
-                dashAuraParticle_->Draw(commandList, viewProj, camMat, particleCommon, modelMgr);
+                particleSystem->Draw(commandList, viewProj, camMat, particleCommon, modelMgr);
             }
         }
-    }
+    };
+
+    // DashAura GPUパーティクルの描画（ダッシュゲージ未使用時に発生中）
+    drawGpuParticle(dashAuraParticle_.get());
+
+    // 死亡時GPUパーティクルの描画
+    drawGpuParticle(deathParticle_.get());
 
     if (dashDistortionEffect_) {
         bool canDrawEffect = true;
@@ -737,6 +699,25 @@ void PlayerVisuals::SpawnDashDistortion(const Vector3& basePos, const DashDistor
     }
 }
 
+void PlayerVisuals::LoadDeathParticle(const std::string& filePath) {
+    if (!deathParticle_ || filePath.empty()) return;
+    if (deathParticle_->LoadFromFile(filePath)) {
+        // ゲーム内では1回のみ再生させたいためシステムおよび各エミッターのループを無効化する
+        deathParticle_->SetIsLoop(false);
+        for (size_t i = 0; i < deathParticle_->GetEmitterCount(); ++i) {
+            if (auto* emitter = deathParticle_->GetEmitter(i)) {
+                emitter->SetIsLoop(false);
+            }
+        }
+    }
+}
+
+void PlayerVisuals::SpawnDeathParticle(const Vector3& position) {
+    if (deathParticle_) {
+        deathParticle_->PlayAt(position);
+    }
+}
+
 void PlayerVisuals::ClearEffects() {
     dustParticles_.clear();
     confettiParticles_.clear();
@@ -744,14 +725,12 @@ void PlayerVisuals::ClearEffects() {
     if (dashAuraParticle_) {
         dashAuraParticle_->Restart();
     }
+    if (deathParticle_) {
+        deathParticle_->Restart();
+        deathParticle_->Pause();
+    }
     if (dashDistortionEffect_) {
         dashDistortionEffect_->Reset();
-    }
-}
-
-void PlayerVisuals::SetDissolveThreshold(float threshold) {
-    if (primitiveObj_) {
-        primitiveObj_->SetDissolveThreshold(threshold);
     }
 }
 

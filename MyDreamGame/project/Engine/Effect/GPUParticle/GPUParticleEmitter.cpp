@@ -88,6 +88,7 @@ void GPUParticleEmitter::ReallocateGpuResources(ID3D12Device* device, uint32_t m
 void GPUParticleEmitter::Reset() {
     systemTime_ = 0.0f;
     spawnTimer_ = 0.0f;
+    radialSpawnIndex_ = 0;
     numActiveParticles_ = 0;
     burstTriggered_.assign(data_.bursts.size(), false);
 }
@@ -96,6 +97,7 @@ void GPUParticleEmitter::OnLoopCycle() {
     if (!data_.isLoop) return; // エミッター自身が非ループ設定の場合は周回時にも再発火させない
     systemTime_ = 0.0f;
     spawnTimer_ = 0.0f;
+    radialSpawnIndex_ = 0;
     burstTriggered_.assign(data_.bursts.size(), false);
     // ※ numActiveParticles_ はリセットしない！既存の生存パーティクルをシームレスに継続描画・更新させる
 }
@@ -113,11 +115,11 @@ void GPUParticleEmitter::SetCurrentTime(float t) {
 
 void GPUParticleEmitter::EmitBurst(uint32_t count) {
     for (uint32_t i = 0; i < count; ++i) {
-        SpawnParticle();
+        SpawnParticle(i, count);
     }
 }
 
-void GPUParticleEmitter::SpawnParticle() {
+void GPUParticleEmitter::SpawnParticle(uint32_t burstIndex, uint32_t burstTotal) {
     if (numActiveParticles_ >= data_.maxParticles || numActiveParticles_ >= allocatedCapacity_ || numActiveParticles_ >= particles_.size()) return;
 
     GPUParticleInstance& p = particles_[numActiveParticles_];
@@ -134,30 +136,55 @@ void GPUParticleEmitter::SpawnParticle() {
     p.position = { pos.x + position_.x, pos.y + position_.y, pos.z + position_.z };
 
     // 2. 速度ベクトル
-    Vector3 baseDir = data_.initialVelocityDir;
-    float len = std::sqrt(baseDir.x * baseDir.x + baseDir.y * baseDir.y + baseDir.z * baseDir.z);
-    if (len > 0.0001f) {
-        baseDir = { baseDir.x / len, baseDir.y / len, baseDir.z / len };
+    Vector3 finalDir = { 0.0f, 1.0f, 0.0f };
+    if (data_.velocityMode == GPUParticleVelocityMode::Radial2D) {
+        // 指定平面上の等角度・固定放射
+        uint32_t divCount = (data_.radialCount > 0)
+            ? static_cast<uint32_t>(data_.radialCount)
+            : (burstTotal > 0 ? burstTotal : 8u);
+        uint32_t index = (burstTotal > 0) ? burstIndex : (radialSpawnIndex_++);
+        float angleStepDeg = 360.0f / static_cast<float>(divCount);
+        float angleRad = (data_.radialAngleOffset + angleStepDeg * static_cast<float>(index % divCount)) * MathConstants::kDegToRad;
+        float cosA = std::cos(angleRad);
+        float sinA = std::sin(angleRad);
+
+        switch (data_.radialPlane) {
+        case GPUParticleRadialPlane::XY:
+            finalDir = { cosA, sinA, 0.0f };
+            break;
+        case GPUParticleRadialPlane::XZ:
+            finalDir = { cosA, 0.0f, sinA };
+            break;
+        case GPUParticleRadialPlane::YZ:
+            finalDir = { 0.0f, cosA, sinA };
+            break;
+        }
     } else {
-        baseDir = { 0.0f, 1.0f, 0.0f };
-    }
+        Vector3 baseDir = data_.initialVelocityDir;
+        float len = std::sqrt(baseDir.x * baseDir.x + baseDir.y * baseDir.y + baseDir.z * baseDir.z);
+        if (len > 0.0001f) {
+            baseDir = { baseDir.x / len, baseDir.y / len, baseDir.z / len };
+        } else {
+            baseDir = { 0.0f, 1.0f, 0.0f };
+        }
 
-    // 散開角度
-    float spreadRad = data_.velocitySpread * MathConstants::kDegToRad;
-    Vector3 randDir = { distMinus1To1(randomEngine_), distMinus1To1(randomEngine_), distMinus1To1(randomEngine_) };
-    float rLen = std::sqrt(randDir.x * randDir.x + randDir.y * randDir.y + randDir.z * randDir.z);
-    if (rLen > 0.0001f) {
-        randDir = { randDir.x / rLen, randDir.y / rLen, randDir.z / rLen };
-    }
+        // 散開角度
+        float spreadRad = data_.velocitySpread * MathConstants::kDegToRad;
+        Vector3 randDir = { distMinus1To1(randomEngine_), distMinus1To1(randomEngine_), distMinus1To1(randomEngine_) };
+        float rLen = std::sqrt(randDir.x * randDir.x + randDir.y * randDir.y + randDir.z * randDir.z);
+        if (rLen > 0.0001f) {
+            randDir = { randDir.x / rLen, randDir.y / rLen, randDir.z / rLen };
+        }
 
-    float spreadAmount = std::sin(spreadRad * 0.5f);
-    Vector3 finalDir = {
-        baseDir.x * (1.0f - spreadAmount) + randDir.x * spreadAmount,
-        baseDir.y * (1.0f - spreadAmount) + randDir.y * spreadAmount,
-        baseDir.z * (1.0f - spreadAmount) + randDir.z * spreadAmount
-    };
-    float fLen = std::sqrt(finalDir.x * finalDir.x + finalDir.y * finalDir.y + finalDir.z * finalDir.z);
-    if (fLen > 0.0001f) finalDir = { finalDir.x / fLen, finalDir.y / fLen, finalDir.z / fLen };
+        float spreadAmount = std::sin(spreadRad * 0.5f);
+        finalDir = {
+            baseDir.x * (1.0f - spreadAmount) + randDir.x * spreadAmount,
+            baseDir.y * (1.0f - spreadAmount) + randDir.y * spreadAmount,
+            baseDir.z * (1.0f - spreadAmount) + randDir.z * spreadAmount
+        };
+        float fLen = std::sqrt(finalDir.x * finalDir.x + finalDir.y * finalDir.y + finalDir.z * finalDir.z);
+        if (fLen > 0.0001f) finalDir = { finalDir.x / fLen, finalDir.y / fLen, finalDir.z / fLen };
+    }
 
     float speed = data_.initialSpeedMin + (data_.initialSpeedMax - data_.initialSpeedMin) * dist01(randomEngine_);
     p.velocity = { finalDir.x * speed, finalDir.y * speed, finalDir.z * speed };

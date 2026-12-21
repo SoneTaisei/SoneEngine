@@ -182,6 +182,7 @@ void GPUParticleEditorContext::ScanAvailableShaders() {
     availablePsShaders_.push_back("resources/shaders/ParticleJewelry.PS.hlsl");
     availablePsShaders_.push_back("resources/shaders/ParticleGlow.PS.hlsl");
     availablePsShaders_.push_back("resources/shaders/ParticleDissolve.PS.hlsl");
+    availablePsShaders_.push_back("resources/shaders/ParticleSolidCircle.PS.hlsl");
 
     namespace fs = std::filesystem;
     try {

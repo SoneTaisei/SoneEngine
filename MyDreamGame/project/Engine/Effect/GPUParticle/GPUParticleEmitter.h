@@ -57,7 +57,7 @@ public:
 
 private:
     void ReallocateGpuResources(ID3D12Device *device, uint32_t maxCount);
-    void SpawnParticle();
+    void SpawnParticle(uint32_t burstIndex = 0, uint32_t burstTotal = 0);
     void TransferToGPU(const Matrix4x4 &viewProjection, const Matrix4x4 &cameraMatrix);
     Vector4 EvaluateColor(const GPUParticleInstance &p, float normalizedTime) const;
     void UpdateShapeStrategy();
@@ -73,6 +73,7 @@ private:
 
     float systemTime_ = 0.0f;
     float spawnTimer_ = 0.0f;
+    uint32_t radialSpawnIndex_ = 0;
     std::vector<bool> burstTriggered_;
 
     // GPU Instancing バッファ

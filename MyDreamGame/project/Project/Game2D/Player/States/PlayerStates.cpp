@@ -113,15 +113,10 @@ void PlayerDeadState::Enter(Player2D* player) {
 void PlayerDeadState::Update(Player2D* player, MapChip2D& map, float deltaTime) {
     const auto& state_ = player->GetState();
     const auto& params_ = player->GetParams();
-    auto& visuals_ = player->GetVisuals();
 
     if (!fadeTriggered_) {
         // ノックバック物理挙動と死亡タイマー加算
         player->UpdateDeathKnockback(deltaTime);
-
-        // ディゾルブ演出の進行
-        float t = (std::min)(player->GetDeathTimer() / params_.deathDuration_, 1.0f);
-        visuals_.SetDissolveThreshold(t);
 
         if (player->GetDeathTimer() >= params_.deathDuration_) {
             if (ReplayManager::GetInstance()->IsPlaying()) {
@@ -192,7 +187,7 @@ void PlayerDeadState::Update(Player2D* player, MapChip2D& map, float deltaTime) 
 }
 
 void PlayerDeadState::Exit(Player2D* player) {
-    player->GetVisuals().SetDissolveThreshold(0.0f);
+    (void)player;
     TimeManager::GetInstance().SetTimeScale(1.0f); // スローモーション解除
 }
 

@@ -30,6 +30,19 @@ enum class GPUParticleSpawnShape {
     Ring   = 4  // リング
 };
 
+// 射出方向モード
+enum class GPUParticleVelocityMode {
+    RandomSpread = 0, // 従来のランダム散開
+    Radial2D     = 1  // 指定平面上の等角度・固定放射
+};
+
+// 均等放射の基準平面
+enum class GPUParticleRadialPlane {
+    XY = 0, // XY平面（画面正面向け）
+    XZ = 1, // XZ平面（水平向け）
+    YZ = 2  // YZ平面（側面向け）
+};
+
 // バースト設定
 struct GPUParticleBurst {
     float time = 0.0f;       // 発火タイミング（秒）
@@ -86,6 +99,10 @@ struct GPUParticleEmitterData {
     float lifetimeMax = 2.0f;
 
     // 速度・運動
+    GPUParticleVelocityMode velocityMode = GPUParticleVelocityMode::RandomSpread;
+    GPUParticleRadialPlane radialPlane = GPUParticleRadialPlane::XY;
+    int radialCount = 8;            // 均等放射の分割数（0以下でバースト数に自動追従）
+    float radialAngleOffset = 0.0f; // 均等放射の開始角度オフセット（度数法）
     float initialSpeedMin = 1.0f;
     float initialSpeedMax = 3.0f;
     Vector3 initialVelocityDir = { 0.0f, 1.0f, 0.0f }; // 主方向
@@ -177,6 +194,10 @@ inline void to_json(nlohmann::json& j, const GPUParticleEmitterData& e) {
         {"lifetimeMax", e.lifetimeMax},
         {"initialSpeedMin", e.initialSpeedMin},
         {"initialSpeedMax", e.initialSpeedMax},
+        {"velocityMode", static_cast<int>(e.velocityMode)},
+        {"radialPlane", static_cast<int>(e.radialPlane)},
+        {"radialCount", e.radialCount},
+        {"radialAngleOffset", e.radialAngleOffset},
         {"initialVelocityDir", {e.initialVelocityDir.x, e.initialVelocityDir.y, e.initialVelocityDir.z}},
         {"velocitySpread", e.velocitySpread},
         {"gravity", e.gravity},
@@ -232,6 +253,10 @@ inline void from_json(const nlohmann::json& j, GPUParticleEmitterData& e) {
     if (j.contains("lifetimeMax")) e.lifetimeMax = j.at("lifetimeMax").get<float>();
     if (j.contains("initialSpeedMin")) e.initialSpeedMin = j.at("initialSpeedMin").get<float>();
     if (j.contains("initialSpeedMax")) e.initialSpeedMax = j.at("initialSpeedMax").get<float>();
+    if (j.contains("velocityMode")) e.velocityMode = static_cast<GPUParticleVelocityMode>(j.at("velocityMode").get<int>());
+    if (j.contains("radialPlane")) e.radialPlane = static_cast<GPUParticleRadialPlane>(j.at("radialPlane").get<int>());
+    if (j.contains("radialCount")) e.radialCount = j.at("radialCount").get<int>();
+    if (j.contains("radialAngleOffset")) e.radialAngleOffset = j.at("radialAngleOffset").get<float>();
     if (j.contains("initialVelocityDir") && j["initialVelocityDir"].size() >= 3) {
         e.initialVelocityDir = { j["initialVelocityDir"][0], j["initialVelocityDir"][1], j["initialVelocityDir"][2] };
     }

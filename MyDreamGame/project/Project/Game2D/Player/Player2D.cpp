@@ -83,6 +83,11 @@ void Player2D::StartDeathSequence(bool isFallDeath) {
         state_.velocity_ = {state_.velocity_.x > 0.0f ? -2.5f : (state_.velocity_.x < 0.0f ? 2.5f : -2.5f), 4.0f, 0.0f};
         TimeManager::GetInstance().SetTimeScale(0.3f); // スローモーション
     }
+
+#ifdef USE_IMGUI
+    visuals_.LoadDeathParticle(params_.deathParticlePath_);
+#endif
+    visuals_.SpawnDeathParticle(state_.position_);
 }
 
 void Player2D::UpdateDeathKnockback(float deltaTime) {
@@ -216,6 +221,7 @@ void Player2D::Initialize() {
 
     Log("Player2D::Initialize: Init Visuals\n");
     visuals_.Initialize(device.Get(), boxPrimitive, ringPrimitive, texHandle, playerModel);
+    visuals_.LoadDeathParticle(params_.deathParticlePath_);
 
     // 初期ステートの設定（ポリモーフィズム）
     ChangeState(std::make_unique<PlayerNormalState>());
@@ -434,6 +440,8 @@ void Player2D::DisplayImGui() {
             ImGui::DragFloat("リスポーン時間", &params_.respawnDuration_, 0.01f, 0.0f, 5.0f);
             ImGui::DragFloat("ゴール待機時間", &params_.goalWaitTime_, 0.01f, 0.0f, 10.0f);
             ImGui::DragFloat3("ツタ掴まりオフセット (前後/上下/奥行)", &params_.vineHoldOffset_.x, 0.01f, -3.0f, 3.0f);
+            ImGui::Separator();
+            DisplayDeathParticleImGui();
             ImGui::TreePop();
         }
 
@@ -504,6 +512,88 @@ void Player2D::DisplayDashDistortionImGui() {
         std::filesystem::create_directories("resources/json/shared/Player");
         PlayerConfig::Save(params_, "resources/json/shared/Player/player_parameters.json");
     }
+    ImGui::PopID();
+}
+
+void Player2D::DisplayDeathParticleImGui() {
+    ImGui::PushID("DeathParticle");
+
+    static std::vector<std::string> sParticleFiles;
+    static bool sScannedOnce = false;
+    auto scanFiles = [&]() {
+        sParticleFiles.clear();
+        namespace fs = std::filesystem;
+        try {
+            const std::string particleDir = "resources/json/shared/Particle";
+            if (fs::exists(particleDir)) {
+                for (const auto& entry : fs::directory_iterator(particleDir)) {
+                    if (entry.is_regular_file() && entry.path().extension() == ".json") {
+                        sParticleFiles.push_back(entry.path().generic_string());
+                    }
+                }
+            }
+            if (fs::exists("resources")) {
+                for (const auto& entry : fs::recursive_directory_iterator("resources")) {
+                    if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
+                    std::string pathStr = entry.path().generic_string();
+                    if (pathStr.find("Particle") != std::string::npos || pathStr.find("particle") != std::string::npos) {
+                        if (std::find(sParticleFiles.begin(), sParticleFiles.end(), pathStr) == sParticleFiles.end()) {
+                            sParticleFiles.push_back(pathStr);
+                        }
+                    }
+                }
+            }
+        } catch (...) {}
+        std::sort(sParticleFiles.begin(), sParticleFiles.end());
+        sScannedOnce = true;
+    };
+
+    if (!sScannedOnce) {
+        scanFiles();
+    }
+
+    std::string previewName = std::filesystem::path(params_.deathParticlePath_).stem().string();
+    if (previewName.empty()) previewName = params_.deathParticlePath_;
+
+    if (ImGui::BeginCombo("死亡時パーティクル", previewName.c_str())) {
+        if (ImGui::IsWindowAppearing()) {
+            scanFiles();
+        }
+        for (const auto& filePath : sParticleFiles) {
+            std::string stem = std::filesystem::path(filePath).stem().string();
+            bool isSelected = (params_.deathParticlePath_ == filePath);
+            if (ImGui::Selectable(stem.c_str(), isSelected)) {
+                params_.deathParticlePath_ = filePath;
+                visuals_.LoadDeathParticle(params_.deathParticlePath_);
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("%s", filePath.c_str());
+            }
+            if (isSelected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+
+    char pathBuf[256];
+    strncpy_s(pathBuf, params_.deathParticlePath_.c_str(), sizeof(pathBuf) - 1);
+    if (ImGui::InputText("パーティクルJSONパス", pathBuf, sizeof(pathBuf))) {
+        params_.deathParticlePath_ = pathBuf;
+    }
+
+    if (ImGui::Button("一覧更新##DeathParticle")) {
+        scanFiles();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("テスト再生##DeathParticle")) {
+        visuals_.LoadDeathParticle(params_.deathParticlePath_);
+        visuals_.SpawnDeathParticle(state_.position_);
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("死亡設定を保存 (Save)##DeathParticle")) {
+        std::filesystem::create_directories("resources/json/shared/Player");
+        PlayerConfig::Save(params_, "resources/json/shared/Player/player_parameters.json");
+    }
+
     ImGui::PopID();
 }
 #endif
