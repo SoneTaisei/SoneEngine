@@ -313,7 +313,7 @@ bool MapEditorInspector::Draw(SceneManager* sceneManager) {
     }
 
     bool propsEditedInMainUI = false;
-    if (targetDef->type != "FallBlock") {
+    if (targetDef->type != "FallBlock" && targetDef->type != "Lvy") {
         for (auto& [key, value] : targetDef->properties.items()) {
         std::string jpKey = getJpKey(key);
         if (value.is_number()) {

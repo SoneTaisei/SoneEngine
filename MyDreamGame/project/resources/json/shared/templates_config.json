@@ -304,14 +304,27 @@
         {
             "color": {
                 "a": 1.0,
-                "b": 0.8999999761581421,
-                "g": 0.699999988079071,
-                "r": 0.4000000059604645
+                "b": 0.0,
+                "g": 0.10980392247438431,
+                "r": 0.2235294133424759
             },
             "id": 16,
             "modelName": "Object/Original/lvy/lvy.gltf",
             "name": "Lvy",
-            "properties": {},
+            "properties": {
+                "bendDamping": 3.5,
+                "bendStiffness": 48.0,
+                "climbSpeed": 3.0,
+                "dampingEmpty": 0.699999988079071,
+                "dampingHolding": 0.14000000059604645,
+                "gravity": 26.0,
+                "jumpReleaseBonusX": 1.4500000476837158,
+                "jumpReleaseBonusY": 10.5,
+                "maxAngle": 1.350000023841858,
+                "maxAngularVelocity": 4.5,
+                "maxSwingSpeed": 25.0,
+                "swingPower": 15.0
+            },
             "scale": {
                 "x": 1.0,
                 "y": 1.0,

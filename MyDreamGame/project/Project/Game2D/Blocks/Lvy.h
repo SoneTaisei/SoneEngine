@@ -58,6 +58,7 @@ public:
 
     // JSONプロパティの読み込み（エディタのインスペクターからのパラメータ設定）
     void SetProperties(const nlohmann::json& properties) override;
+    void GetProperties(nlohmann::json& properties) const override;
 
     // ステージ再開時・リトライ時の状態リセット処理
     void Reset() override;
@@ -71,6 +72,8 @@ public:
 
     // チェーン構造の探索
     ChainInfo GetChainInfo() const;
+
+    float GetEffectiveMaxAngularVelocity(float totalLength) const;
 
     float GetBaseWorldX() const { return baseWorldX_; }
     float GetBaseWorldY() const { return baseWorldY_; }
@@ -103,6 +106,8 @@ private:
     float jumpReleaseBonusY_ = 10.5f;          // ジャンプ射出時の上方向初速
     float jumpReleaseBonusX_ = 1.45f;          // ジャンプ射出時の接線速度倍率
     float maxAngle_ = 1.35f;                   // 各セグメントの最大振れ角（約77度）
+    float maxAngularVelocity_ = 4.5f;          // 各セグメントの最大角速度 (rad/s)
+    float maxSwingSpeed_ = 12.0f;              // ツタ先端の最大接線速度 (m/s, 0以下で無制限)
     float climbSpeed_ = 3.0f;                  // ツタの上下移動（登り降り）速度 (m/s)
 
     // 状態管理
@@ -110,5 +115,4 @@ private:
     float grabDistance_ = 0.0f;                // ピボットからのプレイヤー掴まり位置距離 (m)
     float cooldownTimer_ = 0.0f;               // 離脱後の再掴まりクールダウン
     bool isActive_ = true;                     // 有効/無効フラグ
-    uint32_t lastUpdatedFrame_ = 0;            // 同一フレーム内の多重更新防止用フレームID
 };

@@ -6,7 +6,6 @@
 #include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
-#include <chrono>
 #ifdef USE_IMGUI
 #include "Editor/EditorManager.h"
 #include <imgui.h>
@@ -14,21 +13,6 @@
 #include "Editor/Replay/ReplayManager.h"
 
 REGISTER_BLOCK_CLASS(Lvy);
-
-namespace {
-    uint32_t s_lvyGlobalFrame = 1;
-    std::chrono::steady_clock::time_point s_lastLvyFrameTime{};
-
-    // フレーム更新の判定
-    void UpdateLvyFrameCounter() {
-        auto now = std::chrono::steady_clock::now();
-        if (std::chrono::duration_cast<std::chrono::microseconds>(now - s_lastLvyFrameTime).count() >= 50) {
-            s_lastLvyFrameTime = now;
-            s_lvyGlobalFrame++;
-            if (s_lvyGlobalFrame == 0) s_lvyGlobalFrame = 1;
-        }
-    }
-}
 
 void Lvy::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) {
     baseWorldX_ = worldX;
@@ -116,6 +100,14 @@ Lvy::ChainInfo Lvy::GetChainInfo() const {
     return info;
 }
 
+float Lvy::GetEffectiveMaxAngularVelocity(float totalLength) const {
+    float effectiveMaxOmega = maxAngularVelocity_;
+    if (maxSwingSpeed_ > 0.0f && totalLength > 0.0f) {
+        effectiveMaxOmega = (std::min)(effectiveMaxOmega, maxSwingSpeed_ / totalLength);
+    }
+    return effectiveMaxOmega;
+}
+
 float Lvy::GetSegmentAngle(size_t index) const {
     if (index < segmentPhysics_.size()) {
         return segmentPhysics_[index].angle;
@@ -192,68 +184,61 @@ void Lvy::Update() {
 
     if (!isActive_) return;
 
-    UpdateLvyFrameCounter();
-
     ChainInfo chain = GetChainInfo();
     Lvy* root = chain.rootBlock;
-    if (!root) return;
+    // チェーンの更新はRoot（最上部ブロック）でのみ1フレーム1回実行する
+    if (!root || this != root) return;
 
-    // 同一フレーム内の最初の1回でチェーン全体を一括更新
-    if (root->lastUpdatedFrame_ != s_lvyGlobalFrame) {
-        root->lastUpdatedFrame_ = s_lvyGlobalFrame;
-
-        float deltaTime = TimeManager::GetInstance().GetDeltaTime();
-        bool isPlayingOrReplaying = false;
+    float deltaTime = TimeManager::GetInstance().GetDeltaTime();
+    bool isPlayingOrReplaying = false;
 #ifdef USE_IMGUI
-        if (EditorManager::IsPlaying()) {
-            isPlayingOrReplaying = true;
-        }
-#else
+    if (EditorManager::IsPlaying()) {
         isPlayingOrReplaying = true;
+    }
+#else
+    isPlayingOrReplaying = true;
 #endif
-        if (ReplayManager::GetInstance()->IsPlaying()) {
-            isPlayingOrReplaying = true;
-        }
+    if (ReplayManager::GetInstance()->IsPlaying()) {
+        isPlayingOrReplaying = true;
+    }
 
-        bool isPhysicsActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
+    bool isPhysicsActive = isPlayingOrReplaying && !ReplayManager::GetInstance()->IsPaused();
 
-        // 1. Rootがしなり物理シミュレーションを実行（各セグメントの角度・速度、プレイヤー拘束を更新）
-        root->SimulatePhysics(chain, deltaTime, isPhysicsActive);
+    // 1. Rootがしなり物理シミュレーションを実行（各セグメントの角度・速度、プレイヤー拘束を更新）
+    root->SimulatePhysics(chain, deltaTime, isPhysicsActive);
 
-        // 2. 【ジョイント連鎖配置】各セグメントの端と端を完全に一致させて配置
-        Vector3 currentJoint = chain.pivotPos;
+    // 2. 【ジョイント連鎖配置】各セグメントの端と端を完全に一致させて配置
+    Vector3 currentJoint = chain.pivotPos;
 
-        for (size_t i = 0; i < chain.segments.size(); ++i) {
-            Lvy* seg = chain.segments[i];
-            seg->lastUpdatedFrame_ = s_lvyGlobalFrame;
+    for (size_t i = 0; i < chain.segments.size(); ++i) {
+        Lvy* seg = chain.segments[i];
 
-            float segLen = seg->height_;
-            float angle = isPhysicsActive ? root->GetSegmentAngle(i) : 0.0f;
+        float segLen = seg->height_;
+        float angle = isPhysicsActive ? root->GetSegmentAngle(i) : 0.0f;
 
-            Vector3 delta = {
-                std::sin(angle) * segLen,
-                -std::cos(angle) * segLen,
-                0.0f
-            };
+        Vector3 delta = {
+            std::sin(angle) * segLen,
+            -std::cos(angle) * segLen,
+            0.0f
+        };
 
-            Vector3 segCenter = {
-                currentJoint.x + delta.x * 0.5f,
-                currentJoint.y + delta.y * 0.5f,
-                currentJoint.z
-            };
+        Vector3 segCenter = {
+            currentJoint.x + delta.x * 0.5f,
+            currentJoint.y + delta.y * 0.5f,
+            currentJoint.z
+        };
 
-            if (seg->GetGameObject()) {
-                if (auto* tc = seg->GetGameObject()->GetComponent<TransformComponent>()) {
-                    tc->SetPosition(segCenter);
-                    // 継ぎ目の完全密着オーバーラップ(+0.04f)
-                    tc->SetScale({ seg->thickness_, segLen + 0.04f, 1.0f });
-                    tc->SetRotation({ 0.0f, 0.0f, angle });
-                }
+        if (seg->GetGameObject()) {
+            if (auto* tc = seg->GetGameObject()->GetComponent<TransformComponent>()) {
+                tc->SetPosition(segCenter);
+                // 継ぎ目の完全密着オーバーラップ(+0.04f)
+                tc->SetScale({ seg->thickness_, segLen + 0.04f, 1.0f });
+                tc->SetRotation({ 0.0f, 0.0f, angle });
             }
-
-            currentJoint.x += delta.x;
-            currentJoint.y += delta.y;
         }
+
+        currentJoint.x += delta.x;
+        currentJoint.y += delta.y;
     }
 }
 
@@ -330,6 +315,7 @@ void Lvy::SimulatePhysics(const ChainInfo& chain, float deltaTime, bool isPhysic
 
     // --- 【しなり物理シミュレーション (サブステップ積分)】 ---
     float damping = attachedPlayer_ ? dampingHolding_ : dampingEmpty_;
+    float effectiveMaxOmega = GetEffectiveMaxAngularVelocity(chain.totalLength);
     float dt = (std::min)(deltaTime, 0.05f);
     const int subSteps = 5;
     float subDt = dt / static_cast<float>(subSteps);
@@ -379,6 +365,9 @@ void Lvy::SimulatePhysics(const ChainInfo& chain, float deltaTime, bool isPhysic
 
         for (size_t i = 0; i < numSegs; ++i) {
             segmentPhysics_[i].angularVelocity += angularAccels[i] * subDt;
+            if (effectiveMaxOmega > 0.0f) {
+                segmentPhysics_[i].angularVelocity = (std::clamp)(segmentPhysics_[i].angularVelocity, -effectiveMaxOmega, effectiveMaxOmega);
+            }
             segmentPhysics_[i].angle += segmentPhysics_[i].angularVelocity * subDt;
 
             // 最大振れ角の制限
@@ -468,7 +457,11 @@ void Lvy::HandlePlayerGrab(Player2D* player, const ChainInfo& chain) {
     attachedPlayer_->SetVineAngle(pt.angle);
     float playerSpeedX = player->GetVelocity().x;
     if (pt.segmentIndex < segmentPhysics_.size()) {
+        float effectiveMaxOmega = GetEffectiveMaxAngularVelocity(chain.totalLength);
         segmentPhysics_[pt.segmentIndex].angularVelocity += (playerSpeedX / chain.totalLength) * 1.0f;
+        if (effectiveMaxOmega > 0.0f) {
+            segmentPhysics_[pt.segmentIndex].angularVelocity = (std::clamp)(segmentPhysics_[pt.segmentIndex].angularVelocity, -effectiveMaxOmega, effectiveMaxOmega);
+        }
     }
 }
 
@@ -482,6 +475,12 @@ void Lvy::SetProperties(const nlohmann::json& properties) {
     if (properties.contains("bendDamping") && properties["bendDamping"].is_number()) {
         bendDamping_ = properties["bendDamping"].get<float>();
     }
+    if (properties.contains("dampingEmpty") && properties["dampingEmpty"].is_number()) {
+        dampingEmpty_ = properties["dampingEmpty"].get<float>();
+    }
+    if (properties.contains("dampingHolding") && properties["dampingHolding"].is_number()) {
+        dampingHolding_ = properties["dampingHolding"].get<float>();
+    }
     if (properties.contains("swingPower") && properties["swingPower"].is_number()) {
         swingPower_ = properties["swingPower"].get<float>();
     }
@@ -491,9 +490,33 @@ void Lvy::SetProperties(const nlohmann::json& properties) {
     if (properties.contains("jumpReleaseBonusX") && properties["jumpReleaseBonusX"].is_number()) {
         jumpReleaseBonusX_ = properties["jumpReleaseBonusX"].get<float>();
     }
+    if (properties.contains("maxAngle") && properties["maxAngle"].is_number()) {
+        maxAngle_ = properties["maxAngle"].get<float>();
+    }
+    if (properties.contains("maxAngularVelocity") && properties["maxAngularVelocity"].is_number()) {
+        maxAngularVelocity_ = properties["maxAngularVelocity"].get<float>();
+    }
+    if (properties.contains("maxSwingSpeed") && properties["maxSwingSpeed"].is_number()) {
+        maxSwingSpeed_ = properties["maxSwingSpeed"].get<float>();
+    }
     if (properties.contains("climbSpeed") && properties["climbSpeed"].is_number()) {
         climbSpeed_ = properties["climbSpeed"].get<float>();
     }
+}
+
+void Lvy::GetProperties(nlohmann::json& properties) const {
+    properties["gravity"] = gravity_;
+    properties["bendStiffness"] = bendStiffness_;
+    properties["bendDamping"] = bendDamping_;
+    properties["dampingEmpty"] = dampingEmpty_;
+    properties["dampingHolding"] = dampingHolding_;
+    properties["swingPower"] = swingPower_;
+    properties["jumpReleaseBonusY"] = jumpReleaseBonusY_;
+    properties["jumpReleaseBonusX"] = jumpReleaseBonusX_;
+    properties["maxAngle"] = maxAngle_;
+    properties["maxAngularVelocity"] = maxAngularVelocity_;
+    properties["maxSwingSpeed"] = maxSwingSpeed_;
+    properties["climbSpeed"] = climbSpeed_;
 }
 
 void Lvy::Reset() {
@@ -508,7 +531,6 @@ void Lvy::Reset() {
     grabDistance_ = 0.0f;
     cooldownTimer_ = 0.0f;
     isActive_ = true;
-    lastUpdatedFrame_ = 0;
 
     ChainInfo chain = GetChainInfo();
     Vector3 currentJoint = chain.pivotPos;
@@ -554,7 +576,12 @@ void Lvy::DrawImGui() {
     ImGui::DragFloat("重力定数 (Gravity)", &gravity_, 0.2f, 1.0f, 60.0f);
     ImGui::DragFloat("曲げ剛性・コシ (Bend Stiffness)", &bendStiffness_, 0.5f, 5.0f, 150.0f);
     ImGui::DragFloat("曲げ減衰 (Bend Damping)", &bendDamping_, 0.1f, 0.1f, 20.0f);
+    ImGui::DragFloat("未掴まり減衰 (Damping Empty)", &dampingEmpty_, 0.05f, 0.0f, 5.0f);
+    ImGui::DragFloat("掴まり中減衰 (Damping Holding)", &dampingHolding_, 0.02f, 0.0f, 5.0f);
     ImGui::DragFloat("漕ぐ力 (Swing Power)", &swingPower_, 0.2f, 0.0f, 40.0f);
+    ImGui::DragFloat("最大振れ角 (Max Angle rad)", &maxAngle_, 0.02f, 0.1f, 1.57f);
+    ImGui::DragFloat("最大角速度 (Max Angular Vel rad/s)", &maxAngularVelocity_, 0.1f, 0.5f, 20.0f);
+    ImGui::DragFloat("最大スイング速度 (Max Swing Speed m/s, 0=無制限)", &maxSwingSpeed_, 0.2f, 0.0f, 40.0f);
     ImGui::DragFloat("登り降り速度 (Climb Speed)", &climbSpeed_, 0.1f, 0.5f, 15.0f);
     ImGui::DragFloat("ジャンプ上昇力 (Jump Bonus Y)", &jumpReleaseBonusY_, 0.2f, 0.0f, 30.0f);
     ImGui::DragFloat("ジャンプ速度倍率 (Jump Bonus X)", &jumpReleaseBonusX_, 0.05f, 0.5f, 3.0f);
