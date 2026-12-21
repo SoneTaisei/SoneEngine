@@ -43,6 +43,8 @@ struct MapChipResourceCacheItem {
     Model* model = nullptr;
     D3D12_GPU_DESCRIPTOR_HANDLE texGpuHandle = {};
     bool hasTexture = false;
+    D3D12_GPU_DESCRIPTOR_HANDLE topTexGpuHandle = {};
+    bool hasTopTexture = false;
 };
 
 class MapEditorPalette {

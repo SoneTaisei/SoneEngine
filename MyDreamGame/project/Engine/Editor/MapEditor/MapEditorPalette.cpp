@@ -23,18 +23,46 @@ namespace {
         float scale = 1.0f;
         std::string modelName;
         std::string textureName;
+        std::string topTextureName;
         Model* modelPtr = nullptr;
         D3D12_GPU_DESCRIPTOR_HANDLE textureGpuHandle = {};
         bool hasTexture = false;
+        D3D12_GPU_DESCRIPTOR_HANDLE topTextureGpuHandle = {};
+        bool hasTopTexture = false;
         int shaderMode = 0;
+        int textureMappingMode = 0;
+        float rotationDeg = 0.0f;
     };
+
+    float ExtractToolRotationDeg(const MapChip2D::CustomBlockDef& def) {
+        if (def.properties.contains("rotationDeg") && def.properties["rotationDeg"].is_number()) {
+            return def.properties["rotationDeg"].get<float>();
+        }
+        if (def.properties.contains("rotationZ") && def.properties["rotationZ"].is_number()) {
+            return def.properties["rotationZ"].get<float>();
+        }
+        return def.rotation.z * MathConstants::kRadToDeg;
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE LoadTextureHandleIfValid(const std::string& texName, bool& outLoaded) {
+        outLoaded = false;
+        if (texName.empty()) {
+            return {};
+        }
+        std::string fullTex = (texName.find("resources/") == 0) ? texName : ("resources/" + texName);
+        uint32_t handle = TextureManager::GetInstance()->Load(fullTex);
+        D3D12_GPU_DESCRIPTOR_HANDLE gpuHandle = TextureManager::GetInstance()->GetGpuHandle(handle);
+        outLoaded = (gpuHandle.ptr != 0);
+        return gpuHandle;
+    }
 
     MapChipResourceCacheItem ResolveToolResourceCached(
         std::unordered_map<std::string, MapChipResourceCacheItem>& resourceCache,
         const std::string& texName,
+        const std::string& topTexName,
         const std::string& mdlName)
     {
-        std::string key = texName + "|" + mdlName;
+        std::string key = texName + "|" + topTexName + "|" + mdlName;
         auto it = resourceCache.find(key);
         if (it != resourceCache.end()) {
             return it->second;
@@ -43,6 +71,8 @@ namespace {
         Model* model = nullptr;
         D3D12_GPU_DESCRIPTOR_HANDLE texGpuHandle = {};
         bool hasTexture = false;
+        D3D12_GPU_DESCRIPTOR_HANDLE topTexGpuHandle = {};
+        bool hasTopTexture = false;
 
         if (!mdlName.empty()) {
             std::string fullPath = (mdlName.find("resources/") == 0) ? mdlName : ("resources/" + mdlName);
@@ -69,21 +99,24 @@ namespace {
             }
         }
 
+        topTexGpuHandle = LoadTextureHandleIfValid(topTexName, hasTopTexture);
+
         if (!texName.empty()) {
-            std::string fullTex = (texName.find("resources/") == 0) ? texName : ("resources/" + texName);
-            uint32_t handle = TextureManager::GetInstance()->Load(fullTex);
-            texGpuHandle = TextureManager::GetInstance()->GetGpuHandle(handle);
+            texGpuHandle = LoadTextureHandleIfValid(texName, hasTexture);
+        } else if (hasTopTexture) {
+            // メインテクスチャ未指定で最上段テクスチャのみ設定されている場合はフォールバック表示
+            texGpuHandle = topTexGpuHandle;
             hasTexture = true;
         } else if (model) {
             std::string texPath = model->GetModelData().material.textureFilePath;
             if (!texPath.empty() && std::filesystem::exists(texPath)) {
                 uint32_t texIdx = TextureManager::GetInstance()->Load(texPath);
                 texGpuHandle = TextureManager::GetInstance()->GetGpuHandle(texIdx);
-                hasTexture = true;
+                hasTexture = (texGpuHandle.ptr != 0);
             }
         }
 
-        MapChipResourceCacheItem item = { model, texGpuHandle, hasTexture };
+        MapChipResourceCacheItem item = { model, texGpuHandle, hasTexture, topTexGpuHandle, hasTopTexture };
         resourceCache[key] = item;
         return item;
     }
@@ -266,7 +299,17 @@ namespace {
         return true;
     }
 
-    void Draw3DIsometricBox(ImDrawList* drawList, ImVec2 center, float size, ImVec4 baseColor, float heightRatio, bool isWireframe) {
+    struct IsometricBoxGeometry {
+        ImVec2 pTop;
+        ImVec2 pRight;
+        ImVec2 pBottom;
+        ImVec2 pLeft;
+        ImVec2 pBotRight;
+        ImVec2 pBotCenter;
+        ImVec2 pBotLeft;
+    };
+
+    IsometricBoxGeometry ComputeIsometricBoxGeometry(ImVec2 center, float size, float heightRatio) {
         float rx = size * 0.866f;
         float ry = size * 0.5f;
         float h = size * 1.15f * heightRatio;
@@ -274,57 +317,142 @@ namespace {
         float topCy = center.y - h * 0.5f;
         float botCy = center.y + h * 0.5f;
 
-        ImVec2 pTop(center.x, topCy - ry);
-        ImVec2 pRight(center.x + rx, topCy);
-        ImVec2 pBottom(center.x, topCy + ry);
-        ImVec2 pLeft(center.x - rx, topCy);
+        IsometricBoxGeometry geom;
+        geom.pTop = ImVec2(center.x, topCy - ry);
+        geom.pRight = ImVec2(center.x + rx, topCy);
+        geom.pBottom = ImVec2(center.x, topCy + ry);
+        geom.pLeft = ImVec2(center.x - rx, topCy);
 
-        ImVec2 pBotRight(center.x + rx, botCy);
-        ImVec2 pBotCenter(center.x, botCy + ry);
-        ImVec2 pBotLeft(center.x - rx, botCy);
+        geom.pBotRight = ImVec2(center.x + rx, botCy);
+        geom.pBotCenter = ImVec2(center.x, botCy + ry);
+        geom.pBotLeft = ImVec2(center.x - rx, botCy);
+        return geom;
+    }
 
-        auto AdjustColor = [](ImVec4 c, float factor) -> ImU32 {
-            float r = (std::min)(1.0f, c.x * factor);
-            float g = (std::min)(1.0f, c.y * factor);
-            float b = (std::min)(1.0f, c.z * factor);
-            return IM_COL32((int)(r * 255), (int)(g * 255), (int)(b * 255), (int)(c.w * 255));
-        };
+    ImU32 AdjustBoxColor(ImVec4 c, float factor) {
+        float r = (std::min)(1.0f, c.x * factor);
+        float g = (std::min)(1.0f, c.y * factor);
+        float b = (std::min)(1.0f, c.z * factor);
+        return IM_COL32((int)(r * 255), (int)(g * 255), (int)(b * 255), (int)(c.w * 255));
+    }
+
+    void DrawIsometricBoxOutline(ImDrawList* drawList, const IsometricBoxGeometry& g, ImU32 colBorder, float thickness) {
+        drawList->AddLine(g.pTop, g.pRight, colBorder, thickness);
+        drawList->AddLine(g.pRight, g.pBottom, colBorder, thickness);
+        drawList->AddLine(g.pBottom, g.pLeft, colBorder, thickness);
+        drawList->AddLine(g.pLeft, g.pTop, colBorder, thickness);
+
+        drawList->AddLine(g.pLeft, g.pBotLeft, colBorder, thickness);
+        drawList->AddLine(g.pBottom, g.pBotCenter, colBorder, thickness);
+        drawList->AddLine(g.pRight, g.pBotRight, colBorder, thickness);
+
+        drawList->AddLine(g.pBotLeft, g.pBotCenter, colBorder, thickness);
+        drawList->AddLine(g.pBotCenter, g.pBotRight, colBorder, thickness);
+    }
+
+    // faceIndex: 0 = Top (+Y), 1 = Front/Left (-Z), 2 = Right (+X)
+    void ComputeBoxFaceUVs(int mappingMode, int faceIndex, float rotationDeg, ImVec2 outUV[4]) {
+        float u0 = 0.0f, v0 = 0.0f, cellW = 1.0f, cellH = 1.0f;
+        float pad = 0.0f;
+
+        if (mappingMode == MapChip2D::kMappingCrossNet || mappingMode == MapChip2D::kMappingCrossNet4x4) {
+            bool is4x4 = (mappingMode == MapChip2D::kMappingCrossNet4x4);
+            cellW = is4x4 ? 0.25f : (1.0f / 3.0f);
+            cellH = 0.25f;
+            float colMid = is4x4 ? 0.375f : (1.0f / 3.0f);
+            float colRight = is4x4 ? 0.625f : (2.0f / 3.0f);
+
+            if (faceIndex == 0) {
+                u0 = colMid;
+                v0 = 0.0f;
+            } else if (faceIndex == 1) {
+                u0 = colMid;
+                v0 = 0.25f;
+            } else {
+                u0 = colRight;
+                v0 = 0.25f;
+            }
+            // CrossNet 展開図の隣接セル余白のにじみを防ぐためわずかに内側を参照する
+            pad = 0.015f;
+        }
+
+        float uMin = u0 + pad * cellW;
+        float uMax = u0 + (1.0f - pad) * cellW;
+        float vMin = v0 + pad * cellH;
+        float vMax = v0 + (1.0f - pad) * cellH;
+
+        outUV[0] = ImVec2(uMin, vMin);
+        outUV[1] = ImVec2(uMax, vMin);
+        outUV[2] = ImVec2(uMax, vMax);
+        outUV[3] = ImVec2(uMin, vMax);
+
+        if (std::abs(rotationDeg) > 0.01f) {
+            float rad = rotationDeg * MathConstants::kDegToRad;
+            float cosA = std::cos(rad);
+            float sinA = std::sin(rad);
+            float cx = (uMin + uMax) * 0.5f;
+            float cy = (vMin + vMax) * 0.5f;
+            for (int i = 0; i < 4; ++i) {
+                float dx = outUV[i].x - cx;
+                float dy = outUV[i].y - cy;
+                outUV[i].x = cx + dx * cosA - dy * sinA;
+                outUV[i].y = cy + dx * sinA + dy * cosA;
+            }
+        }
+    }
+
+    void Draw3DIsometricBox(ImDrawList* drawList, ImVec2 center, float size, ImVec4 baseColor, float heightRatio, bool isWireframe) {
+        IsometricBoxGeometry g = ComputeIsometricBoxGeometry(center, size, heightRatio);
 
         if (isWireframe) {
-            ImU32 colWire = AdjustColor(baseColor, 1.4f);
-            drawList->AddLine(pTop, pRight, colWire, 1.5f);
-            drawList->AddLine(pRight, pBottom, colWire, 1.5f);
-            drawList->AddLine(pBottom, pLeft, colWire, 1.5f);
-            drawList->AddLine(pLeft, pTop, colWire, 1.5f);
-
-            drawList->AddLine(pLeft, pBotLeft, colWire, 1.5f);
-            drawList->AddLine(pBottom, pBotCenter, colWire, 1.5f);
-            drawList->AddLine(pRight, pBotRight, colWire, 1.5f);
-
-            drawList->AddLine(pBotLeft, pBotCenter, colWire, 1.5f);
-            drawList->AddLine(pBotCenter, pBotRight, colWire, 1.5f);
+            ImU32 colWire = AdjustBoxColor(baseColor, 1.4f);
+            DrawIsometricBoxOutline(drawList, g, colWire, 1.5f);
         } else {
-            ImU32 colTop = AdjustColor(baseColor, 1.25f);
-            ImU32 colRight = AdjustColor(baseColor, 0.85f);
-            ImU32 colLeft = AdjustColor(baseColor, 0.65f);
-            ImU32 colBorder = AdjustColor(baseColor, 0.35f);
+            ImU32 colTop = AdjustBoxColor(baseColor, 1.25f);
+            ImU32 colRight = AdjustBoxColor(baseColor, 0.85f);
+            ImU32 colLeft = AdjustBoxColor(baseColor, 0.65f);
+            ImU32 colBorder = AdjustBoxColor(baseColor, 0.35f);
 
-            drawList->AddQuadFilled(pLeft, pBottom, pBotCenter, pBotLeft, colLeft);
-            drawList->AddQuadFilled(pBottom, pRight, pBotRight, pBotCenter, colRight);
-            drawList->AddQuadFilled(pTop, pRight, pBottom, pLeft, colTop);
-
-            drawList->AddLine(pTop, pRight, colBorder, 1.0f);
-            drawList->AddLine(pRight, pBottom, colBorder, 1.0f);
-            drawList->AddLine(pBottom, pLeft, colBorder, 1.0f);
-            drawList->AddLine(pLeft, pTop, colBorder, 1.0f);
-
-            drawList->AddLine(pLeft, pBotLeft, colBorder, 1.0f);
-            drawList->AddLine(pBottom, pBotCenter, colBorder, 1.0f);
-            drawList->AddLine(pRight, pBotRight, colBorder, 1.0f);
-
-            drawList->AddLine(pBotLeft, pBotCenter, colBorder, 1.0f);
-            drawList->AddLine(pBotCenter, pBotRight, colBorder, 1.0f);
+            drawList->AddQuadFilled(g.pLeft, g.pBottom, g.pBotCenter, g.pBotLeft, colLeft);
+            drawList->AddQuadFilled(g.pBottom, g.pRight, g.pBotRight, g.pBotCenter, colRight);
+            drawList->AddQuadFilled(g.pTop, g.pRight, g.pBottom, g.pLeft, colTop);
+            DrawIsometricBoxOutline(drawList, g, colBorder, 1.0f);
         }
+    }
+
+    void DrawTexturedIsometricBox(
+        ImDrawList* drawList,
+        ImVec2 center,
+        float size,
+        ImVec4 baseColor,
+        float heightRatio,
+        D3D12_GPU_DESCRIPTOR_HANDLE texGpuHandle,
+        D3D12_GPU_DESCRIPTOR_HANDLE topTexGpuHandle,
+        bool hasTopTexture,
+        int mappingMode,
+        float rotationDeg)
+    {
+        IsometricBoxGeometry g = ComputeIsometricBoxGeometry(center, size, heightRatio);
+
+        ImU32 colTop = AdjustBoxColor(baseColor, 1.05f);
+        ImU32 colLeft = AdjustBoxColor(baseColor, 0.92f);
+        ImU32 colRight = AdjustBoxColor(baseColor, 0.76f);
+
+        ImVec2 uvTop[4];
+        ImVec2 uvLeft[4];
+        ImVec2 uvRight[4];
+        ComputeBoxFaceUVs(mappingMode, 0, rotationDeg, uvTop);
+        ComputeBoxFaceUVs(mappingMode, 1, rotationDeg, uvLeft);
+        ComputeBoxFaceUVs(mappingMode, 2, rotationDeg, uvRight);
+
+        ImTextureRef mainTexRef((ImTextureID)texGpuHandle.ptr);
+        ImTextureRef topTexRef((hasTopTexture && topTexGpuHandle.ptr != 0) ? (ImTextureID)topTexGpuHandle.ptr : (ImTextureID)texGpuHandle.ptr);
+
+        drawList->AddImageQuad(mainTexRef, g.pLeft, g.pBottom, g.pBotCenter, g.pBotLeft, uvLeft[0], uvLeft[1], uvLeft[2], uvLeft[3], colLeft);
+        drawList->AddImageQuad(mainTexRef, g.pBottom, g.pRight, g.pBotRight, g.pBotCenter, uvRight[0], uvRight[1], uvRight[2], uvRight[3], colRight);
+        drawList->AddImageQuad(topTexRef, g.pTop, g.pRight, g.pBottom, g.pLeft, uvTop[0], uvTop[1], uvTop[2], uvTop[3], colTop);
+
+        DrawIsometricBoxOutline(drawList, g, IM_COL32(25, 28, 36, 140), 1.0f);
     }
 
     std::string GetEllipsisText(const std::string& text, float maxWidth) {
@@ -357,15 +485,21 @@ void MapEditorPalette::Draw(SceneManager* sceneManager, const std::function<void
     ImGui::Spacing();
 
     std::vector<ToolIcon> systemTools = {
-        { 6, "Spawn", "PlayerSpawn", ImVec4(0.2f, 0.6f, 1.0f, 1.0f), 1.0f, "", "", nullptr, {}, false, 0 },
-        { 10, "RoomSpawn", "RoomRespawn", ImVec4(0.2f, 0.8f, 1.0f, 1.0f), 1.0f, "", "", nullptr, {}, false, 0 },
-        { 0, "Erase", "Erase", ImVec4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f, "", "", nullptr, {}, false, 0 }
+        { 6, "Spawn", "PlayerSpawn", ImVec4(0.2f, 0.6f, 1.0f, 1.0f), 1.0f, "", "", "", nullptr, {}, false, {}, false, 0, 0, 0.0f },
+        { 10, "RoomSpawn", "RoomRespawn", ImVec4(0.2f, 0.8f, 1.0f, 1.0f), 1.0f, "", "", "", nullptr, {}, false, {}, false, 0, 0, 0.0f },
+        { 0, "Erase", "Erase", ImVec4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f, "", "", "", nullptr, {}, false, {}, false, 0, 0, 0.0f }
     };
 
     std::vector<ToolIcon> templateTools;
     for (const auto& def : mapChip->GetTemplatePalette()) {
-        auto res = ResolveToolResourceCached(resourceCache_, def.textureName, def.modelName);
-        templateTools.push_back({ def.id, def.name, def.type, ImVec4(def.color.x, def.color.y, def.color.z, def.color.w), 1.0f, def.modelName, def.textureName, res.model, res.texGpuHandle, res.hasTexture, def.shaderMode });
+        auto res = ResolveToolResourceCached(resourceCache_, def.textureName, def.topTextureName, def.modelName);
+        templateTools.push_back({
+            def.id, def.name, def.type,
+            ImVec4(def.color.x, def.color.y, def.color.z, def.color.w),
+            1.0f, def.modelName, def.textureName, def.topTextureName,
+            res.model, res.texGpuHandle, res.hasTexture, res.topTexGpuHandle, res.hasTopTexture,
+            def.shaderMode, def.textureMappingMode, ExtractToolRotationDeg(def)
+        });
     }
 
     std::set<std::string> availableTypes;
@@ -379,8 +513,14 @@ void MapEditorPalette::Draw(SceneManager* sceneManager, const std::function<void
         if (filters.find(def.type) != filters.end()) {
             continue;
         }
-        auto res = ResolveToolResourceCached(resourceCache_, def.textureName, def.modelName);
-        customTools.push_back({ def.id, def.name, def.type, ImVec4(def.color.x, def.color.y, def.color.z, def.color.w), 1.0f, def.modelName, def.textureName, res.model, res.texGpuHandle, res.hasTexture, def.shaderMode });
+        auto res = ResolveToolResourceCached(resourceCache_, def.textureName, def.topTextureName, def.modelName);
+        customTools.push_back({
+            def.id, def.name, def.type,
+            ImVec4(def.color.x, def.color.y, def.color.z, def.color.w),
+            1.0f, def.modelName, def.textureName, def.topTextureName,
+            res.model, res.texGpuHandle, res.hasTexture, res.topTexGpuHandle, res.hasTopTexture,
+            def.shaderMode, def.textureMappingMode, ExtractToolRotationDeg(def)
+        });
     }
 
     float cardWidth = 84.0f;
@@ -433,28 +573,40 @@ void MapEditorPalette::Draw(SceneManager* sceneManager, const std::function<void
                     }
 
                     if (!modelRendered) {
+                        bool hasTexturedBox = (tool.hasTexture && tool.textureGpuHandle.ptr != 0);
+                        auto drawBoxPreview = [&](float heightRatio, bool isWireframe) {
+                            if (!isWireframe && hasTexturedBox) {
+                                DrawTexturedIsometricBox(
+                                    drawList, previewCenter, previewRadius, tool.color, heightRatio,
+                                    tool.textureGpuHandle, tool.topTextureGpuHandle, tool.hasTopTexture,
+                                    tool.textureMappingMode, tool.rotationDeg);
+                            } else {
+                                Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, heightRatio, isWireframe);
+                            }
+                        };
+
                         if (tool.id == 0) {
-                            Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, 1.0f, true);
+                            drawBoxPreview(1.0f, true);
                         } else if (tool.type == "OneWayBlock") {
-                            Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, 0.35f, false);
+                            drawBoxPreview(0.35f, false);
                             ImVec2 arrowTop(previewCenter.x, previewCenter.y - 12.0f);
                             ImVec2 arrowLeft(previewCenter.x - 7.0f, previewCenter.y - 3.0f);
                             ImVec2 arrowRight(previewCenter.x + 7.0f, previewCenter.y - 3.0f);
                             drawList->AddTriangleFilled(arrowTop, arrowLeft, arrowRight, IM_COL32(255, 255, 255, 230));
                         } else if (tool.type == "DeathBlock") {
-                            Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, 1.0f, false);
+                            drawBoxPreview(1.0f, false);
                             drawList->AddLine(ImVec2(previewCenter.x - 6, previewCenter.y - 6), ImVec2(previewCenter.x + 6, previewCenter.y + 6), IM_COL32(255, 255, 255, 230), 2.0f);
                             drawList->AddLine(ImVec2(previewCenter.x + 6, previewCenter.y - 6), ImVec2(previewCenter.x - 6, previewCenter.y + 6), IM_COL32(255, 255, 255, 230), 2.0f);
                         } else if (tool.type == "GoalBlock") {
-                            Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, 1.0f, false);
+                            drawBoxPreview(1.0f, false);
                             drawList->AddLine(ImVec2(previewCenter.x - 4, previewCenter.y + 8), ImVec2(previewCenter.x - 4, previewCenter.y - 8), IM_COL32(255, 255, 255, 240), 1.5f);
                             drawList->AddTriangleFilled(ImVec2(previewCenter.x - 3, previewCenter.y - 8), ImVec2(previewCenter.x + 6, previewCenter.y - 4), ImVec2(previewCenter.x - 3, previewCenter.y), IM_COL32(255, 220, 50, 240));
                         } else if (tool.id == 6 || tool.id == 10) {
-                            Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, 0.35f, false);
+                            drawBoxPreview(0.35f, false);
                             drawList->AddCircleFilled(ImVec2(previewCenter.x, previewCenter.y - 6.0f), 5.0f, IM_COL32(255, 255, 255, 240));
                             drawList->AddCircle(ImVec2(previewCenter.x, previewCenter.y - 6.0f), 8.0f, IM_COL32(255, 255, 255, 160), 12, 1.5f);
                         } else {
-                            Draw3DIsometricBox(drawList, previewCenter, previewRadius, tool.color, 1.0f, false);
+                            drawBoxPreview(1.0f, false);
                         }
                     }
 
@@ -516,6 +668,9 @@ void MapEditorPalette::Draw(SceneManager* sceneManager, const std::function<void
                     }
                     if (!tool.textureName.empty()) {
                         ImGui::Text("Texture: %s", tool.textureName.c_str());
+                    }
+                    if (!tool.topTextureName.empty()) {
+                        ImGui::Text("Top Texture: %s", tool.topTextureName.c_str());
                     }
                     ImGui::Spacing();
                     ImGui::ColorButton("##ColPreview", tool.color, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoPicker, ImVec2(50, 16));
