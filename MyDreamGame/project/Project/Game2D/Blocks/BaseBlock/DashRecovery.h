@@ -87,7 +87,6 @@ private:
     // GPUパーティクルエフェクト (DashRecaveryEffect)
     std::unique_ptr<GPUParticleSystem> gpuParticleSystem_;
 
-    // グローバル連続取得防止ガード & デバッグ統計
-    static float sGlobalCollectCooldown_;
+    // デバッグ統計
     static int sTotalCollectCount_;
 };

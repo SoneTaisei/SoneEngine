@@ -21,7 +21,6 @@
 // BlockFactoryへの自動登録マクロ（プロジェクト起動時に登録されます）
 REGISTER_BLOCK_CLASS(DashRecovery);
 
-float DashRecovery::sGlobalCollectCooldown_ = 0.0f;
 int DashRecovery::sTotalCollectCount_ = 0;
 
 DashRecovery::~DashRecovery() = default;
@@ -60,11 +59,6 @@ void DashRecovery::Initialize(ID3D12Device* device, Primitive* boxPrimitive, flo
 
 void DashRecovery::Update() {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
-
-    // グローバルクールダウンの更新
-    if (sGlobalCollectCooldown_ > 0.0f) {
-        sGlobalCollectCooldown_ -= deltaTime;
-    }
 
     bool isPlayingOrReplaying = false;
 #ifdef USE_IMGUI
@@ -178,7 +172,7 @@ void DashRecovery::Draw() {
 }
 
 void DashRecovery::OnCollision(Player2D* player) {
-    if (!isActive_ || !player) return;
+    if (!isActive_ || !player || player->CanDash()) return;
 
     // プレイヤーが接触した瞬間にダッシュを回復
     Collect(player);
@@ -193,16 +187,9 @@ void DashRecovery::OnPlayerTouch() {
 }
 
 void DashRecovery::Collect(Player2D* player) {
-    if (!isActive_ || !player) return;
+    // ダッシュゲージがない（!CanDash()）ときのみ取得可能
+    if (!isActive_ || !player || player->CanDash()) return;
 
-    // 連続取得防止ガード：
-    // 直前（0.25秒以内）に別のDashRecoveryを取得しており、かつプレイヤーがまだダッシュを使っていない（canDash_ == true かつ !isDashing_）場合、
-    // 隣接する回復ブロックの誤爆や多重爆発を防ぐため、このブロックは消費せず温存する
-    if (sGlobalCollectCooldown_ > 0.0f && player->CanDash() && !player->IsDashing()) {
-        return; // 温存
-    }
-
-    sGlobalCollectCooldown_ = 0.25f; // 0.25秒間の連続取得防止ガード
     sTotalCollectCount_++;
 
     OutputDebugStringA(std::format("[DashRecovery] Collected! Chip({}, {}), TotalCount: {}\n",
@@ -330,7 +317,6 @@ void DashRecovery::SetBaseColor(const Vector4& color) {
 
 void DashRecovery::Reset() {
     BaseMapObject::Reset();
-    sGlobalCollectCooldown_ = 0.0f;
     isActive_ = true;
     respawnTimer_ = 0.0f;
     respawnAnimTimer_ = 0.0f;
