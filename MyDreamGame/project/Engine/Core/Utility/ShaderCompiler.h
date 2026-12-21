@@ -17,11 +17,18 @@ public:
     /// <param name="dxcUtils">DXCユーティリティポインタ</param>
     /// <param name="dxcCompiler">DXCコンパイラポインタ</param>
     /// <param name="includeHandler">インクルードハンドラポインタ</param>
+    /// <param name="assertOnFail">失敗時にアサートで停止するか (false の場合は nullptr を返す)</param>
     /// <returns>コンパイルされたバイナリBlob (IDxcBlob*)</returns>
     static IDxcBlob *CompileShader(
         const std::wstring &filePath,
         const wchar_t *profile,
         IDxcUtils *dxcUtils,
         IDxcCompiler3 *dxcCompiler,
-        IDxcIncludeHandler *includeHandler);
+        IDxcIncludeHandler *includeHandler,
+        bool assertOnFail = true);
+
+    /// <summary>
+    /// メモリ上のシェーダーキャッシュを解放する
+    /// <summary>
+    static void ClearCache();
 };

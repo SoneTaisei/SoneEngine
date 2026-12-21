@@ -38,6 +38,7 @@
 #include "GameObject/PrimitiveObject.h"
 
 #include "Core/Utility/Utilityfunctions.h"
+#include "Core/Utility/ShaderCompiler.h"
 #include "Graphics/TextureManager.h"
 #include "Input/GamepadInput.h"
 #include "Input/KeyboardInput.h"
@@ -47,6 +48,8 @@
 #include "Graphics/ViewProjection.h"
 #include <fstream>
 #include <filesystem>
+#include <chrono>
+#include <format>
 
 #pragma comment(lib, "winmm.lib")
 
@@ -57,6 +60,14 @@ WindowsApplication::~WindowsApplication() = default;
 
 void WindowsApplication::Initialize() {
     s_Instance = this;
+    auto appInitStart = std::chrono::steady_clock::now();
+    auto stepStart = appInitStart;
+    auto markStep = [&](const char* label) {
+        auto now = std::chrono::steady_clock::now();
+        double ms = std::chrono::duration<double, std::milli>(now - stepStart).count();
+        Log(std::format("[StartupTimer] WindowsApp::{}: {:.1f} ms\n", label, ms));
+        stepStart = now;
+    };
 
     // COMの初期化
     CoInitializeEx(0, COINIT_MULTITHREADED);
@@ -66,6 +77,7 @@ void WindowsApplication::Initialize() {
     window_->Create(L"MyDreamGameEngine", kWindowWidth_, kWindowHeight_);
 
     LoadWindowConfig();
+    markStep("WindowCreate+Config");
 
     /*********************************************************
      *DirectX初期化処理
@@ -73,6 +85,7 @@ void WindowsApplication::Initialize() {
     // DirectXCommonクラスのインスタンスを作成し、初期化
     dxCommon_ = std::make_unique<DirectXCommon>();
     dxCommon_->Initialize(window_->GetHwnd(), kWindowWidth_, kWindowHeight_);
+    markStep("DirectXCommon::Initialize");
 
     // Rendererの初期化
     Renderer::GetInstance()->Initialize(dxCommon_.get());
@@ -89,6 +102,7 @@ void WindowsApplication::Initialize() {
     // 2. 取得した hInstance と hwnd を渡す
     KeyboardInput::GetInstance()->Initialize(hInstance, hwnd);
     GamepadInput::GetInstance()->Initialize(hInstance, hwnd);
+    markStep("Input::Initialize");
 
     // SceneManager の生成
     sceneManager_ = std::make_unique<SceneManager>();
@@ -97,6 +111,7 @@ void WindowsApplication::Initialize() {
 
     // SrvManagerの準備が完了したので、RenderTextureを作る！
     dxCommon_->InitializeRenderTexture();
+    markStep("SrvManager+RenderTexture");
 
     // ModelCommonの生成と初期化
     modelCommon_ = std::make_unique<ModelCommon>();
@@ -108,6 +123,7 @@ void WindowsApplication::Initialize() {
     sceneManager_->SetModelCommon(modelCommon_.get());
     TextureManager::GetInstance()->Initialize(device);
     PrimitiveManager::GetInstance()->Initialize(device);
+    markStep("Model/Tex/PrimCommon");
 
     // デフォルトの環境マップ（スカイボックス用テクスチャ）をロードして設定
     uint32_t defaultSkyboxHandle = TextureManager::GetInstance()->Load("resources/Sprite/Original/skybox/BackGround.dds");
@@ -120,6 +136,7 @@ void WindowsApplication::Initialize() {
     // ディゾルブ用のマスクテクスチャをロードして設定
     uint32_t dissolveMaskHandle = TextureManager::GetInstance()->Load("resources/Sprite/School/noise0.png");
     dxCommon_->SetDissolveMaskTexture(TextureManager::GetInstance()->GetGpuHandle(dissolveMaskHandle));
+    markStep("DefaultTextures");
 
     // SpriteCommon の生成と初期化
     spriteCommon_ = std::make_unique<SpriteCommon>();
@@ -130,15 +147,18 @@ void WindowsApplication::Initialize() {
 
     // SceneManager初期化
     sceneManager_->Initialize();
+    markStep("SpriteCommon");
 
     // フェードプリセット・フェードコントローラー初期化
     FadePresetManager::GetInstance()->Initialize();
     FadeController::GetInstance()->Initialize(dxCommon_.get());
+    markStep("FadeController");
 
     // ParticleCommon の生成と初期化
     particleCommon_ = std::make_unique<ParticleCommon>();
     particleCommon_->Initialize(device);
     sceneManager_->SetParticleCommon(particleCommon_.get());
+    markStep("ParticleCommon");
 
     // ViewProjectionリソースの作成
     viewProjection_ = std::make_unique<ViewProjection>();
@@ -146,6 +166,7 @@ void WindowsApplication::Initialize() {
 
     // LineRenderer初期化 (コライダーやデバッグワイヤー用)
     LineRenderer::GetInstance()->Initialize(device, dxCommon_.get());
+    markStep("LineRenderer");
 
     // 1. 本番カメラ生成
     gameCamera_ = std::make_unique<GameCamera>();
@@ -195,6 +216,7 @@ void WindowsApplication::Initialize() {
     // (エディター搭載時は EditorManager -> Model3DEditor 経由で初期化される)
     Model3DEditorContext::GetInstance()->Initialize(device);
 #endif
+    markStep("Cameras+Editor/Level");
 
     // 音声の初期化
     AudioManager::Initialize();
@@ -205,12 +227,16 @@ void WindowsApplication::Initialize() {
     // リリース版等は最初からBGM再生を許可
     AudioManager::SetBGMPlaybackAllowed(true);
 #endif
+    markStep("AudioManager::Initialize");
 
     // システムタイマーの分解能を上げる
     timeBeginPeriod(1);
 
     // TimeManager を初期化
     TimeManager::GetInstance().Initialize();
+
+    double totalMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - appInitStart).count();
+    Log(std::format("[StartupTimer] WindowsApp::Initialize TOTAL: {:.1f} ms\n", totalMs));
 }
 
 void WindowsApplication::Run() {
@@ -581,6 +607,7 @@ void WindowsApplication::Finalize() {
     // 4. その他システムの解放
     AudioManager::Finalize();
     TextureManager::GetInstance()->Finalize();
+    ShaderCompiler::ClearCache();
 
     // 6. Windows API 関連のクリーンアップ
     // timeBeginPeriod(1) に対応する解除

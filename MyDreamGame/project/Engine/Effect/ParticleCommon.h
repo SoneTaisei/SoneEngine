@@ -89,9 +89,9 @@ private:
     void CreatePipelineState();
     void CreateMesh(); // 共通の板ポリゴン生成
 
-    Microsoft::WRL::ComPtr<ID3DBlob> CompileShaderInternal(const std::string& filePath, const wchar_t* profile);
+    Microsoft::WRL::ComPtr<IDxcBlob> CompileShaderInternal(const std::string& filePath, const wchar_t* profile);
     Microsoft::WRL::ComPtr<ID3D12PipelineState> CreateSinglePipelineState(
-        ID3DBlob* vsBlob, ID3DBlob* psBlob, BlendMode blendMode);
+        IDxcBlob* vsBlob, IDxcBlob* psBlob, BlendMode blendMode);
 
 private:
     ID3D12Device *device_ = nullptr;
@@ -106,7 +106,7 @@ private:
 
     // PSOキャッシュ
     std::map<ParticlePipelineKey, Microsoft::WRL::ComPtr<ID3D12PipelineState>> psoCache_;
-    std::map<std::string, Microsoft::WRL::ComPtr<ID3DBlob>> shaderBlobCache_;
+    std::map<std::string, Microsoft::WRL::ComPtr<IDxcBlob>> shaderBlobCache_;
 
     // デフォルトPSOを配列で管理 (kCountOfBlendMode は BlendMode.h で定義されている数)
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipelineStates_[kCountOfBlendMode];

@@ -2,6 +2,7 @@
 #include <cassert>
 #include "Renderer/SrvManager.h"
 #include "Graphics/CameraManager.h"
+#include <chrono>
 #include <format>
 #include <thread>
 
@@ -21,17 +22,24 @@ void DirectXCommon::Initialize(HWND hwnd, int32_t windowWidth, int32_t windowHei
 	windowWidth_ = windowWidth;
 	windowHeight_ = windowHeight;
 
+	auto logStep = [](const char* name, auto fn) {
+		auto t0 = std::chrono::steady_clock::now();
+		fn();
+		auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		Log(std::format("[StartupTimer] DirectXCommon::{}: {:.1f} ms\n", name, ms));
+	};
+
 	// DirectX関連の初期化
-	CreateDxInstance();
-	CreateFinalRenderTargets();
-	CreatePipelines();
-    CreatePostEffectPipelines();
-    // Skybox用のパイプラインを作る指示を出す
-    CreateSkyboxPipeline();
-    // シャドウマップ用のパイプラインを作る
-    CreateShadowMapPipelines();
-    InitializeFixFPS();
-    startTime_ = std::chrono::steady_clock::now();
+	logStep("CreateDxInstance", [&]() { CreateDxInstance(); });
+	logStep("CreateFinalRenderTargets", [&]() { CreateFinalRenderTargets(); });
+	logStep("CreatePipelines", [&]() { CreatePipelines(); });
+	logStep("CreatePostEffectPipelines", [&]() { CreatePostEffectPipelines(); });
+	// Skybox用のパイプラインを作る指示を出す
+	logStep("CreateSkyboxPipeline", [&]() { CreateSkyboxPipeline(); });
+	// シャドウマップ用のパイプラインを作る
+	logStep("CreateShadowMapPipelines", [&]() { CreateShadowMapPipelines(); });
+	InitializeFixFPS();
+	startTime_ = std::chrono::steady_clock::now();
 
 	// フェンスの初期化
 	HRESULT hr = device_->CreateFence(fenceValue_, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_));

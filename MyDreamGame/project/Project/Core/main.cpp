@@ -6,6 +6,9 @@
 
 #include "Scene/SceneManager.h"
 #include "Scene/SceneFactory.h"
+#include "Core/Utility/Utilityfunctions.h"
+#include <chrono>
+#include <format>
 #ifdef USE_IMGUI
 #include "Editor/EditorManager.h"
 #endif
@@ -36,10 +39,13 @@ int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
             startScene = editor->GetCurrentSceneType();
         }
 #endif
+        auto tScene0 = std::chrono::steady_clock::now();
         app->GetSceneManager()->ChangeScene(SceneFactory::CreateScene(startScene));
 #ifndef USE_IMGUI
         app->GetSceneManager()->StartFadeIn();
 #endif
+        double sceneMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tScene0).count();
+        Log(std::format("[StartupTimer] ChangeScene(startScene): {:.1f} ms\n", sceneMs));
 
         // メインループの実行
         app->Run();

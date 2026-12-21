@@ -1,5 +1,6 @@
 #include "ParticleCommon.h"
 #include "Renderer/DirectXCommon/DirectXCommon.h"
+#include "Core/Utility/ShaderCompiler.h"
 #include <cassert>
 #include <format>
 #include "Renderer/SrvManager.h"
@@ -73,6 +74,7 @@ void ParticleCommon::SetPipelineState(const std::string& vsPath, const std::stri
 void ParticleCommon::ReloadShaders() {
     psoCache_.clear();
     shaderBlobCache_.clear();
+    ShaderCompiler::ClearCache();
     CreatePipelineState();
 }
 
@@ -199,7 +201,7 @@ void ParticleCommon::CreateRootSignature() {
     device_->CreateRootSignature(0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS(&rootSignature_));
 }
 
-Microsoft::WRL::ComPtr<ID3DBlob> ParticleCommon::CompileShaderInternal(const std::string& filePath, const wchar_t* profile) {
+Microsoft::WRL::ComPtr<IDxcBlob> ParticleCommon::CompileShaderInternal(const std::string& filePath, const wchar_t* profile) {
     if (filePath.empty()) return nullptr;
 
     auto it = shaderBlobCache_.find(filePath);
@@ -219,38 +221,9 @@ Microsoft::WRL::ComPtr<ID3DBlob> ParticleCommon::CompileShaderInternal(const std
     }
 
     std::wstring wFilePath = ConvertString(filePath);
-    Microsoft::WRL::ComPtr<IDxcBlobEncoding> sourceBlob;
-    if (FAILED(dxcUtils_->LoadFile(wFilePath.c_str(), nullptr, &sourceBlob))) {
-        OutputDebugStringA(std::format("ParticleCommon::CompileShaderInternal: Failed to load {}\n", filePath).c_str());
-        return nullptr;
-    }
-
-    LPCWSTR arguments[] = { wFilePath.c_str(), L"-E", L"main", L"-T", profile, L"-Zi", L"-Qembed_debug", L"-Od", L"-Zpr" };
-    DxcBuffer buffer = {};
-    buffer.Ptr = sourceBlob->GetBufferPointer();
-    buffer.Size = sourceBlob->GetBufferSize();
-    buffer.Encoding = DXC_CP_UTF8;
-
-    Microsoft::WRL::ComPtr<IDxcResult> result;
-    HRESULT hr = dxcCompiler_->Compile(&buffer, arguments, _countof(arguments), includeHandler_.Get(), IID_PPV_ARGS(&result));
-    if (FAILED(hr) || !result) {
-        return nullptr;
-    }
-
-    Microsoft::WRL::ComPtr<IDxcBlobUtf8> errorBlob;
-    result->GetOutput(DXC_OUT_ERRORS, IID_PPV_ARGS(&errorBlob), nullptr);
-    if (errorBlob && errorBlob->GetStringLength() > 0) {
-        OutputDebugStringA((char*)errorBlob->GetStringPointer());
-    }
-
-    HRESULT status;
-    result->GetStatus(&status);
-    if (FAILED(status)) {
-        return nullptr;
-    }
-
-    Microsoft::WRL::ComPtr<ID3DBlob> shaderBlob;
-    result->GetOutput(DXC_OUT_OBJECT, IID_PPV_ARGS(&shaderBlob), nullptr);
+    Microsoft::WRL::ComPtr<IDxcBlob> shaderBlob;
+    shaderBlob.Attach(ShaderCompiler::CompileShader(
+        wFilePath, profile, dxcUtils_.Get(), dxcCompiler_.Get(), includeHandler_.Get(), false));
     if (shaderBlob) {
         shaderBlobCache_[filePath] = shaderBlob;
     }
@@ -258,7 +231,7 @@ Microsoft::WRL::ComPtr<ID3DBlob> ParticleCommon::CompileShaderInternal(const std
 }
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleCommon::CreateSinglePipelineState(
-    ID3DBlob* vsBlob, ID3DBlob* psBlob, BlendMode blendMode) {
+    IDxcBlob* vsBlob, IDxcBlob* psBlob, BlendMode blendMode) {
     if (!device_ || !rootSignature_ || !vsBlob || !psBlob) return nullptr;
 
     D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
