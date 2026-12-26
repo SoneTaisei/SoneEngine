@@ -1,6 +1,7 @@
 #include "ModelLoader.h"
 #include "Core/Utility/Structs.h"
 #include "Core/Utility/TransformFunctions.h"
+#include "Graphics/TextureManager.h"
 #include "Resource/Model/ModelBinaryIO.h"
 #include "Resource/Texture/TextureLoader.h"
 #include <algorithm>
@@ -83,17 +84,27 @@ ModelData ModelLoader::LoadModelFile(const std::string &directoryPath, const std
         auto resolveExistingPath = [&](const std::string &rawName) -> std::string {
             if (rawName.empty())
                 return "";
-            std::string direct = directoryPath + "/" + rawName;
-            if (std::filesystem::exists(direct))
-                return direct;
+
+            auto tryDdsOrDirect = [](const std::string &candidate) -> std::string {
+                std::string ddsCandidate = TextureManager::ResolveDdsPath(candidate);
+                if (!ddsCandidate.empty() && std::filesystem::exists(ddsCandidate))
+                    return ddsCandidate;
+                if (std::filesystem::exists(candidate))
+                    return candidate;
+                return "";
+            };
+
+            if (std::string hit = tryDdsOrDirect(directoryPath + "/" + rawName); !hit.empty())
+                return hit;
 
             std::string trimmed = rawName;
             trimmed.erase(0, trimmed.find_first_not_of(" \t\r\n"));
             if (trimmed.find_last_not_of(" \t\r\n") != std::string::npos) {
                 trimmed.erase(trimmed.find_last_not_of(" \t\r\n") + 1);
             }
-            if (!trimmed.empty() && std::filesystem::exists(directoryPath + "/" + trimmed)) {
-                return directoryPath + "/" + trimmed;
+            if (!trimmed.empty()) {
+                if (std::string hit = tryDdsOrDirect(directoryPath + "/" + trimmed); !hit.empty())
+                    return hit;
             }
 
             std::string replaced = trimmed;
@@ -101,18 +112,20 @@ ModelData ModelLoader::LoadModelFile(const std::string &directoryPath, const std
                 if (c == ' ')
                     c = '_';
             }
-            if (std::filesystem::exists(directoryPath + "/" + replaced))
-                return directoryPath + "/" + replaced;
+            if (std::string hit = tryDdsOrDirect(directoryPath + "/" + replaced); !hit.empty())
+                return hit;
             replaced = trimmed;
             for (char &c : replaced) {
                 if (c == '_')
                     c = ' ';
             }
-            if (std::filesystem::exists(directoryPath + "/" + replaced))
-                return directoryPath + "/" + replaced;
+            if (std::string hit = tryDdsOrDirect(directoryPath + "/" + replaced); !hit.empty())
+                return hit;
 
             try {
                 if (std::filesystem::exists(directoryPath)) {
+                    std::string lowerDdsTarget = std::filesystem::path(TextureManager::ResolveDdsPath(trimmed)).filename().string();
+                    std::transform(lowerDdsTarget.begin(), lowerDdsTarget.end(), lowerDdsTarget.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
                     std::string lowerTrimmed = trimmed;
                     std::transform(lowerTrimmed.begin(), lowerTrimmed.end(), lowerTrimmed.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
                     for (const auto &entry : std::filesystem::directory_iterator(directoryPath)) {
@@ -121,7 +134,7 @@ ModelData ModelLoader::LoadModelFile(const std::string &directoryPath, const std
                         std::string fn = entry.path().filename().string();
                         std::string lowerFn = fn;
                         std::transform(lowerFn.begin(), lowerFn.end(), lowerFn.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-                        if (lowerFn == lowerTrimmed)
+                        if (lowerFn == lowerDdsTarget || lowerFn == lowerTrimmed)
                             return entry.path().string();
                     }
                 }

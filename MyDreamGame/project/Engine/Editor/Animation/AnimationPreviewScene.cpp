@@ -302,9 +302,9 @@ std::shared_ptr<GameObject> AnimationPreviewScene::CreateDefaultPlayerObject() {
     playerTransform->SetScale({ 1.0f, 1.0f, 1.0f });
     playerTransform->SetRotation({ 0.0f, 0.0f, 0.0f });
 
-    std::string texPath = "resources/Object/Original/gaikotu/textures/mini_simple_material_primary_baseColor.png";
+    std::string texPath = TextureManager::ResolveDdsPath("resources/Object/Original/gaikotu/textures/mini_simple_material_primary_baseColor.png");
     if (!std::filesystem::exists(texPath)) {
-        texPath = "resources/Object/Original/gaikotu/mini_simple_material_primary_baseColor.png";
+        texPath = TextureManager::ResolveDdsPath("resources/Object/Original/gaikotu/mini_simple_material_primary_baseColor.png");
     }
     uint32_t playerTexIndex = TextureManager::GetInstance()->Load(texPath);
     D3D12_GPU_DESCRIPTOR_HANDLE playerTH = TextureManager::GetInstance()->GetGpuHandle(playerTexIndex);
@@ -443,9 +443,9 @@ bool AnimationPreviewScene::LoadHierarchyFromJson(const std::string& filePath) {
             }
 
             // テクスチャ設定
-            std::string effectiveTex = tex;
+            std::string effectiveTex = TextureManager::ResolveDdsPath(tex);
             if (effectiveTex.empty() || !std::filesystem::exists(effectiveTex)) {
-                effectiveTex = model->GetModelData().material.textureFilePath;
+                effectiveTex = TextureManager::ResolveDdsPath(model->GetModelData().material.textureFilePath);
             }
             if (!effectiveTex.empty() && std::filesystem::exists(effectiveTex)) {
                 uint32_t texIdx = TextureManager::GetInstance()->Load(effectiveTex);

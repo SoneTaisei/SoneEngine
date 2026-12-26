@@ -1,12 +1,41 @@
 #include "TextureManager.h"
-#include "TextureConverter.h"
 #include "Renderer/DirectXCommon/DirectXCommon.h"
 #include "Renderer/SrvManager.h"
+#include <algorithm>
 #include <cassert>
+#include <cctype>
 #include <filesystem>
 
-// Utilityfunctions.cppなどに以下の関数実装があることを想定しています。
-// もしmain.cppにしかなければ、そちらから移動させてください。
+namespace {
+bool IsFallbackWhiteKey(const std::string &filePath) {
+    return filePath == "white" || filePath == "resources/white1x1.png" || filePath == "white1x1.png" ||
+           filePath == "resources/white1x1.dds" || filePath == "white1x1.dds" || filePath.empty();
+}
+} // namespace
+
+std::string TextureManager::ResolveDdsPath(const std::string &filePath) {
+    if (IsFallbackWhiteKey(filePath)) {
+        return filePath;
+    }
+
+    std::string normalized = filePath;
+    std::replace(normalized.begin(), normalized.end(), '\\', '/');
+
+    std::filesystem::path p(normalized);
+    std::string ext = p.extension().string();
+    std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+
+    if (ext == ".dds") {
+        return normalized;
+    }
+
+    if (ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".bmp" || ext == ".tga") {
+        p.replace_extension(".dds");
+        return p.generic_string();
+    }
+
+    return normalized;
+}
 
 TextureManager *TextureManager::GetInstance() {
     static TextureManager instance;
@@ -25,10 +54,13 @@ void TextureManager::Finalize() {
 
 uint32_t TextureManager::Load(const std::string &filePath) {
     auto commandList = DirectXCommon::GetInstance()->GetCommandList();
-    
-    // 既に読み込み済みのテクスチャか検索
+
+    bool isFallbackWhite = IsFallbackWhiteKey(filePath);
+    std::string loadPath = isFallbackWhite ? "white" : ResolveDdsPath(filePath);
+
+    // 既に読み込み済みのテクスチャか検索 (.png と .dds の重複読み込みも防ぐ)
     for (uint32_t i = 0; i < textures_.size(); ++i) {
-        if (textures_[i].filePath == filePath) {
+        if (textures_[i].filePath == loadPath) {
             // 読み込み済みならそのハンドル(インデックス)を返す
             return i;
         }
@@ -38,17 +70,12 @@ uint32_t TextureManager::Load(const std::string &filePath) {
     // textures_配列の末尾に追加されるので、現在のサイズが新しいインデックスになる
     const uint32_t handle = static_cast<uint32_t>(textures_.size());
     textures_.resize(handle + 1);
-    textures_[handle].filePath = filePath;
+    textures_[handle].filePath = loadPath;
 
-    // 1. テクスチャファイルを読み込む
+    // 1. DDSテクスチャファイルを読み込む (PNG等の読み込み・ランタイム変換は行わない)
     DirectX::ScratchImage mipImages;
-    bool isFallbackWhite = (filePath == "white" || filePath == "resources/white1x1.png" || filePath == "white1x1.png" || filePath.empty());
-    std::string loadPath = filePath;
-    if (!isFallbackWhite) {
-        loadPath = TextureConverter::GetOrCreateDds(filePath);
-    }
     if (!isFallbackWhite && !std::filesystem::exists(loadPath)) {
-        OutputDebugStringA(("[WARNING] TextureManager::Load: Texture file not found: " + filePath + ", fallback to white 1x1.\n").c_str());
+        OutputDebugStringA(("[WARNING] TextureManager::Load: DDS texture file not found: " + loadPath + " (requested: " + filePath + "), fallback to white 1x1.\n").c_str());
         isFallbackWhite = true;
     }
 

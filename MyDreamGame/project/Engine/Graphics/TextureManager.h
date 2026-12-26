@@ -17,8 +17,11 @@ public:
     // 終了処理
     void Finalize();
 
-    // テクスチャ読み込み
+    // テクスチャ読み込み (DDSのみ対応、非DDS拡張子は.ddsへ解決)
     uint32_t Load(const std::string &filePath);
+
+    // 画像パスをDDSパスに解決する (例: .png -> .dds)
+    static std::string ResolveDdsPath(const std::string &filePath);
 
     // 指定したハンドルのGPUディスクリプタハンドルを取得
     D3D12_GPU_DESCRIPTOR_HANDLE GetGpuHandle(uint32_t textureHandle) const;

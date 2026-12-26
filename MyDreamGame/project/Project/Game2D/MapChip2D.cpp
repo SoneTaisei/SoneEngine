@@ -1085,7 +1085,7 @@ std::shared_ptr<BaseMapObject> MapChip2D::InstantiateBlock(int x, int y, ChipTyp
                         uint32_t handle = TextureManager::GetInstance()->Load(fullTex);
                         mrc->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(handle));
                     } else {
-                        std::string modelTex = model->GetModelData().material.textureFilePath;
+                        std::string modelTex = TextureManager::ResolveDdsPath(model->GetModelData().material.textureFilePath);
                         if (!modelTex.empty() && std::filesystem::exists(modelTex)) {
                             uint32_t handle = TextureManager::GetInstance()->Load(modelTex);
                             mrc->SetTextureHandle(TextureManager::GetInstance()->GetGpuHandle(handle));

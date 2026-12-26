@@ -110,12 +110,21 @@ void PlacedObject3D::SetTexture(const std::string& texturePath) {
     std::string normalized = texturePath;
     std::replace(normalized.begin(), normalized.end(), '\\', '/');
 
-    // パス補完: resources/ が抜けている場合のフォールバック
-    if (!normalized.empty() && !std::filesystem::exists(normalized)) {
-        if (std::filesystem::exists("resources/" + normalized)) {
-            normalized = "resources/" + normalized;
-        } else if (std::filesystem::exists("resources/Sprite/" + normalized)) {
-            normalized = "resources/Sprite/" + normalized;
+    // パス補完: resources/ が抜けている場合のフォールバック (.dds パスも含めて確認)
+    if (!normalized.empty()) {
+        std::string ddsDirect = TextureManager::ResolveDdsPath(normalized);
+        if (std::filesystem::exists(ddsDirect)) {
+            normalized = ddsDirect;
+        } else if (std::filesystem::exists(TextureManager::ResolveDdsPath("resources/" + normalized))) {
+            normalized = TextureManager::ResolveDdsPath("resources/" + normalized);
+        } else if (std::filesystem::exists(TextureManager::ResolveDdsPath("resources/Sprite/" + normalized))) {
+            normalized = TextureManager::ResolveDdsPath("resources/Sprite/" + normalized);
+        } else if (!std::filesystem::exists(normalized)) {
+            if (std::filesystem::exists("resources/" + normalized)) {
+                normalized = "resources/" + normalized;
+            } else if (std::filesystem::exists("resources/Sprite/" + normalized)) {
+                normalized = "resources/Sprite/" + normalized;
+            }
         }
     }
 

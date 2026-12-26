@@ -23,8 +23,9 @@ void Model::Initialize(ModelCommon *modelCommon, const std::string &directoryPat
     modelData_ = LoadModelFile(directoryPath, filename);
 
     // モデル自体のマテリアルにテクスチャファイルが存在する場合のみ TextureManager からロードして GPU デスクリプタをセット
-    if (!modelData_.material.textureFilePath.empty() && std::filesystem::exists(modelData_.material.textureFilePath)) {
-        uint32_t texIndex = TextureManager::GetInstance()->Load(modelData_.material.textureFilePath);
+    std::string resolvedTexPath = TextureManager::ResolveDdsPath(modelData_.material.textureFilePath);
+    if (!resolvedTexPath.empty() && std::filesystem::exists(resolvedTexPath)) {
+        uint32_t texIndex = TextureManager::GetInstance()->Load(resolvedTexPath);
         textureHandle_ = TextureManager::GetInstance()->GetGpuHandle(texIndex);
     }
 

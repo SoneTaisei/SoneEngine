@@ -1,79 +1,51 @@
 #include "TextureLoader.h"
 #include "Core/StringUtils.h"
 #include "Core/Utility/UtilityFunctions.h" // CreateBufferResource を利用するため
+#include "Graphics/TextureManager.h"
 #include <filesystem>
 #include <stdexcept>
 #include <vector>
 
+namespace {
+DirectX::ScratchImage CreateWhite1x1Fallback() {
+    DirectX::ScratchImage image{};
+    HRESULT hrFallback = image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1);
+    if (SUCCEEDED(hrFallback)) {
+        uint8_t *pixels = image.GetPixels();
+        if (pixels) {
+            pixels[0] = 255; // R
+            pixels[1] = 255; // G
+            pixels[2] = 255; // B
+            pixels[3] = 255; // A
+        }
+    }
+    return image;
+}
+} // namespace
+
 // ===================================================================
-// テクスチャファイルの読み込み（フォールバック＆ミップマップ生成付き）
+// DDSテクスチャファイルの読み込み（非DDSは読み込みを行わずフォールバック）
 // ===================================================================
 DirectX::ScratchImage TextureLoader::LoadTexture(const std::string &filePath) {
-    OutputDebugStringA(("TextureLoader::LoadTexture: " + filePath + "\n").c_str());
+    std::string ddsPath = TextureManager::ResolveDdsPath(filePath);
+    OutputDebugStringA(("TextureLoader::LoadTexture (DDS only): " + ddsPath + "\n").c_str());
+
+    std::wstring ddsPathW = StringUtils::ConvertString(ddsPath);
+
+    // --- DDS以外の拡張子、またはDDSファイルが存在しない場合はフォールバック ---
+    if (!ddsPathW.ends_with(L".dds") || !std::filesystem::exists(ddsPath)) {
+        OutputDebugStringA(("[WARNING] TextureLoader: DDS file not found: " + ddsPath + ", fallback to 1x1 white texture.\n").c_str());
+        return CreateWhite1x1Fallback();
+    }
 
     DirectX::ScratchImage image{};
-
-    // --- ファイルが存在しない場合の安全なフォールバック（1x1の白テクスチャ） ---
-    if (!std::filesystem::exists(filePath)) {
-        OutputDebugStringA(("[WARNING] TextureLoader: File not found: " + filePath + ", fallback to 1x1 white texture.\n").c_str());
-        HRESULT hrFallback = image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1);
-        if (SUCCEEDED(hrFallback)) {
-            uint8_t *pixels = image.GetPixels();
-            if (pixels) {
-                pixels[0] = 255; // R
-                pixels[1] = 255; // G
-                pixels[2] = 255; // B
-                pixels[3] = 255; // A
-            }
-        }
-        return image;
-    }
-
-    // パスをワイド文字列に変換
-    std::wstring filePathW = StringUtils::ConvertString(filePath);
-    HRESULT hr = E_FAIL;
-
-    // --- 拡張子に応じた読み込み ---
-    if (filePathW.ends_with(L".dds")) {
-        // DDSファイル（sRGB情報が既に入っているためフラグはNONE）
-        hr = DirectX::LoadFromDDSFile(filePathW.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
-    } else {
-        // PNG, JPG, BMPなどのWICファイル（リニア色空間へsRGB補正して読み込む）
-        hr = DirectX::LoadFromWICFile(filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
-    }
-
-    // 読み込み失敗時のフォールバック
+    HRESULT hr = DirectX::LoadFromDDSFile(ddsPathW.c_str(), DirectX::DDS_FLAGS_NONE, nullptr, image);
     if (FAILED(hr)) {
-        OutputDebugStringA(("[WARNING] TextureLoader failed to load file: " + filePath + ", fallback to 1x1 white texture.\n").c_str());
-        HRESULT hrFallback = image.Initialize2D(DXGI_FORMAT_R8G8B8A8_UNORM, 1, 1, 1, 1);
-        if (SUCCEEDED(hrFallback)) {
-            uint8_t *pixels = image.GetPixels();
-            if (pixels) {
-                pixels[0] = 255;
-                pixels[1] = 255;
-                pixels[2] = 255;
-                pixels[3] = 255;
-            }
-        }
-        return image;
+        OutputDebugStringA(("[WARNING] TextureLoader failed to load DDS file: " + ddsPath + ", fallback to 1x1 white texture.\n").c_str());
+        return CreateWhite1x1Fallback();
     }
 
-    // --- ミップマップの生成 ---
-    DirectX::ScratchImage mipImages{};
-    if (DirectX::IsCompressed(image.GetMetadata().format)) {
-        // BCn系圧縮フォーマットの場合はそのまま使う
-        mipImages = std::move(image);
-    } else {
-        // 非圧縮画像の場合はミップマップを自動生成する（縮小表示時のジャギー軽減）
-        hr = DirectX::GenerateMipMaps(
-            image.GetImages(), image.GetImageCount(), image.GetMetadata(),
-            DirectX::TEX_FILTER_SRGB, 4, mipImages);
-        if (FAILED(hr)) {
-            return image;
-        }
-    }
-
-    return mipImages;
+    return image;
 }
 
 // ===================================================================
