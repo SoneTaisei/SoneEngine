@@ -8,6 +8,7 @@
 #include <fstream>
 #include <filesystem>
 #include <cmath>
+#include <iterator>
 #include <nlohmann/json.hpp>
 
 // アニメーションエディター専用のスタジオライティング設定
@@ -58,73 +59,49 @@ struct AnimationLightingConfig {
 
     // プリセット適用
     void ApplyPreset(int presetId) {
+        struct LightingPreset {
+            bool enableKeyLight;
+            Vector4 keyLightColor;
+            float horizontalAngleDeg;
+            float elevationDeg;
+            float keyLightIntensity;
+            bool enableRimLight;
+            Vector4 rimLightColor;
+            Vector3 rimLightPos;
+            float rimLightIntensity;
+            float rimLightRadius;
+            float ambientIntensity;
+        };
+
+        static constexpr LightingPreset kPresets[] = {
+            // 0: [スタジオ標準] (自然な陰影と輪郭リムライト)
+            { true, { 1.0f, 1.0f, 1.0f, 1.0f },  45.0f, 45.0f, 1.2f, true,  { 0.85f, 0.92f, 1.0f, 1.0f }, { -2.0f, 3.5f, -3.0f }, 1.0f, 15.0f, 0.55f },
+            // 1: [明るい全体光] (全体が均一に明るく細部が見やすい)
+            { true, { 1.0f, 1.0f, 1.0f, 1.0f },  30.0f, 50.0f, 1.5f, true,  { 0.9f,  0.95f, 1.0f, 1.0f }, {  0.0f, 4.0f, -2.5f }, 1.2f, 20.0f, 0.85f },
+            // 2: [クッキリ陰影] (コントラスト強めでポーズ・凹凸強調)
+            { true, { 1.0f, 1.0f, 1.0f, 1.0f },  75.0f, 30.0f, 1.6f, true,  { 0.8f,  0.88f, 1.0f, 1.0f }, { -3.0f, 2.5f, -3.0f }, 0.6f, 12.0f, 0.35f },
+            // 3: [正面ライト] (正面から照らし影を最小限にする)
+            { true, { 1.0f, 1.0f, 1.0f, 1.0f },   0.0f, 15.0f, 1.3f, false, { 0.0f,  0.0f,  0.0f, 0.0f }, {  0.0f, 0.0f,  0.0f }, 0.0f,  0.0f, 0.65f },
+            // 4: [輪郭シルエット] (暗めの背景で輪郭エッジを強調)
+            { true, { 0.7f, 0.7f, 0.75f, 1.0f }, 180.0f, 30.0f, 0.3f, true, { 0.6f,  0.85f, 1.0f, 1.0f }, {  0.0f, 3.5f, -4.0f }, 2.2f, 18.0f, 0.20f },
+        };
+
         currentPresetIndex = presetId;
-        switch (presetId) {
-        case 0: // [スタジオ標準] (自然な陰影と輪郭リムライト)
-            enableKeyLight = true;
-            keyLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            horizontalAngleDeg = 45.0f;
-            elevationDeg = 45.0f;
-            keyLightIntensity = 1.2f;
-            enableRimLight = true;
-            rimLightColor = { 0.85f, 0.92f, 1.0f, 1.0f };
-            rimLightPos = { -2.0f, 3.5f, -3.0f };
-            rimLightIntensity = 1.0f;
-            rimLightRadius = 15.0f;
-            ambientIntensity = 0.55f;
-            break;
-
-        case 1: // [明るい全体光] (全体が均一に明るく細部が見やすい)
-            enableKeyLight = true;
-            keyLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            horizontalAngleDeg = 30.0f;
-            elevationDeg = 50.0f;
-            keyLightIntensity = 1.5f;
-            enableRimLight = true;
-            rimLightColor = { 0.9f, 0.95f, 1.0f, 1.0f };
-            rimLightPos = { 0.0f, 4.0f, -2.5f };
-            rimLightIntensity = 1.2f;
-            rimLightRadius = 20.0f;
-            ambientIntensity = 0.85f;
-            break;
-
-        case 2: // [クッキリ陰影] (コントラスト強めでポーズ・凹凸強調)
-            enableKeyLight = true;
-            keyLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            horizontalAngleDeg = 75.0f;
-            elevationDeg = 30.0f;
-            keyLightIntensity = 1.6f;
-            enableRimLight = true;
-            rimLightColor = { 0.8f, 0.88f, 1.0f, 1.0f };
-            rimLightPos = { -3.0f, 2.5f, -3.0f };
-            rimLightIntensity = 0.6f;
-            rimLightRadius = 12.0f;
-            ambientIntensity = 0.35f;
-            break;
-
-        case 3: // [正面ライト] (正面から照らし影を最小限にする)
-            enableKeyLight = true;
-            keyLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
-            horizontalAngleDeg = 0.0f;
-            elevationDeg = 15.0f;
-            keyLightIntensity = 1.3f;
-            enableRimLight = false;
-            ambientIntensity = 0.65f;
-            break;
-
-        case 4: // [輪郭シルエット] (暗めの背景で輪郭エッジを強調)
-            enableKeyLight = true;
-            keyLightColor = { 0.7f, 0.7f, 0.75f, 1.0f };
-            horizontalAngleDeg = 180.0f;
-            elevationDeg = 30.0f;
-            keyLightIntensity = 0.3f;
-            enableRimLight = true;
-            rimLightColor = { 0.6f, 0.85f, 1.0f, 1.0f };
-            rimLightPos = { 0.0f, 3.5f, -4.0f };
-            rimLightIntensity = 2.2f;
-            rimLightRadius = 18.0f;
-            ambientIntensity = 0.20f;
-            break;
+        if (presetId >= 0 && presetId < static_cast<int>(std::size(kPresets))) {
+            const LightingPreset& p = kPresets[presetId];
+            enableKeyLight = p.enableKeyLight;
+            keyLightColor = p.keyLightColor;
+            horizontalAngleDeg = p.horizontalAngleDeg;
+            elevationDeg = p.elevationDeg;
+            keyLightIntensity = p.keyLightIntensity;
+            enableRimLight = p.enableRimLight;
+            if (p.enableRimLight) {
+                rimLightColor = p.rimLightColor;
+                rimLightPos = p.rimLightPos;
+                rimLightIntensity = p.rimLightIntensity;
+                rimLightRadius = p.rimLightRadius;
+            }
+            ambientIntensity = p.ambientIntensity;
         }
         RecalculateDirection();
     }

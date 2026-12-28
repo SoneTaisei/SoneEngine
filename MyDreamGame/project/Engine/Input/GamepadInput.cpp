@@ -1,6 +1,7 @@
 #define DIRECTINPUT_VERSION 0x0800
 #include "GamepadInput.h"
 #include <cmath>
+#include <iterator>
 
 GamepadInput *GamepadInput::GetInstance() {
 	static GamepadInput instance;
@@ -90,23 +91,29 @@ bool GamepadInput::IsConnected() const {
 }
 
 WORD GamepadInput::GetXInputMask(GamepadButton button) const {
-	switch (button) {
-	case GamepadButton::A:         return XINPUT_GAMEPAD_A;
-	case GamepadButton::B:         return XINPUT_GAMEPAD_B;
-	case GamepadButton::X:         return XINPUT_GAMEPAD_X;
-	case GamepadButton::Y:         return XINPUT_GAMEPAD_Y;
-	case GamepadButton::LB:        return XINPUT_GAMEPAD_LEFT_SHOULDER;
-	case GamepadButton::RB:        return XINPUT_GAMEPAD_RIGHT_SHOULDER;
-	case GamepadButton::Back:      return XINPUT_GAMEPAD_BACK;
-	case GamepadButton::Start:     return XINPUT_GAMEPAD_START;
-	case GamepadButton::LStick:    return XINPUT_GAMEPAD_LEFT_THUMB;
-	case GamepadButton::RStick:    return XINPUT_GAMEPAD_RIGHT_THUMB;
-	case GamepadButton::DPadUp:    return XINPUT_GAMEPAD_DPAD_UP;
-	case GamepadButton::DPadDown:  return XINPUT_GAMEPAD_DPAD_DOWN;
-	case GamepadButton::DPadLeft:  return XINPUT_GAMEPAD_DPAD_LEFT;
-	case GamepadButton::DPadRight: return XINPUT_GAMEPAD_DPAD_RIGHT;
-	default:                       return 0;
+	static constexpr WORD kXInputMasks[] = {
+		XINPUT_GAMEPAD_A,              // A
+		XINPUT_GAMEPAD_B,              // B
+		XINPUT_GAMEPAD_X,              // X
+		XINPUT_GAMEPAD_Y,              // Y
+		XINPUT_GAMEPAD_LEFT_SHOULDER,  // LB
+		XINPUT_GAMEPAD_RIGHT_SHOULDER, // RB
+		XINPUT_GAMEPAD_BACK,           // Back
+		XINPUT_GAMEPAD_START,          // Start
+		XINPUT_GAMEPAD_LEFT_THUMB,     // LStick
+		XINPUT_GAMEPAD_RIGHT_THUMB,    // RStick
+		XINPUT_GAMEPAD_DPAD_UP,        // DPadUp
+		XINPUT_GAMEPAD_DPAD_DOWN,      // DPadDown
+		XINPUT_GAMEPAD_DPAD_LEFT,      // DPadLeft
+		XINPUT_GAMEPAD_DPAD_RIGHT,     // DPadRight
+	};
+	static_assert(std::size(kXInputMasks) == static_cast<size_t>(GamepadButton::Count));
+
+	int idx = static_cast<int>(button);
+	if (idx >= 0 && idx < static_cast<int>(std::size(kXInputMasks))) {
+		return kXInputMasks[idx];
 	}
+	return 0;
 }
 
 bool GamepadInput::CheckXInputButton(const XINPUT_STATE& state, GamepadButton button) const {

@@ -1,27 +1,63 @@
 #include "StageSelectScene.h"
 #include "../externals/imgui/imgui.h"
-#include "Graphics/TextureManager.h"
-#include "Scene/SceneManager.h"
-#include "Renderer/DirectXCommon/DirectXCommon.h"
-#include "Resource/Model/ModelCommon.h"
-#include "Input/KeyboardInput.h"
-#include "Input/GamepadInput.h"
-#include "Scene/SceneFactory.h"
-#include "GameScene.h"
-#include "Core/TimeManager.h"
-#include "Core/MathConstants.h"
-#include "Graphics/CameraManager.h"
-#include "Renderer/Renderer.h"
-#include <fstream>
-#include <filesystem>
 #include "Component/TransformComponent.h"
-#include "Resource/Primitive/PrimitiveManager.h"
+#include "Core/MathConstants.h"
+#include "Core/TimeManager.h"
+#include "GameScene.h"
 #include "Graphics/Camera/GameCamera.h"
+#include "Graphics/CameraManager.h"
+#include "Graphics/TextureManager.h"
+#include "Input/GamepadInput.h"
+#include "Input/KeyboardInput.h"
+#include "Renderer/DirectXCommon/DirectXCommon.h"
+#include "Renderer/Renderer.h"
+#include "Resource/Model/ModelCommon.h"
+#include "Resource/Primitive/PrimitiveManager.h"
+#include "Scene/SceneFactory.h"
+#include "Scene/SceneManager.h"
 #include <cmath>
+#include <cassert>
+#include <iterator>
+#include <filesystem>
+#include <fstream>
+
+namespace {
+
+struct StageDefaultData {
+    const char *defaultMapPath;
+    const char *boxTexturePath;
+};
+
+constexpr StageDefaultData kDefaultStageData[] = {
+    {"map_data.txt", "resources/Sprite/Original/UI/stage1.png"},
+    {"map_data1.txt", "resources/Sprite/Original/UI/stage2.png"},
+    {"map_data2.txt", "resources/Sprite/Original/UI/stage3.png"},
+};
+
+static_assert(std::size(kDefaultStageData) == 3, "StageSelectScene::kMaxSelectableStages と要素数を一致させてください");
+
+} // namespace
+
+std::string StageSelectScene::ResolveStageMapPath(int stageIndex) const {
+    assert(0 <= stageIndex && stageIndex < kMaxSelectableStages);
+
+    std::string mapPath;
+    if (stageIndex < static_cast<int>(stageConfigs_.size())) {
+        mapPath = stageConfigs_[stageIndex].jsonPath;
+    }
+    if (mapPath.empty() || mapPath == "none") {
+        mapPath = kDefaultStageData[stageIndex].defaultMapPath;
+    }
+
+    if (mapPath.find('/') == std::string::npos && mapPath.find('\\') == std::string::npos) {
+        mapPath = "resources/json/shared/MapData/" + mapPath;
+    }
+    return mapPath;
+}
 
 StageSelectScene::~StageSelectScene() {}
 
-void StageSelectScene::OnEnter(SceneManager* sceneManager) {
+void StageSelectScene::OnEnter(SceneManager *sceneManager) {
     // シーン開始時にカメラをリセットして正面中央に向ける
     if (GetGameCamera()) {
         GetGameCamera()->Reset();
@@ -32,19 +68,10 @@ void StageSelectScene::OnEnter(SceneManager* sceneManager) {
     CameraManager::GetInstance()->ClearCullingCameraInfo();
 }
 
-void StageSelectScene::OnExit(SceneManager* sceneManager) {
+void StageSelectScene::OnExit(SceneManager *sceneManager) {
     // 次のシーンへ渡すデータをセットする（選択したステージのパスなど）
-    if (!stageConfigs_.empty() && currentStageIndex_ < stageConfigs_.size()) {
-        std::string mapPath = stageConfigs_[currentStageIndex_].jsonPath;
-        if (mapPath.empty() || mapPath == "none") {
-            if (currentStageIndex_ == 0) mapPath = "map_data.txt";
-            else if (currentStageIndex_ == 1) mapPath = "map_data1.txt";
-            else if (currentStageIndex_ == 2) mapPath = "map_data2.txt";
-        }
-        std::string fullPath = mapPath;
-        if (fullPath.find('/') == std::string::npos && fullPath.find('\\') == std::string::npos) {
-            fullPath = "resources/json/shared/MapData/" + fullPath;
-        }
+    if (currentStageIndex_ >= 0 && currentStageIndex_ < kMaxSelectableStages) {
+        std::string fullPath = ResolveStageMapPath(currentStageIndex_);
         sceneManager->SetData("SelectedStagePath", fullPath);
         GameScene::SetTargetMapFilePath(fullPath);
     }
@@ -69,14 +96,7 @@ void StageSelectScene::Initialize() {
 
     // PrimitiveManager の初期化とBoxプリミティブ取得
     PrimitiveManager::GetInstance()->Initialize(device.Get());
-    Primitive* boxPrimitive = PrimitiveManager::GetInstance()->GetPrimitive(PrimitiveType::Box, 1.0f);
-
-    // 3つのステージ用スプライト（テクスチャ）
-    const std::string stageTextures[kMaxSelectableStages] = {
-        "resources/Sprite/Original/UI/stage1.png",
-        "resources/Sprite/Original/UI/stage2.png",
-        "resources/Sprite/Original/UI/stage3.png"
-    };
+    Primitive *boxPrimitive = PrimitiveManager::GetInstance()->GetPrimitive(PrimitiveType::Box, 1.0f);
 
     stageBoxes_.clear();
     stageBoxes_.resize(kMaxSelectableStages);
@@ -93,7 +113,7 @@ void StageSelectScene::Initialize() {
         tc->SetScale({initialScale, initialScale, initialScale});
         tc->SetRotation({0.0f, 0.0f, 0.0f});
 
-        uint32_t texIndex = TextureManager::GetInstance()->Load(stageTextures[i]);
+        uint32_t texIndex = TextureManager::GetInstance()->Load(kDefaultStageData[i].boxTexturePath);
         D3D12_GPU_DESCRIPTOR_HANDLE texHandle = TextureManager::GetInstance()->GetGpuHandle(texIndex);
 
         auto renderer = boxObj->AddComponent<PrimitiveRendererComponent>();
@@ -110,8 +130,6 @@ void StageSelectScene::Initialize() {
 
         gameObjects_.push_back(boxObj);
     }
-
-
 
     // Skyboxの初期化
     skyboxTextureHandle_ = TextureManager::GetInstance()->Load("resources/Sprite/Original/skybox/BackGround.dds");
@@ -138,10 +156,10 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
         GetGameCamera()->SetFarClip(1000.0f);
         GetGameCamera()->UpdateMatrix();
     } else {
-        auto* dxCommon = DirectXCommon::GetInstance();
+        auto *dxCommon = DirectXCommon::GetInstance();
         float aspect = (dxCommon && dxCommon->GetWindowHeight() > 0)
-            ? static_cast<float>(dxCommon->GetWindowWidth()) / static_cast<float>(dxCommon->GetWindowHeight())
-            : (1280.0f / 720.0f);
+                           ? static_cast<float>(dxCommon->GetWindowWidth()) / static_cast<float>(dxCommon->GetWindowHeight())
+                           : (1280.0f / 720.0f);
 
         Matrix4x4 viewMatrix = TransformFunctions::MakeViewMatrix(cameraTransform_.rotate, cameraTransform_.translate);
         Matrix4x4 projectionMatrix = TransformFunctions::MakePerspectiveFovMatrix(0.45f, aspect, 0.1f, 1000.0f);
@@ -187,19 +205,7 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
         bool confirm = keyboard->IsKeyPressed(DIK_SPACE) || keyboard->IsKeyPressed(DIK_RETURN) ||
                        gamepad->IsButtonPressed(GamepadButton::A) || gamepad->IsButtonPressed(GamepadButton::Start);
         if (confirm) {
-            std::string mapPath = "";
-            if (currentStageIndex_ >= 0 && currentStageIndex_ < static_cast<int>(stageConfigs_.size())) {
-                mapPath = stageConfigs_[currentStageIndex_].jsonPath;
-            }
-            if (mapPath.empty() || mapPath == "none") {
-                if (currentStageIndex_ == 0) mapPath = "map_data.txt";
-                else if (currentStageIndex_ == 1) mapPath = "map_data1.txt";
-                else if (currentStageIndex_ == 2) mapPath = "map_data2.txt";
-            }
-            std::string fullPath = mapPath;
-            if (fullPath.find('/') == std::string::npos && fullPath.find('\\') == std::string::npos) {
-                fullPath = "resources/json/shared/MapData/" + fullPath;
-            }
+            std::string fullPath = ResolveStageMapPath(currentStageIndex_);
             GameScene::SetTargetMapFilePath(fullPath);
             sceneManager->SetData("SelectedStagePath", fullPath);
             sceneManager->ChangeSceneWithFade(SceneFactory::CreateScene(SceneType::kGame));
@@ -246,12 +252,15 @@ void StageSelectScene::Update(SceneManager *sceneManager) {
             stageBoxes_[i].rotation.z += (0.0f - stageBoxes_[i].rotation.z) * rotLerpFactor;
         } else {
             // 非選択のBoxは正面（角度0）へスムーズに戻る
-            while (stageBoxes_[i].rotation.y < 0.0f) stageBoxes_[i].rotation.y += twoPi;
-            while (stageBoxes_[i].rotation.y >= twoPi) stageBoxes_[i].rotation.y -= twoPi;
+            while (stageBoxes_[i].rotation.y < 0.0f)
+                stageBoxes_[i].rotation.y += twoPi;
+            while (stageBoxes_[i].rotation.y >= twoPi)
+                stageBoxes_[i].rotation.y -= twoPi;
 
             float targetAngle = (stageBoxes_[i].rotation.y > MathConstants::kPi) ? twoPi : 0.0f;
             stageBoxes_[i].rotation.y += (targetAngle - stageBoxes_[i].rotation.y) * rotLerpFactor;
-            if (stageBoxes_[i].rotation.y >= twoPi) stageBoxes_[i].rotation.y -= twoPi;
+            if (stageBoxes_[i].rotation.y >= twoPi)
+                stageBoxes_[i].rotation.y -= twoPi;
 
             stageBoxes_[i].rotation.x += (0.0f - stageBoxes_[i].rotation.x) * rotLerpFactor;
             stageBoxes_[i].rotation.z += (0.0f - stageBoxes_[i].rotation.z) * rotLerpFactor;
@@ -288,7 +297,7 @@ void StageSelectScene::Draw(const Matrix4x4 &viewProjectionMatrix) {
 
     if (skybox_) {
         skybox_->Draw();
-        
+
         auto dxCommon = DirectXCommon::GetInstance();
         DirectXCommon::GetInstance()->GetCommandList()->SetGraphicsRootSignature(dxCommon->GetRootSignature());
         DirectXCommon::GetInstance()->GetCommandList()->SetPipelineState(dxCommon->GetGraphicsPipelineState());
@@ -310,19 +319,19 @@ std::vector<Object3D *> StageSelectScene::GetObjects() {
     return {};
 }
 
-void StageSelectScene::DisplayImGui(PrimitiveObject* selectedPrimitive) {
+void StageSelectScene::DisplayImGui(PrimitiveObject *selectedPrimitive) {
 #ifdef USE_IMGUI
     // プレイヤー向けの現在の選択ステージ表示
     ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
     const float PAD = 10.0f;
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    const ImGuiViewport *viewport = ImGui::GetMainViewport();
     ImVec2 workPos = viewport->WorkPos;
     ImVec2 workSize = viewport->WorkSize;
     ImVec2 windowPos;
     windowPos.x = workPos.x + workSize.x * 0.5f;
     windowPos.y = workPos.y + PAD;
     ImGui::SetNextWindowPos(windowPos, ImGuiCond_Always, ImVec2(0.5f, 0.0f));
-    ImGui::SetNextWindowBgAlpha(0.45f); 
+    ImGui::SetNextWindowBgAlpha(0.45f);
     if (ImGui::Begin("StageSelect Overlay", nullptr, windowFlags)) {
         ImGui::Text("選択中のステージ: ステージ %d", currentStageIndex_ + 1);
         if (GamepadInput::GetInstance()->IsConnected()) {
@@ -347,8 +356,10 @@ void StageSelectScene::DisplayImGui(PrimitiveObject* selectedPrimitive) {
     }
 
     if (ImGui::InputInt("ステージ数", &stageCount_)) {
-        if (stageCount_ < 1) stageCount_ = 1;
-        if (stageCount_ > kMaxSelectableStages) stageCount_ = kMaxSelectableStages;
+        if (stageCount_ < 1)
+            stageCount_ = 1;
+        if (stageCount_ > kMaxSelectableStages)
+            stageCount_ = kMaxSelectableStages;
         stageConfigs_.resize(stageCount_);
     }
 
@@ -370,7 +381,7 @@ void StageSelectScene::DisplayImGui(PrimitiveObject* selectedPrimitive) {
         }
 
         int currentIndex = -1;
-        std::vector<const char*> items;
+        std::vector<const char *> items;
         items.reserve(availableMapFiles_.size());
         for (size_t j = 0; j < availableMapFiles_.size(); ++j) {
             items.push_back(availableMapFiles_[j].c_str());
@@ -406,7 +417,7 @@ void StageSelectScene::RefreshAvailableMapFiles() {
     availableMapFiles_.clear();
     std::string path = "resources/json/shared/MapData";
     if (std::filesystem::exists(path) && std::filesystem::is_directory(path)) {
-        for (const auto& entry : std::filesystem::directory_iterator(path)) {
+        for (const auto &entry : std::filesystem::directory_iterator(path)) {
             if (entry.is_regular_file()) {
                 std::string filename = entry.path().filename().string();
                 std::string ext = entry.path().extension().string();
@@ -427,11 +438,13 @@ void StageSelectScene::RefreshAvailableMapFiles() {
 void StageSelectScene::SaveConfig() {
     std::filesystem::create_directories("resources/json/shared");
     std::ofstream ofs("resources/json/shared/stage_config.txt");
-    if (!ofs.is_open()) return;
+    if (!ofs.is_open())
+        return;
     ofs << stageCount_ << "\n";
     for (int i = 0; i < stageCount_; ++i) {
         std::string path = stageConfigs_[i].jsonPath;
-        if (path.empty()) path = "none";
+        if (path.empty())
+            path = "none";
         ofs << path << "\n";
     }
 }
@@ -441,21 +454,25 @@ void StageSelectScene::LoadConfig() {
     if (!ifs.is_open()) {
         stageCount_ = kMaxSelectableStages;
         stageConfigs_.resize(kMaxSelectableStages);
-        strcpy_s(stageConfigs_[0].jsonPath, "map_data.txt");
-        strcpy_s(stageConfigs_[1].jsonPath, "map_data1.txt");
-        strcpy_s(stageConfigs_[2].jsonPath, "map_data2.txt");
+        for (int i = 0; i < kMaxSelectableStages; ++i) {
+            strcpy_s(stageConfigs_[i].jsonPath, kDefaultStageData[i].defaultMapPath);
+        }
         return;
     }
-    
+
     if (ifs >> stageCount_) {
-        if (stageCount_ < 1) stageCount_ = 1;
-        if (stageCount_ > kMaxSelectableStages) stageCount_ = kMaxSelectableStages;
+        if (stageCount_ < 1)
+            stageCount_ = 1;
+        if (stageCount_ > kMaxSelectableStages)
+            stageCount_ = kMaxSelectableStages;
         stageConfigs_.resize(stageCount_);
         std::string path;
         for (int i = 0; i < stageCount_; ++i) {
             if (ifs >> path) {
-                if (path == "none") path = "";
-                else path = std::filesystem::path(path).filename().string();
+                if (path == "none")
+                    path = "";
+                else
+                    path = std::filesystem::path(path).filename().string();
                 strcpy_s(stageConfigs_[i].jsonPath, path.c_str());
             }
         }
@@ -464,8 +481,10 @@ void StageSelectScene::LoadConfig() {
     if (stageCount_ < kMaxSelectableStages) {
         stageCount_ = kMaxSelectableStages;
         stageConfigs_.resize(kMaxSelectableStages);
-        if (strlen(stageConfigs_[0].jsonPath) == 0) strcpy_s(stageConfigs_[0].jsonPath, "map_data.txt");
-        if (strlen(stageConfigs_[1].jsonPath) == 0) strcpy_s(stageConfigs_[1].jsonPath, "map_data1.txt");
-        if (strlen(stageConfigs_[2].jsonPath) == 0) strcpy_s(stageConfigs_[2].jsonPath, "map_data2.txt");
+        for (int i = 0; i < kMaxSelectableStages; ++i) {
+            if (strlen(stageConfigs_[i].jsonPath) == 0) {
+                strcpy_s(stageConfigs_[i].jsonPath, kDefaultStageData[i].defaultMapPath);
+            }
+        }
     }
 }

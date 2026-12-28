@@ -66,4 +66,6 @@ private:
 
     std::vector<std::string> availableMapFiles_;
     void RefreshAvailableMapFiles();
+
+    std::string ResolveStageMapPath(int stageIndex) const;
 };

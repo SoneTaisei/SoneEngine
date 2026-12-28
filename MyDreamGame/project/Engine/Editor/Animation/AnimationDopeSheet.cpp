@@ -21,6 +21,27 @@ void AnimationDopeSheet::Initialize() {
 }
 
 namespace {
+struct AnimDisplayEntry {
+    const char* stem;
+    const char* displayName;
+};
+
+constexpr AnimDisplayEntry kAnimDisplayTable[] = {
+    { "wall_climb_animation", "壁つかまり (wall_climb)" },
+    { "air_dash_animation",   "空中ダッシュ (air_dash)" },
+    { "dash",                 "ダッシュ (dash)" },
+    { "swing_animation",      "スイング (swing_animation)" },
+};
+
+std::string GetAnimationDisplayName(const std::string& stem) {
+    for (const auto& entry : kAnimDisplayTable) {
+        if (stem == entry.stem) {
+            return entry.displayName;
+        }
+    }
+    return stem;
+}
+
 template <typename KeyframeT>
 void CollectDragIndices(const std::vector<KeyframeT>& keys, float targetTime, std::vector<size_t>& outIndices) {
     for (size_t i = 0; i < keys.size(); ++i) {
@@ -93,21 +114,13 @@ void AnimationDopeSheet::DrawDopeSheetUI(SceneManager* sceneManager, AnimationEd
 
         // アクション / アニメーション切替 (ファイル一覧から選択 & 自動ロード)
         std::string currentStem = std::filesystem::path(context->GetCurrentAnimFilePath()).stem().string();
-        std::string currentDisplay = currentStem;
-        if (currentStem == "wall_climb_animation") currentDisplay = "壁つかまり (wall_climb)";
-        else if (currentStem == "air_dash_animation") currentDisplay = "空中ダッシュ (air_dash)";
-        else if (currentStem == "dash") currentDisplay = "ダッシュ (dash)";
-        else if (currentStem == "swing_animation") currentDisplay = "スイング (swing_animation)";
+        std::string currentDisplay = GetAnimationDisplayName(currentStem);
 
         ImGui::SetNextItemWidth(190.0f);
         if (ImGui::BeginCombo("##AnimSelectCombo", currentDisplay.c_str())) {
             for (const auto& filePath : context->GetAvailableAnimationFiles()) {
                 std::string stem = std::filesystem::path(filePath).stem().string();
-                std::string displayName = stem;
-                if (stem == "wall_climb_animation") displayName = "壁つかまり (wall_climb)";
-                else if (stem == "air_dash_animation") displayName = "空中ダッシュ (air_dash)";
-                else if (stem == "dash") displayName = "ダッシュ (dash)";
-                else if (stem == "swing_animation") displayName = "スイング (swing_animation)";
+                std::string displayName = GetAnimationDisplayName(stem);
 
                 bool isSel = (context->GetCurrentAnimFilePath() == filePath);
                 if (ImGui::Selectable(displayName.c_str(), isSel)) {

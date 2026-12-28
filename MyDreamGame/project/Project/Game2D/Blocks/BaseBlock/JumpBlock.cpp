@@ -5,11 +5,39 @@
 #include "Core/MathConstants.h"
 #include <cmath>
 #include <algorithm>
+#include <cassert>
+#include <iterator>
 #ifdef USE_IMGUI
 #include "Editor/EditorManager.h"
 #include <imgui.h>
 #endif
 #include "Editor/Replay/ReplayManager.h"
+
+namespace {
+
+struct BounceDirData {
+    float rotationZ;
+    float offsetSignX;
+    float offsetSignY;
+    const char* displayName;
+};
+
+// JumpBlock::BounceDirection (kUp, kDown, kLeft, kRight, kCenter) の並び順と一致させる
+constexpr BounceDirData kBounceDirTable[] = {
+    {  0.0f,                  0.0f,  1.0f, "Up" },                // kUp
+    {  MathConstants::kPi,    0.0f, -1.0f, "Down" },              // kDown
+    {  MathConstants::kHalfPi,-1.0f, 0.0f, "Left" },              // kLeft
+    { -MathConstants::kHalfPi, 1.0f, 0.0f, "Right" },             // kRight
+    {  0.0f,                  0.0f,  0.0f, "Center (Floating)" }, // kCenter
+};
+
+const BounceDirData& GetBounceDirData(JumpBlock::BounceDirection dir) {
+    int index = static_cast<int>(dir);
+    assert(0 <= index && index < static_cast<int>(std::size(kBounceDirTable)));
+    return kBounceDirTable[index];
+}
+
+} // namespace
 
 JumpBlock::BounceDirection JumpBlock::DetermineFacingDirection() const {
     if (!GetMap()) return BounceDirection::kUp;
@@ -36,19 +64,7 @@ JumpBlock::BounceDirection JumpBlock::DetermineFacingDirection() const {
 }
 
 float JumpBlock::GetRotationZForDirection(BounceDirection dir) const {
-    switch (dir) {
-    case BounceDirection::kUp:
-    case BounceDirection::kCenter:
-        return 0.0f;
-    case BounceDirection::kRight:
-        return -MathConstants::kHalfPi; // -π/2 (時計回り90度)
-    case BounceDirection::kLeft:
-        return MathConstants::kHalfPi;  // +π/2 (反時計回り90度)
-    case BounceDirection::kDown:
-        return MathConstants::kPi;      // π (180度)
-    default:
-        return 0.0f;
-    }
+    return GetBounceDirData(dir).rotationZ;
 }
 
 void JumpBlock::Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) {
@@ -165,33 +181,9 @@ void JumpBlock::Update() {
     Vector3 currentPos = basePosition_;
     float lengthDelta = (currentScale.y - baseScale_.y) * 0.5f;
 
-    switch (bounceDir_) {
-    case BounceDirection::kUp: {
-        // 底面（下）を固定し、上(+Y)へ伸びる
-        currentPos.y = basePosition_.y + lengthDelta;
-        break;
-    }
-    case BounceDirection::kDown: {
-        // 上面（上）を固定し、下(-Y)へ伸びる
-        currentPos.y = basePosition_.y - lengthDelta;
-        break;
-    }
-    case BounceDirection::kLeft: {
-        // 右面（右）を固定し、左(-X)へ伸びる
-        currentPos.x = basePosition_.x - lengthDelta;
-        break;
-    }
-    case BounceDirection::kRight: {
-        // 左面（左）を固定し、右(+X)へ伸びる
-        currentPos.x = basePosition_.x + lengthDelta;
-        break;
-    }
-    case BounceDirection::kCenter:
-    default: {
-        // 浮遊：中心基準で伸縮（currentPosはbasePosition_のまま）
-        break;
-    }
-    }
+    const BounceDirData& dirData = GetBounceDirData(bounceDir_);
+    currentPos.x = basePosition_.x + lengthDelta * dirData.offsetSignX;
+    currentPos.y = basePosition_.y + lengthDelta * dirData.offsetSignY;
 
     tc->SetPosition(currentPos);
     tc->SetScale(currentScale);
@@ -341,11 +333,7 @@ void JumpBlock::DrawImGui() {
         ImGui::Text("Is Bouncing: %s", isBouncing_ ? "true" : "false");
 
         BounceDirection facing = DetermineFacingDirection();
-        const char* dirStr = "Up";
-        if (facing == BounceDirection::kRight) dirStr = "Right";
-        else if (facing == BounceDirection::kLeft) dirStr = "Left";
-        else if (facing == BounceDirection::kDown) dirStr = "Down";
-        else if (facing == BounceDirection::kCenter) dirStr = "Center (Floating)";
+        const char* dirStr = GetBounceDirData(facing).displayName;
         ImGui::Text("Facing Direction: %s", dirStr);
         ImGui::Text("Rotation Z: %.3f rad", baseRotation_.z);
         

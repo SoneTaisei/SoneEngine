@@ -25,6 +25,30 @@ namespace {
 constexpr float kStateWriteIntervalSec = 0.15f;
 constexpr float kCommandPollIntervalSec = 0.10f;
 
+struct ChipAsciiEntry {
+    MapChip2D::ChipType type;
+    char symbol;
+};
+
+constexpr ChipAsciiEntry kChipAsciiTable[] = {
+    { MapChip2D::ChipType::kBlock,          '#' },
+    { MapChip2D::ChipType::kBreakableBlock, '#' },
+    { MapChip2D::ChipType::kOneWayBlock,    '-' },
+    { MapChip2D::ChipType::kGoal,           'G' },
+    { MapChip2D::ChipType::kDeathBlock,     'X' },
+    { MapChip2D::ChipType::kEnemy,          'X' },
+    { MapChip2D::ChipType::kJumpBlock,      'J' },
+};
+
+char GetChipAsciiSymbol(MapChip2D::ChipType type) {
+    for (const auto& entry : kChipAsciiTable) {
+        if (entry.type == type) {
+            return entry.symbol;
+        }
+    }
+    return '.';
+}
+
 struct FindWindowData {
     DWORD processId = 0;
     HWND hwnd = nullptr;
@@ -303,28 +327,7 @@ std::vector<std::string> AutoPlayBridge::BuildLocalMapGrid(const PlayerState& st
                 continue;
             }
 
-            switch (map.GetChipType(cx, cy)) {
-            case MapChip2D::ChipType::kBlock:
-            case MapChip2D::ChipType::kBreakableBlock:
-                row.push_back('#');
-                break;
-            case MapChip2D::ChipType::kOneWayBlock:
-                row.push_back('-');
-                break;
-            case MapChip2D::ChipType::kGoal:
-                row.push_back('G');
-                break;
-            case MapChip2D::ChipType::kDeathBlock:
-            case MapChip2D::ChipType::kEnemy:
-                row.push_back('X');
-                break;
-            case MapChip2D::ChipType::kJumpBlock:
-                row.push_back('J');
-                break;
-            default:
-                row.push_back('.');
-                break;
-            }
+            row.push_back(GetChipAsciiSymbol(map.GetChipType(cx, cy)));
         }
         rows.push_back(std::move(row));
     }

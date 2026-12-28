@@ -5,11 +5,18 @@
 struct ReplayData;
 struct ReplayMacro;
 
+struct ReplayTrackKeyInfo {
+    int keyPos;
+    char keyChar;
+};
+
 /// <summary>
 /// タイムライン上のキー入力編集および、フレーム配列(STR)とMMLトラックの相互変換を行うユーティリティクラス
 /// </summary>
 class ReplayTimelineEditor {
 public:
+    /// <summary>トラック番号 (0〜6) に対応するキー配列位置と文字を取得する</summary>
+    static ReplayTrackKeyInfo GetTrackKeyInfo(int trackIdx);
     /// <summary>指定フレーム・指定トラックのキー入力状態を1フレーム分書き換える</summary>
     static void ApplyTimelineEdit(ReplayData& data, int frameIdx, int keyIdx, bool active);
     /// <summary>指定範囲 [startFrame, endFrame) のキー入力を一括でON/OFFする</summary>

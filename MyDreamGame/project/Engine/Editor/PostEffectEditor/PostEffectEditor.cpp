@@ -635,19 +635,25 @@ bool PostEffectEditor::DeleteFile(const std::string& filePath) {
 #ifdef USE_IMGUI
 
 static const char* GetShaderTypeName(PostEffectShaderType type) {
-    switch (type) {
-    case PostEffectShaderType::Grayscale:  return "グレースケール";
-    case PostEffectShaderType::Sepia:      return "セピア";
-    case PostEffectShaderType::Vignette:   return "ヴィニエット";
-    case PostEffectShaderType::Blur:       return "ブラー";
-    case PostEffectShaderType::RadialBlur: return "ラジアルブラー";
-    case PostEffectShaderType::Dissolve:   return "ディゾルブ";
-    case PostEffectShaderType::Noise:      return "ノイズ";
-    case PostEffectShaderType::Iris:       return "アイリス";
-    case PostEffectShaderType::Letterbox:  return "レターボックス";
-    case PostEffectShaderType::Composite:  return "複合";
-    default: return "";
+    static constexpr const char* kShaderTypeNames[] = {
+        "グレースケール",
+        "セピア",
+        "ヴィニエット",
+        "ブラー",
+        "ラジアルブラー",
+        "ディゾルブ",
+        "ノイズ",
+        "アイリス",
+        "レターボックス",
+        "複合",
+    };
+    static_assert(std::size(kShaderTypeNames) == static_cast<size_t>(PostEffectShaderType::Count));
+
+    int idx = static_cast<int>(type);
+    if (idx >= 0 && idx < static_cast<int>(std::size(kShaderTypeNames))) {
+        return kShaderTypeNames[idx];
     }
+    return "";
 }
 
 void PostEffectEditor::DrawHierarchy() {

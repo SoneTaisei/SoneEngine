@@ -3,6 +3,7 @@
 #include <chrono>
 #include <format>
 #include <ctime>
+#include <iterator>
 
 #ifdef USE_IMGUI
 #include <imgui.h>
@@ -32,13 +33,16 @@ void LogManager::AddLog(LogLevel level, const std::string& message) {
         logs_.pop_front();
     }
     
-    std::string prefix = "";
-    switch (level) {
-    case LogLevel::Info: prefix = "[Info] "; break;
-    case LogLevel::Warning: prefix = "[Warning] "; break;
-    case LogLevel::Error: prefix = "[Error] "; break;
-    }
-    Log(prefix + message + "\n");
+    static constexpr const char* kLogLevelPrefixes[] = {
+        "[Info] ",
+        "[Warning] ",
+        "[Error] ",
+    };
+    int levelIdx = static_cast<int>(level);
+    const char* prefix = (levelIdx >= 0 && levelIdx < static_cast<int>(std::size(kLogLevelPrefixes)))
+        ? kLogLevelPrefixes[levelIdx]
+        : "";
+    Log(std::string(prefix) + message + "\n");
 }
 
 void LogManager::ClearLogs() {

@@ -2,6 +2,34 @@
 #include "Game2D/MapChip2D.h"
 #include <cmath>
 #include <algorithm>
+#include <iterator>
+
+namespace {
+
+struct MacroActionConfig {
+    float inputDirX;
+    bool isJumpAction;
+    bool isShortJump;
+    int targetSteps;
+};
+
+// MacroActionType (RunRight .. FallWait) の並び順と一致させる
+constexpr MacroActionConfig kMacroActionTable[] = {
+    {  1.0f, false, false,  8 }, // RunRight
+    {  1.0f, false, false, 20 }, // RunRightLong
+    { -1.0f, false, false,  8 }, // RunLeft
+    { -1.0f, false, false, 20 }, // RunLeftLong
+    {  1.0f, true,  false, 28 }, // JumpRight
+    { -1.0f, true,  false, 28 }, // JumpLeft
+    {  0.0f, true,  false, 28 }, // JumpNeutral
+    {  1.0f, true,  true,  16 }, // JumpShortRight
+    { -1.0f, true,  true,  16 }, // JumpShortLeft
+    {  0.0f, false, false, 16 }, // FallWait
+};
+
+static_assert(std::size(kMacroActionTable) == static_cast<size_t>(MacroActionType::Count));
+
+} // namespace
 
 void PhysicsAStar::BuildDistanceField(MapChip2D* mapChip, const Vector3& goalPos) {
     if (!mapChip) return;
@@ -178,62 +206,16 @@ bool PhysicsAStar::CheckGoalReached(float x, float y, const PlayerParams& params
 bool PhysicsAStar::SimulateMacroAction(PhysicsState& state, MacroActionType action, MapChip2D* mapChip, const PlayerParams& params) const {
     state.pathSegment.clear();
 
-    float inputDirX = 0.0f;
-    bool isJumpAction = false;
-    bool isShortJump = false;
-    int targetSteps = 0;
-
-    switch (action) {
-    case MacroActionType::RunRight:
-        inputDirX = 1.0f;
-        targetSteps = 8;
-        break;
-    case MacroActionType::RunRightLong:
-        inputDirX = 1.0f;
-        targetSteps = 20;
-        break;
-    case MacroActionType::RunLeft:
-        inputDirX = -1.0f;
-        targetSteps = 8;
-        break;
-    case MacroActionType::RunLeftLong:
-        inputDirX = -1.0f;
-        targetSteps = 20;
-        break;
-    case MacroActionType::JumpRight:
-        inputDirX = 1.0f;
-        isJumpAction = true;
-        targetSteps = 28;
-        break;
-    case MacroActionType::JumpLeft:
-        inputDirX = -1.0f;
-        isJumpAction = true;
-        targetSteps = 28;
-        break;
-    case MacroActionType::JumpNeutral:
-        inputDirX = 0.0f;
-        isJumpAction = true;
-        targetSteps = 28;
-        break;
-    case MacroActionType::JumpShortRight:
-        inputDirX = 1.0f;
-        isJumpAction = true;
-        isShortJump = true;
-        targetSteps = 16;
-        break;
-    case MacroActionType::JumpShortLeft:
-        inputDirX = -1.0f;
-        isJumpAction = true;
-        isShortJump = true;
-        targetSteps = 16;
-        break;
-    case MacroActionType::FallWait:
-        inputDirX = 0.0f;
-        targetSteps = 16;
-        break;
-    default:
+    int actionIdx = static_cast<int>(action);
+    if (actionIdx < 0 || actionIdx >= static_cast<int>(std::size(kMacroActionTable))) {
         return false;
     }
+
+    const MacroActionConfig& cfg = kMacroActionTable[actionIdx];
+    float inputDirX = cfg.inputDirX;
+    bool isJumpAction = cfg.isJumpAction;
+    bool isShortJump = cfg.isShortJump;
+    int targetSteps = cfg.targetSteps;
 
     if (targetSteps <= 0) targetSteps = 8;
 

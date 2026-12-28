@@ -3,6 +3,7 @@
 #include "Core/Utility/ShaderCompiler.h"
 #include <cassert>
 #include <format>
+#include <iterator>
 #include "Renderer/SrvManager.h"
 #include "Effect/ParticleManager.h" // Particleの定義が必要なため追加
 
@@ -266,37 +267,33 @@ Microsoft::WRL::ComPtr<ID3D12PipelineState> ParticleCommon::CreateSinglePipeline
     blendDesc.SrcBlendAlpha = D3D12_BLEND_ONE;
     blendDesc.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
 
-    switch(blendMode) {
-    case kBlendModeNone:
-        blendDesc.BlendEnable = false;
-        break;
-    case kBlendModeNormal:
-        blendDesc.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-        blendDesc.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
-        blendDesc.BlendOp = D3D12_BLEND_OP_ADD;
-        break;
-    case kBlendModeAdd:
-        blendDesc.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-        blendDesc.DestBlend = D3D12_BLEND_ONE;
-        blendDesc.BlendOp = D3D12_BLEND_OP_ADD;
-        break;
-    case kBlendModeSubtract:
-        blendDesc.SrcBlend = D3D12_BLEND_SRC_ALPHA;
-        blendDesc.DestBlend = D3D12_BLEND_ONE;
-        blendDesc.BlendOp = D3D12_BLEND_OP_REV_SUBTRACT;
-        break;
-    case kBlendModeMultiply:
-        blendDesc.SrcBlend = D3D12_BLEND_ZERO;
-        blendDesc.DestBlend = D3D12_BLEND_SRC_COLOR;
-        blendDesc.BlendOp = D3D12_BLEND_OP_ADD;
-        break;
-    case kBlendModeScreen:
-        blendDesc.SrcBlend = D3D12_BLEND_INV_DEST_COLOR;
-        blendDesc.DestBlend = D3D12_BLEND_ONE;
-        blendDesc.BlendOp = D3D12_BLEND_OP_ADD;
-        break;
-    default:
-        break;
+    struct BlendModeConfig {
+        bool blendEnable;
+        D3D12_BLEND srcBlend;
+        D3D12_BLEND destBlend;
+        D3D12_BLEND_OP blendOp;
+    };
+
+    // BlendMode (kBlendModeNone .. kBlendModeScreen) の並び順と一致させる
+    static constexpr BlendModeConfig kBlendModeTable[] = {
+        { false, D3D12_BLEND_ONE,            D3D12_BLEND_ZERO,          D3D12_BLEND_OP_ADD },          // kBlendModeNone
+        { true,  D3D12_BLEND_SRC_ALPHA,      D3D12_BLEND_INV_SRC_ALPHA, D3D12_BLEND_OP_ADD },          // kBlendModeNormal
+        { true,  D3D12_BLEND_SRC_ALPHA,      D3D12_BLEND_ONE,           D3D12_BLEND_OP_ADD },          // kBlendModeAdd
+        { true,  D3D12_BLEND_SRC_ALPHA,      D3D12_BLEND_ONE,           D3D12_BLEND_OP_REV_SUBTRACT }, // kBlendModeSubtract
+        { true,  D3D12_BLEND_ZERO,           D3D12_BLEND_SRC_COLOR,     D3D12_BLEND_OP_ADD },          // kBlendModeMultiply
+        { true,  D3D12_BLEND_INV_DEST_COLOR, D3D12_BLEND_ONE,           D3D12_BLEND_OP_ADD },          // kBlendModeScreen
+    };
+    static_assert(std::size(kBlendModeTable) == static_cast<size_t>(kCountOfBlendMode));
+
+    int blendIdx = static_cast<int>(blendMode);
+    if (blendIdx >= 0 && blendIdx < static_cast<int>(std::size(kBlendModeTable))) {
+        const BlendModeConfig& cfg = kBlendModeTable[blendIdx];
+        blendDesc.BlendEnable = cfg.blendEnable;
+        if (cfg.blendEnable) {
+            blendDesc.SrcBlend = cfg.srcBlend;
+            blendDesc.DestBlend = cfg.destBlend;
+            blendDesc.BlendOp = cfg.blendOp;
+        }
     }
 
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pso;

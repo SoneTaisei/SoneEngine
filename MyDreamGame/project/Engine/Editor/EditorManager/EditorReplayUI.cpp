@@ -3,6 +3,7 @@
 #include "EditorManager.h"
 #include "EditorCommandManager.h"
 #include "Editor/Replay/ReplayManager.h"
+#include "Editor/Replay/ReplayTimelineEditor.h"
 #include "Editor/Replay/PhysicsAStar.h"
 #include "Scene/SceneManager.h"
 #include "Scene/IScene.h"
@@ -389,17 +390,10 @@ void EditorReplayUI::DrawTimelineWindow(bool* pOpen, EditorManager* editorManage
                     }
                 };
 
+                ReplayTrackKeyInfo trackKey = ReplayTimelineEditor::GetTrackKeyInfo(t);
                 int blockStart = -1;
                 for (int f = 0; f < (int)frames.size() && f <= totalFrames; f++) {
-                    const char* keys = frames[f].keys;
-                    bool isActive = false;
-                    if (t == 0) isActive = (keys[0] == 'L');
-                    else if (t == 1) isActive = (keys[1] == 'R');
-                    else if (t == 2) isActive = (keys[5] == 'W');
-                    else if (t == 3) isActive = (keys[6] == 'S');
-                    else if (t == 4) isActive = (keys[2] == 'J');
-                    else if (t == 5) isActive = (keys[3] == 'D');
-                    else if (t == 6) isActive = (keys[4] == 'C');
+                    bool isActive = (frames[f].keys[trackKey.keyPos] == trackKey.keyChar);
 
                     if (isActive) {
                         if (blockStart == -1) blockStart = f;

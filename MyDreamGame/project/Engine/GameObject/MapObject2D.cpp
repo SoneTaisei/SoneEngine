@@ -1,9 +1,6 @@
 #include "MapObject2D.h"
 #include "../../Project/Game2D/Blocks/BaseBlock.h"
-#include "../../Project/Game2D/Blocks/BaseBlock/GoalBlock.h"
-#include "../../Project/Game2D/Blocks/BaseBlock/NormalBlock.h"
-#include "../../Project/Game2D/Blocks/BaseBlock/DeathBlock.h"
-#include "../../Project/Game2D/Blocks/BaseBlock/OneWayBlock.h"
+#include "../../Project/Game2D/Blocks/BlockFactory.h"
 #include "../../Project/Game2D/MapChip2D.h"
 #include "Component/TransformComponent.h"
 #ifdef USE_IMGUI
@@ -76,10 +73,9 @@ void MapObject2D::InitializeLogic(MapChip2D* map, ID3D12Device* device, Primitiv
     blockLogic_.reset();
     
     // 仮のグリッド座標として0,0を渡す（自由座標で上書きするため）
-    if (type_ == "NormalBlock") blockLogic_ = std::make_shared<NormalBlock>(map, 0, 0);
-    else if (type_ == "DeathBlock") blockLogic_ = std::make_shared<DeathBlock>(map, 0, 0);
-    else if (type_ == "GoalBlock") blockLogic_ = std::make_shared<GoalBlock>(map, 0, 0);
-    else if (type_ == "OneWayBlock") blockLogic_ = std::make_shared<OneWayBlock>(map, 0, 0);
+    if (BlockFactory::GetInstance().HasType(type_)) {
+        blockLogic_ = BlockFactory::GetInstance().Create(type_, map, 0, 0);
+    }
     
     if (blockLogic_) {
         // 幅・高さはスケールとして渡す

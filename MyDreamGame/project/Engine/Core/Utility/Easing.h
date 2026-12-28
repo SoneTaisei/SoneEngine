@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <string>
 
 /// <summary>
@@ -117,28 +118,34 @@ inline float Evaluate(EasingType type, float t) {
 /// 表示名およびシリアライズ用の名前を取得する
 /// </summary>
 inline const char* GetName(EasingType type) {
-    switch (type) {
-    case EasingType::Linear:     return "Linear";
-    case EasingType::InQuad:     return "InQuad";
-    case EasingType::OutQuad:    return "OutQuad";
-    case EasingType::InOutQuad:  return "InOutQuad";
-    case EasingType::InCubic:    return "InCubic";
-    case EasingType::OutCubic:   return "OutCubic";
-    case EasingType::InOutCubic: return "InOutCubic";
-    case EasingType::InQuart:    return "InQuart";
-    case EasingType::OutQuart:   return "OutQuart";
-    case EasingType::InOutQuart: return "InOutQuart";
-    case EasingType::InSine:     return "InSine";
-    case EasingType::OutSine:    return "OutSine";
-    case EasingType::InOutSine:  return "InOutSine";
-    case EasingType::InExpo:     return "InExpo";
-    case EasingType::OutExpo:    return "OutExpo";
-    case EasingType::InOutExpo:  return "InOutExpo";
-    case EasingType::InBack:     return "InBack";
-    case EasingType::OutBack:    return "OutBack";
-    case EasingType::InOutBack:  return "InOutBack";
-    default:                     return "Linear";
+    static constexpr const char* kEasingNames[] = {
+        "Linear",
+        "InQuad",
+        "OutQuad",
+        "InOutQuad",
+        "InCubic",
+        "OutCubic",
+        "InOutCubic",
+        "InQuart",
+        "OutQuart",
+        "InOutQuart",
+        "InSine",
+        "OutSine",
+        "InOutSine",
+        "InExpo",
+        "OutExpo",
+        "InOutExpo",
+        "InBack",
+        "OutBack",
+        "InOutBack",
+    };
+    static_assert(std::size(kEasingNames) == static_cast<size_t>(EasingType::Count));
+
+    int idx = static_cast<int>(type);
+    if (idx >= 0 && idx < static_cast<int>(std::size(kEasingNames))) {
+        return kEasingNames[idx];
     }
+    return kEasingNames[0];
 }
 
 /// <summary>

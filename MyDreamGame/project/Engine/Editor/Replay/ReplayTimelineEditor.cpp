@@ -1,27 +1,36 @@
 #include "ReplayTimelineEditor.h"
 #include "ReplayManager.h"
 #include <algorithm>
+#include <iterator>
 #include <sstream>
 
-static void GetTrackKeyInfo(int trackIdx, int& outKeyPos, char& outKeyChar) {
-    switch (trackIdx) {
-    case 0: outKeyPos = 0; outKeyChar = 'L'; break;
-    case 1: outKeyPos = 1; outKeyChar = 'R'; break;
-    case 2: outKeyPos = 5; outKeyChar = 'W'; break;
-    case 3: outKeyPos = 6; outKeyChar = 'S'; break;
-    case 4: outKeyPos = 2; outKeyChar = 'J'; break;
-    case 5: outKeyPos = 3; outKeyChar = 'D'; break;
-    case 6: outKeyPos = 4; outKeyChar = 'C'; break;
-    default: outKeyPos = 0; outKeyChar = '-'; break;
+namespace {
+
+constexpr ReplayTrackKeyInfo kTrackKeyTable[] = {
+    { 0, 'L' }, // Track 0: Left
+    { 1, 'R' }, // Track 1: Right
+    { 5, 'W' }, // Track 2: Up
+    { 6, 'S' }, // Track 3: Down
+    { 2, 'J' }, // Track 4: Jump
+    { 3, 'D' }, // Track 5: Dash
+    { 4, 'C' }, // Track 6: Cling
+};
+
+} // namespace
+
+ReplayTrackKeyInfo ReplayTimelineEditor::GetTrackKeyInfo(int trackIdx) {
+    if (trackIdx >= 0 && trackIdx < static_cast<int>(std::size(kTrackKeyTable))) {
+        return kTrackKeyTable[trackIdx];
     }
+    return { 0, '-' };
 }
 
 void ReplayTimelineEditor::ApplyTimelineEdit(ReplayData& data, int frameIdx, int keyIdx, bool active) {
     if (frameIdx < 0 || frameIdx >= static_cast<int>(data.frames.size())) return;
     
-    int keyPos;
-    char keyChar;
-    GetTrackKeyInfo(keyIdx, keyPos, keyChar);
+    ReplayTrackKeyInfo keyInfo = GetTrackKeyInfo(keyIdx);
+    int keyPos = keyInfo.keyPos;
+    char keyChar = keyInfo.keyChar;
     
     data.frames[frameIdx].keys[keyPos] = active ? keyChar : '-';
 
@@ -41,9 +50,9 @@ void ReplayTimelineEditor::SetTrackKeyRange(ReplayData& data, int trackIdx, int 
     if (startFrame > endFrame) std::swap(startFrame, endFrame);
     if (startFrame < 0) startFrame = 0;
 
-    int keyPos;
-    char keyChar;
-    GetTrackKeyInfo(trackIdx, keyPos, keyChar);
+    ReplayTrackKeyInfo keyInfo = GetTrackKeyInfo(trackIdx);
+    int keyPos = keyInfo.keyPos;
+    char keyChar = keyInfo.keyChar;
 
     if (endFrame > static_cast<int>(data.frames.size())) {
         FrameData fillFrame = data.frames.empty() ? FrameData{} : data.frames.back();
@@ -62,9 +71,9 @@ void ReplayTimelineEditor::SetTrackKeyRange(ReplayData& data, int trackIdx, int 
 
 void ReplayTimelineEditor::ModifyBlockRange(ReplayData& data, int trackIdx, int oldStart, int oldEnd, int newStart, int newEnd) {
     if (trackIdx < 0 || trackIdx >= 7) return;
-    int keyPos;
-    char keyChar;
-    GetTrackKeyInfo(trackIdx, keyPos, keyChar);
+    ReplayTrackKeyInfo keyInfo = GetTrackKeyInfo(trackIdx);
+    int keyPos = keyInfo.keyPos;
+    char keyChar = keyInfo.keyChar;
 
     // 1. 旧範囲の該当キーをクリア
     int validOldStart = (std::max)(0, oldStart);

@@ -2,23 +2,32 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <random>
 #include <nlohmann/json.hpp>
 
 namespace {
 
+constexpr const char* kPickModeNames[] = {
+    "Sequential",
+    "Random",
+    "First",
+};
+
 const char* PickModeToString(FadePickMode mode) {
-    switch (mode) {
-    case FadePickMode::Sequential: return "Sequential";
-    case FadePickMode::Random:     return "Random";
-    case FadePickMode::First:      return "First";
-    default:                       return "Sequential";
+    int idx = static_cast<int>(mode);
+    if (idx >= 0 && idx < static_cast<int>(std::size(kPickModeNames))) {
+        return kPickModeNames[idx];
     }
+    return kPickModeNames[0];
 }
 
 FadePickMode PickModeFromString(const std::string& str) {
-    if (str == "Random") return FadePickMode::Random;
-    if (str == "First") return FadePickMode::First;
+    for (int i = 0; i < static_cast<int>(std::size(kPickModeNames)); ++i) {
+        if (str == kPickModeNames[i]) {
+            return static_cast<FadePickMode>(i);
+        }
+    }
     return FadePickMode::Sequential;
 }
 
@@ -382,14 +391,20 @@ const FadePreset* FadePresetManager::PickByTag(const std::string& tag, FadePickM
 }
 
 const char* FadePresetManager::GetFadeTypeName(FadeType type) {
-    switch (type) {
-    case FadeType::SolidColor:    return "SolidColor";
-    case FadeType::Iris:          return "Iris";
-    case FadeType::Wipe:          return "Wipe";
-    case FadeType::ClockWipe:     return "ClockWipe";
-    case FadeType::BlockDissolve: return "BlockDissolve";
-    default:                      return "SolidColor";
+    static constexpr const char* kFadeTypeNames[] = {
+        "SolidColor",
+        "Iris",
+        "Wipe",
+        "ClockWipe",
+        "BlockDissolve",
+    };
+    static_assert(std::size(kFadeTypeNames) == static_cast<size_t>(FadeType::Count));
+
+    int idx = static_cast<int>(type);
+    if (idx >= 0 && idx < static_cast<int>(std::size(kFadeTypeNames))) {
+        return kFadeTypeNames[idx];
     }
+    return kFadeTypeNames[0];
 }
 
 FadeType FadePresetManager::FadeTypeFromName(const std::string& name) {

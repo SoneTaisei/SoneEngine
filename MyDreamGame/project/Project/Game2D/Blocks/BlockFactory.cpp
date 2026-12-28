@@ -10,6 +10,9 @@
 #include "BaseBlock/RailBlock.h"
 #include "BaseBlock/DustBlock.h"
 #include <algorithm>
+#include "BaseBlock/BreakableBlock.h"
+#include "BaseBlock/DashRecovery.h"
+#include "FallBlock.h"
 
 BlockFactory& BlockFactory::GetInstance() {
     static BlockFactory instance;
@@ -46,6 +49,15 @@ BlockFactory::BlockFactory() {
     });
     Register("DustBlock", [](MapChip2D* map, int x, int y) -> std::shared_ptr<BaseMapObject> {
         return std::make_shared<DustBlock>(map, x, y);
+    });
+    Register("BreakableBlock", [](MapChip2D *map, int x, int y) -> std::shared_ptr<BaseMapObject> {
+        return std::make_shared<BreakableBlock>(map, x, y);
+    });
+    Register("DashRecovery", [](MapChip2D *map, int x, int y) -> std::shared_ptr<BaseMapObject> {
+        return std::make_shared<DashRecovery>(map, x, y);
+    });
+    Register("FallBlock", [](MapChip2D *map, int x, int y) -> std::shared_ptr<BaseMapObject> {
+        return std::make_shared<FallBlock>(map, x, y);
     });
 }
 
