@@ -28,6 +28,7 @@
 class GameCamera;
 class IGameSceneState;
 class Skybox;
+class Boss;
 
 
 class GameScene : public IScene {
@@ -113,6 +114,9 @@ private:
 
     // カメラ制御
     std::unique_ptr<GameCameraController> cameraController_;
+
+    // ボス
+    std::unique_ptr<Boss> boss_;
 
     // リプレイ・ゴースト描画
     std::unique_ptr<GameReplayController> replayController_;

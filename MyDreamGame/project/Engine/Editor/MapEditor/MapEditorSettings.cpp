@@ -5,6 +5,7 @@
 #include "Scene/SceneManager.h"
 #include "Scene/IScene.h"
 #include "Game2D/MapChip2D.h"
+#include "Game2D/Boss/BossConfig.h"
 #include "Editor/EditorManager.h"
 #include <filesystem>
 #include <vector>
@@ -211,6 +212,39 @@ void MapEditorSettings::Draw(
                 bool showGrid = context_->IsShowGrid();
                 if (ImGui::Checkbox("グリッド線を表示", &showGrid)) {
                     context_->SetShowGrid(showGrid);
+                }
+
+                // ボス設定（ステージ単位ON/OFF・パラメータ）
+                if (ImGui::CollapsingHeader("ボス設定 (横突進ボス)")) {
+                    BossConfig& bossCfg = mapChip->GetBossConfig();
+                    bool bossChanged = false;
+                    bossChanged |= ImGui::Checkbox("このステージでボスを登場させる", &bossCfg.enabled);
+                    if (bossCfg.enabled) {
+                        bossChanged |= ImGui::InputInt("対象ルーム (-1=全ルーム)", &bossCfg.targetRoomIndex);
+                        bossChanged |= ImGui::DragFloat("突進速度##Boss", &bossCfg.dashSpeed, 0.5f, 1.0f, 100.0f);
+                        bossChanged |= ImGui::DragFloat("突進までの時間 [秒]##Boss", &bossCfg.dashIntervalSeconds, 0.1f, 0.2f, 300.0f);
+                        if (bossCfg.dashIntervalSeconds >= 60.0f) {
+                            int mins = static_cast<int>(bossCfg.dashIntervalSeconds) / 60;
+                            float secs = bossCfg.dashIntervalSeconds - static_cast<float>(mins * 60);
+                            ImGui::TextDisabled("  (約 %d分 %.1f秒)", mins, secs);
+                        }
+                        bossChanged |= ImGui::DragFloat("予兆時間 [秒]##Boss", &bossCfg.telegraphDuration, 0.05f, 0.05f, 5.0f);
+                        bossChanged |= ImGui::DragFloat("再出現クールダウン [秒]##Boss", &bossCfg.cooldownDuration, 0.05f, 0.0f, 10.0f);
+                        bossChanged |= ImGui::DragFloat("Y軸追従速度##Boss", &bossCfg.trackSpeedY, 0.2f, 0.0f, 30.0f);
+                        bossChanged |= ImGui::DragFloat("球体半径##Boss", &bossCfg.radius, 0.05f, 0.2f, 5.0f);
+                        bossChanged |= ImGui::DragFloat("Z位置 (手前=マイナス)##Boss", &bossCfg.zPos, 0.1f, -9.0f, 10.0f);
+                        bossChanged |= ImGui::DragFloat("画面左端オフセット##Boss", &bossCfg.waitOffsetFromLeft, 0.1f, -2.0f, 6.0f);
+                        bossChanged |= ImGui::Checkbox("頭踏みつけキャンセル有効##Boss", &bossCfg.allowHeadBounce);
+                        if (bossCfg.allowHeadBounce) {
+                            bossChanged |= ImGui::Checkbox("突進中も踏みつけ可##Boss", &bossCfg.allowStompDuringDash);
+                            bossChanged |= ImGui::DragFloat("踏みつけ跳ね初速##Boss", &bossCfg.stompBounceVelocityY, 0.2f, 1.0f, 40.0f);
+                            bossChanged |= ImGui::DragFloat("踏みつけ落下初速##Boss", &bossCfg.stunFallInitialVelY, 0.5f, -30.0f, 5.0f);
+                            bossChanged |= ImGui::DragFloat("踏みつけ落下重力##Boss", &bossCfg.stunFallGravity, 0.5f, -80.0f, -5.0f);
+                        }
+                    }
+                    if (bossChanged && EditorManager::IsPlaying()) {
+                        EditorManager::GetInstance()->SyncPlayMapData(mapChip);
+                    }
                 }
 
                 ImGui::Spacing();

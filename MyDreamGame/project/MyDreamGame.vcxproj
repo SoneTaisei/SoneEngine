@@ -220,6 +220,8 @@
     <ClCompile Include="Engine\Scene\SceneFactory.cpp" />
     <ClCompile Include="Engine\Scene\LevelDataLoader.cpp" />
     <ClCompile Include="Project\Game2D\Blocks\BaseBlock\BaseMovingBlock.cpp" />
+    <ClCompile Include="Project\Game2D\Boss\Boss.cpp" />
+    <ClCompile Include="Project\Game2D\Boss\BossStates.cpp" />
     <ClCompile Include="Project\Scenes\GameScene.cpp" />
     <ClCompile Include="Project\Scenes\BlenderLevelTestScene.cpp" />
     <ClCompile Include="Engine\Resource\Model\Model.cpp" />
@@ -594,6 +596,9 @@
     <ClInclude Include="Project\Game2D\Replay\ReplayGhostRenderer.h" />
     <ClInclude Include="Project\Game2D\Effect\GameEffectManager.h" />
     <ClInclude Include="Project\Game2D\Camera\GameCameraController.h" />
+    <ClInclude Include="Project\Game2D\Boss\Boss.h" />
+    <ClInclude Include="Project\Game2D\Boss\BossConfig.h" />
+    <ClInclude Include="Project\Game2D\Boss\BossStates.h" />
     <ClInclude Include="Project\Game2D\MapChip2D.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock.h" />
     <ClInclude Include="Project\Game2D\Blocks\BaseBlock\LiftBlock.h" />

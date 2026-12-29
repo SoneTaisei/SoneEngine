@@ -709,6 +709,7 @@ std::string MapChip2D::GetMapDataAsString() const {
         paletteArray.push_back(p);
     }
     j["customPalette"] = paletteArray;
+    j["bossConfig"] = BossConfigToJson(bossConfig_);
 
     return j.dump();
 }
@@ -719,6 +720,10 @@ bool MapChip2D::LoadFromString(const std::string &data) {
 
     try {
         nlohmann::json j = nlohmann::json::parse(data);
+        bossConfig_ = BossConfig{};
+        if (j.contains("bossConfig")) {
+            BossConfigFromJson(j["bossConfig"], bossConfig_);
+        }
         if (j.contains("mapWidth") && j.contains("mapHeight")) {
             mapWidth_ = j["mapWidth"];
             mapHeight_ = j["mapHeight"];
@@ -838,6 +843,7 @@ bool MapChip2D::LoadFromString(const std::string &data) {
             }
         }
         // 古い形式のテキスト読み込みでも customPalette_ はクリアしない
+        bossConfig_ = BossConfig{};
         RebuildChipObjects();
         SaveInitialMapState();
         return true;

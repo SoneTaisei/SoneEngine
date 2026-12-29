@@ -6,6 +6,7 @@
 #include <memory>
 #include <nlohmann/json.hpp>
 #include "Blocks/BaseBlock.h"
+#include "Boss/BossConfig.h"
 
 /// <summary>
 /// 2Dスクロールゲーム用マップクラス
@@ -179,6 +180,11 @@ public:
     bool SaveTemplatesToFile(const std::string& filepath);
     bool LoadTemplatesFromFile(const std::string& filepath);
 
+    // ステージ別ボス設定の取得/設定
+    BossConfig& GetBossConfig() { return bossConfig_; }
+    const BossConfig& GetBossConfig() const { return bossConfig_; }
+    void SetBossConfig(const BossConfig& config) { bossConfig_ = config; }
+
 public:
     void SetDirty() { isDirty_ = true; }
     void BuildMap();
@@ -225,4 +231,5 @@ private:
     bool isDirty_ = false;
     std::string currentFilePath_ = "";
     std::vector<Vector3> savedCoinPositions_;
+    BossConfig bossConfig_{};
 };

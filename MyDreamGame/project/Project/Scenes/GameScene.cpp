@@ -1,4 +1,5 @@
 #include "GameScene.h"
+#include "Game2D/Boss/Boss.h"
 #include "Graphics/Camera/GameCamera.h"
 #include "Resource/Model/ModelCommon.h"
 #include "Scene/SceneFactory.h"
@@ -148,6 +149,8 @@ void GameScene::Initialize() {
 
     replayController_ = std::make_unique<GameReplayController>();
     ghostRenderer_ = std::make_unique<ReplayGhostRenderer>();
+    boss_ = std::make_unique<Boss>();
+    boss_->Initialize();
 
     // 初期ステータスのセット
     ChangeState(std::make_unique<GameStartReadyState>());
@@ -246,9 +249,13 @@ void GameScene::Update(SceneManager *sceneManager) {
         }
 
         // カメラの更新（追従・部屋境界・見渡し回転）
+        const bool isClear = GetCurrentState() && GetCurrentState()->IsClear();
         if (cameraController_) {
-            bool isClear = GetCurrentState() && GetCurrentState()->IsClear();
             cameraController_->Update(dt, player_, map_.get(), isClear, ReplayManager::GetInstance()->IsPlaying());
+        }
+
+        if (boss_) {
+            boss_->Update(dt, isGameActive && canControl && !isClear, GetGameCamera(), player_, map_.get());
         }
 
         // プレイ中の場合、操作可能になってからリプレイ録画を行う（READY演出中の静止フレームが混入して再生時とズレるのを防止）
@@ -283,6 +290,10 @@ void GameScene::DisplayImGui(PrimitiveObject *selectedPrimitive) {
         player_->DisplayImGui();
     }
 
+    if (boss_) {
+        boss_->DisplayImGui();
+    }
+
 #endif
 }
 
@@ -314,6 +325,10 @@ void GameScene::Draw(const Matrix4x4 &viewProjectionMatrix) {
     // プレイヤーの描画
     if (player_) {
         player_->Draw();
+    }
+
+    if (boss_) {
+        boss_->Draw();
     }
 
     // コンポーネントの描画を実行
@@ -447,6 +462,10 @@ void GameScene::UpdateEditor() {
     // エディタ停止中もカメラをプレイヤー位置にスナップ・追従させる
     if (cameraController_) {
         cameraController_->UpdateEditor(player_, map_.get());
+    }
+
+    if (boss_) {
+        boss_->UpdateEditor(GetGameCamera(), map_.get());
     }
 
     if (skybox_) {
