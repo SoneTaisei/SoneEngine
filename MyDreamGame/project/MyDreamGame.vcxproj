@@ -290,6 +290,7 @@
     <ClCompile Include="Project\Game2D\UI\PauseMenu.cpp" />
     <ClCompile Include="Project\Game2D\UI\ReadyGoUI.cpp" />
     <ClCompile Include="Project\Game2D\UI\ClearUI.cpp" />
+    <ClCompile Include="Project\Game2D\UI\TitleDirector.cpp" />
     <ClCompile Include="Project\Game2D\Replay\GameReplayController.cpp" />
     <ClCompile Include="Project\Game2D\Replay\ReplayGhostRenderer.cpp" />
     <ClCompile Include="Project\Game2D\Effect\GameEffectManager.cpp" />
@@ -592,6 +593,7 @@
     <ClInclude Include="Project\Game2D\UI\PauseMenu.h" />
     <ClInclude Include="Project\Game2D\UI\ReadyGoUI.h" />
     <ClInclude Include="Project\Game2D\UI\ClearUI.h" />
+    <ClInclude Include="Project\Game2D\UI\TitleDirector.h" />
     <ClInclude Include="Project\Game2D\Replay\GameReplayController.h" />
     <ClInclude Include="Project\Game2D\Replay\ReplayGhostRenderer.h" />
     <ClInclude Include="Project\Game2D\Effect\GameEffectManager.h" />

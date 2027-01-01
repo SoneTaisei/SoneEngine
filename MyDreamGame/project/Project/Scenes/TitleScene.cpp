@@ -23,7 +23,7 @@ TitleScene::~TitleScene() {
 
 void TitleScene::OnEnter(SceneManager* sceneManager) {
     (void)sceneManager;
-    cameraTransform_.translate = {0.0f, 0.0f, -10.0f};
+    cameraTransform_.translate = {0.0f, 0.0f, -15.0f};
     cameraTransform_.rotate = {0.0f, 0.0f, 0.0f};
 
     if (GetGameCamera()) {
@@ -33,6 +33,10 @@ void TitleScene::OnEnter(SceneManager* sceneManager) {
         GetGameCamera()->UpdateMatrix();
     }
     CameraManager::GetInstance()->ClearCullingCameraInfo();
+
+    if (titleDirector_) {
+        titleDirector_->ResetSequence();
+    }
 }
 
 void TitleScene::OnExit(SceneManager* sceneManager) {
@@ -43,7 +47,7 @@ void TitleScene::Initialize() {
     Microsoft::WRL::ComPtr<ID3D12Device> device;
     device = DirectXCommon::GetInstance()->GetDevice();
 
-    cameraTransform_.translate = {0.0f, 0.0f, -10.0f};
+    cameraTransform_.translate = {0.0f, 0.0f, -15.0f};
     cameraTransform_.rotate = {0.0f, 0.0f, 0.0f};
 
     // カメラの初期化リセット
@@ -61,29 +65,21 @@ void TitleScene::Initialize() {
     skybox_->Initialize(device.Get(), skyboxTextureHandle_);
     Object3D::SetEnvironmentMapHandle(TextureManager::GetInstance()->GetGpuHandle(skyboxTextureHandle_));
 
+    // 3Dタイトル演出クラスの初期化
+    titleDirector_ = std::make_unique<TitleDirector>();
+    titleDirector_->Initialize(device.Get(), GetGameCamera());
+
     // UIスプライトの初期化
-    titleTextureHandle_ = TextureManager::GetInstance()->Load("resources/Sprite/Original/UI/title.png");
     startTextureHandle_ = TextureManager::GetInstance()->Load("resources/Sprite/Original/UI/start.png");
 
     if (GetSpriteCommon()) {
-        // title.png: 元サイズ (800 x 92) の1.2倍 (960 x 110.4)
-        titleSprite_ = std::make_unique<Sprite>();
-        titleSprite_->Initialize(GetSpriteCommon(), titleTextureHandle_);
-        const float titleWidth = 800.0f * 1.2f;
-        const float titleHeight = 92.0f * 1.2f;
-        const float titleX = (1280.0f - titleWidth) * 0.5f;
-        const float titleBaseY = 150.0f;
-        titleSprite_->SetPosition({ titleX, titleBaseY });
-        titleSprite_->SetSize({ titleWidth, titleHeight });
-        titleSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-
         // start.png: 中央下部に配置 (250 x 92)
         startSprite_ = std::make_unique<Sprite>();
         startSprite_->Initialize(GetSpriteCommon(), startTextureHandle_);
         const float startWidth = 250.0f;
         const float startHeight = 92.0f;
         const float startX = (1280.0f - startWidth) * 0.5f;
-        const float startY = 520.0f;
+        const float startY = 560.0f;
         startSprite_->SetPosition({ startX, startY });
         startSprite_->SetSize({ startWidth, startHeight });
         startSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
@@ -110,14 +106,8 @@ void TitleScene::Update(SceneManager *sceneManager) {
     float deltaTime = TimeManager::GetInstance().GetDeltaTime();
     animationTime_ += deltaTime;
 
-    // タイトル文字: sin波で上下に浮遊移動
-    if (titleSprite_) {
-        const float titleWidth = 800.0f * 1.2f;
-        const float titleX = (1280.0f - titleWidth) * 0.5f;
-        const float titleBaseY = 150.0f;
-        const float titleOffsetY = std::sin(animationTime_ * 2.0f) * 12.0f;
-        titleSprite_->SetPosition({ titleX, titleBaseY + titleOffsetY });
-        titleSprite_->Update();
+    if (titleDirector_) {
+        titleDirector_->Update(deltaTime, GetGameCamera());
     }
 
     // START文字: sin波で透明度をフェード変化（出現/透明化）
@@ -153,15 +143,17 @@ void TitleScene::Draw(const Matrix4x4 &viewProjectionMatrix) {
             GetModelCommon()->PreDraw();
         }
     }
+
+    // タイトル3D演出オブジェクトを描画
+    if (titleDirector_) {
+        titleDirector_->Draw();
+    }
 }
 
 void TitleScene::Draw2D() {
     // UIスプライトの最前面描画（ポストエフェクト完了後に描画）
     if (GetSpriteCommon()) {
         GetSpriteCommon()->PreDraw();
-        if (titleSprite_) {
-            titleSprite_->Draw();
-        }
         if (startSprite_) {
             startSprite_->Draw();
         }
@@ -169,6 +161,9 @@ void TitleScene::Draw2D() {
 }
 
 std::vector<Object3D *> TitleScene::GetObjects() {
+    if (titleDirector_) {
+        return titleDirector_->GetObjects();
+    }
     return {};
 }
 
@@ -181,20 +176,14 @@ std::vector<PrimitiveObject *> TitleScene::GetPrimitives() {
 }
 
 void TitleScene::UpdateEditor() {
-    if (titleSprite_) {
-        const float titleWidth = 800.0f * 1.2f;
-        const float titleX = (1280.0f - titleWidth) * 0.5f;
-        const float titleBaseY = 150.0f;
-        titleSprite_->SetPosition({ titleX, titleBaseY });
-        titleSprite_->SetSize({ titleWidth, 92.0f * 1.2f });
-        titleSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
-        titleSprite_->Update();
+    if (titleDirector_) {
+        titleDirector_->UpdateEditor(GetGameCamera());
     }
     if (startSprite_) {
         const float startWidth = 250.0f;
         const float startHeight = 92.0f;
         const float startX = (1280.0f - startWidth) * 0.5f;
-        const float startY = 520.0f;
+        const float startY = 560.0f;
         startSprite_->SetPosition({ startX, startY });
         startSprite_->SetSize({ startWidth, startHeight });
         startSprite_->SetColor({ 1.0f, 1.0f, 1.0f, 1.0f });
@@ -208,5 +197,8 @@ void TitleScene::UpdateEditor() {
 void TitleScene::DisplayImGui(PrimitiveObject* selectedPrimitive) {
 #ifdef USE_IMGUI
     (void)selectedPrimitive;
+    if (titleDirector_) {
+        titleDirector_->DisplayImGui();
+    }
 #endif
 }

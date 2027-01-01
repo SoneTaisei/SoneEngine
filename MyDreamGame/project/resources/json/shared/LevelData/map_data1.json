@@ -61,7 +61,7 @@
             1.0,
             0.0010000000474974513
         ],
-        "texturePath": "resources/Sprite/Original/UI/X.png",
+        "texturePath": "resources/Sprite/Original/UI/X.dds",
         "translation": [
             45.93301773071289,
             12.600000381469727,
@@ -102,7 +102,7 @@
             1.0,
             0.0010000000474974513
         ],
-        "texturePath": "resources/Sprite/Original/UI/RB.png",
+        "texturePath": "resources/Sprite/Original/UI/RB.dds",
         "translation": [
             61.19546127319336,
             32.35903549194336,

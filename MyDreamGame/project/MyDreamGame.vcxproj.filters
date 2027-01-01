@@ -315,6 +315,9 @@
     <ClCompile Include="Project\Game2D\UI\ClearUI.cpp">
       <Filter>Project\Game2D\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Project\Game2D\UI\TitleDirector.cpp">
+      <Filter>Project\Game2D\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Project\Game2D\Replay\GameReplayController.cpp">
       <Filter>Project\Game2D\Replay</Filter>
     </ClCompile>
@@ -912,6 +915,9 @@
       <Filter>Project\Game2D\UI</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\UI\ClearUI.h">
+      <Filter>Project\Game2D\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Project\Game2D\UI\TitleDirector.h">
       <Filter>Project\Game2D\UI</Filter>
     </ClInclude>
     <ClInclude Include="Project\Game2D\Replay\GameReplayController.h">

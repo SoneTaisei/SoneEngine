@@ -5,6 +5,7 @@
 #include <memory>
 #include "Graphics/Skybox.h"
 #include "GameObject/PrimitiveObject.h"
+#include "Game2D/UI/TitleDirector.h"
 #include <vector>
 
 /// <summary>
@@ -60,14 +61,13 @@ public:
 
 private:
     // --- UIスプライト ---
-    // タイトルロゴ画像のテクスチャハンドル
-    uint32_t titleTextureHandle_ = 0;
     // スタート表示画像のテクスチャハンドル
     uint32_t startTextureHandle_ = 0;
-    // タイトルロゴ表示用スプライト
-    std::unique_ptr<Sprite> titleSprite_;
     // スタート案内表示用スプライト
     std::unique_ptr<Sprite> startSprite_;
+
+    // タイトル画面の3D演出（ガイコツ・3Dロゴ・リフト・ばね）統括クラス
+    std::unique_ptr<TitleDirector> titleDirector_;
 
     // --- タイトルシーン専用カメラ設定 ---
     // カメラのワールド座標と回転角（ラジアン）
