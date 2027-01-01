@@ -5,88 +5,136 @@
 #include "Effect/GPUParticle/GPUParticleSystem.h"
 
 /// <summary>
-/// DashRecovery - ダッシュ回復ブロック/アイテム
-/// プレイヤーが接触するとダッシュ回数を即座に回復し、GPUパーティクルエフェクトを再生します。
+/// プレイヤーが接触するとダッシュ回数を即座に回復し、GPUパーティクルエフェクトを再生する回復ブロック
 /// </summary>
 class DashRecovery : public BaseMapObject {
 public:
     using BaseMapObject::BaseMapObject;
     ~DashRecovery() override;
 
-    // 初期化処理（モデル・マテリアル・コライダー・GPUパーティクルのセットアップ）
+    /// <summary>
+    /// モデル・マテリアル・コライダー・GPUパーティクルを初期化する
+    /// </summary>
     void Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) override;
 
-    // 毎フレームの更新処理（浮遊アニメーション・リスポーン管理・GPUパーティクル更新）
+    /// <summary>
+    /// 浮遊アニメーション・リスポーン管理・GPUパーティクルを更新する
+    /// </summary>
     void Update() override;
 
-    // 描画処理（本体およびGPUパーティクル描画）
+    /// <summary>
+    /// 本体およびGPUパーティクルを描画する
+    /// </summary>
     void Draw() override;
 
-    // 当たり判定の性質（デフォルトですり抜けアイテム、設定で足場化可能）
+    /// <summary>
+    /// 足場として衝突するか（デフォルトはすり抜けアイテム、設定で足場化可能）
+    /// </summary>
     bool IsSolid() const override { return isSolid_ && isActive_; }
     bool IsOneWay() const override { return false; }
 
-    // プレイヤーが接触した瞬間の処理（ダッシュ回復・エフェクト発動）
+    /// <summary>
+    /// プレイヤー接触時にダッシュ回復とエフェクト発動を行う
+    /// </summary>
     void OnCollision(Player2D* player) override;
 
-    // プレイヤーがブロックの上に乗っている時の処理
+    /// <summary>
+    /// プレイヤーがブロックの上に乗っている時の処理
+    /// </summary>
     void OnPlayerStand() override;
 
-    // プレイヤーが横や下から触れた時の処理
+    /// <summary>
+    /// プレイヤーが横や下から触れた時の処理
+    /// </summary>
     void OnPlayerTouch() override;
 
-    // JSONプロパティの読み込み・保存
+    /// <summary>
+    /// JSONプロパティからパラメータを読み込む
+    /// </summary>
     void SetProperties(const nlohmann::json& properties) override;
+
+    /// <summary>
+    /// 現在のパラメータをJSONプロパティへ書き出す
+    /// </summary>
     void GetProperties(nlohmann::json& properties) const override;
 
-    // JSON/エディタ定義のベースカラー・スケール反映
+    /// <summary>
+    /// JSONやエディタ定義のベースカラーを反映する
+    /// </summary>
     void SetBaseColor(const Vector4& color) override;
     void SetBaseScale(const Vector3& scale) override { baseScale_ = scale; }
     const Vector4& GetColor() const { return color_; }
 
-    // ステージ再開時・リトライ時の状態リセット処理
+    /// <summary>
+    /// ステージ再開時・リトライ時の状態リセット処理
+    /// </summary>
     void Reset() override;
 
 #ifdef USE_IMGUI
-    // ImGuiによるリアルタイムパラメータ調整・デバッグ用UI関数
+    /// <summary>
+    /// ImGuiによるリアルタイムパラメータ調整・デバッグ用UIを描画する
+    /// </summary>
     void DrawImGui() override;
-#endif
+#endif // USE_IMGUI
 
-    // 回復・取得処理（DashRecaveryEffectの再生含む）
+    /// <summary>
+    /// ダッシュ回復・アイテム取得およびパーティクル再生処理を実行する
+    /// </summary>
+    /// <param name="player">取得したプレイヤー（非所有、nullptrの可能性あり）</param>
     void Collect(Player2D* player);
 
-    // リスポーン（復活）処理
+    /// <summary>
+    /// クールダウン後に再取得可能な状態へ復活させる
+    /// </summary>
     void Respawn();
 
 private:
-    // 配置・外観パラメータ
+    // --- 配置・外観パラメータ ---
+    // 配置基準のワールド座標
     Vector3 basePosition_{ 0.0f, 0.0f, 0.0f };
+    // 配置基準のスケール
     Vector3 baseScale_{ 1.0f, 1.0f, 1.0f };
-    Vector4 color_{ 0.35f, 0.85f, 1.0f, 1.0f }; // 鮮やかなシアンクリスタル色
-    float inactiveAlpha_ = 0.25f;               // クールダウン中のゴースト透明度
+    // 本体の描画カラー（RGBA、初期値はシアン）
+    Vector4 color_{ 0.35f, 0.85f, 1.0f, 1.0f };
+    // クールダウン中のゴースト表示透明度 (0.0〜1.0)
+    float inactiveAlpha_ = 0.25f;
 
-    // アニメーション用
+    // --- アニメーション用 ---
+    // 浮遊・回転アニメーション用の経過タイマー（秒）
     float hoverTimer_ = 0.0f;
+    // 上下浮遊の周波数係数（rad/s）
     float hoverSpeed_ = 3.0f;
+    // 上下浮遊の振幅（ワールド単位）
     float hoverAmplitude_ = 0.12f;
+    // Y軸回転速度（rad/s）
     float rotationSpeed_ = 1.8f;
+    // 復活時ポップアップ演出の残りタイマー（秒）
     float respawnAnimTimer_ = 0.0f;
+    // 復活時ポップアップ演出の総時間（秒）
     const float respawnAnimDuration_ = 0.35f;
 
-    // ゲームプレイパラメータ
-    bool isSolid_ = false;              // 足場として乗れるようにするか（falseですり抜けアイテム）
-    bool isActive_ = true;              // 現在取得可能か
-    float respawnTime_ = 2.5f;          // 取得後の復活時間（秒）
-    float respawnTimer_ = 0.0f;         // クールダウンタイマー
-    float hitstopDuration_ = 0.03f;     // 取得時のヒットストップ時間
-    float cameraShakePower_ = 0.15f;    // 取得時の微小なカメラシェイク
+    // --- ゲームプレイパラメータ ---
+    // 足場として乗れるようにするか（falseですり抜けアイテム）
+    bool isSolid_ = false;
+    // 現在取得可能かどうかのフラグ
+    bool isActive_ = true;
+    // 取得後の復活待機時間（秒）
+    float respawnTime_ = 2.5f;
+    // 復活待ちクールダウンタイマー（秒）
+    float respawnTimer_ = 0.0f;
+    // 取得時のヒットストップ時間（秒）
+    float hitstopDuration_ = 0.03f;
+    // 取得時の微小なカメラ揺れの強さ
+    float cameraShakePower_ = 0.15f;
 
-    // エフェクト調整パラメータ
-    bool useBurstTrigger_ = false;      // バースト強制全放出モード（OFF: エディタ通りの自然な発生）
+    // --- エフェクト調整パラメータ ---
+    // バースト強制全放出モード（false時はエフェクト定義通りの自然な発生）
+    bool useBurstTrigger_ = false;
 
     // GPUパーティクルエフェクト (DashRecaveryEffect)
     std::unique_ptr<GPUParticleSystem> gpuParticleSystem_;
 
-    // デバッグ統計
+    // --- デバッグ統計 ---
+    // デバッグ表示用の累計取得回数
     static int sTotalCollectCount_;
 };

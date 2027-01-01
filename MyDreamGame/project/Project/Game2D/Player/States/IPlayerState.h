@@ -11,16 +11,33 @@ class IPlayerState {
 public:
     virtual ~IPlayerState() = default;
 
-    // 状態に入った時の処理
+    /// <summary>
+    /// 状態へ遷移した直後に1回だけ呼ばれる初期化処理
+    /// </summary>
+    /// <param name="player">対象のプレイヤー本体（非所有）</param>
     virtual void Enter(Player2D* player) {}
 
-    // 毎フレームの更新処理
+    /// <summary>
+    /// 状態中の毎フレーム更新処理
+    /// </summary>
+    /// <param name="player">対象のプレイヤー本体（非所有）</param>
+    /// <param name="map">ステージのマップチップ参照</param>
+    /// <param name="deltaTime">経過時間（秒）</param>
     virtual void Update(Player2D* player, MapChip2D& map, float deltaTime) = 0;
 
-    // 状態から抜ける時の処理
+    /// <summary>
+    /// 別の状態へ抜ける直前に1回だけ呼ばれる終了処理
+    /// </summary>
+    /// <param name="player">対象のプレイヤー本体（非所有）</param>
     virtual void Exit(Player2D* player) {}
 
-    // デバッグ表示用の状態名と表示色
+    /// <summary>
+    /// デバッグ表示用の状態名を取得する
+    /// </summary>
     virtual const char* GetStateName() const = 0;
+
+    /// <summary>
+    /// デバッグ表示用の文字色（RGBA）を取得する
+    /// </summary>
     virtual Vector4 GetDebugColor() const { return { 1.0f, 1.0f, 1.0f, 1.0f }; }
 };

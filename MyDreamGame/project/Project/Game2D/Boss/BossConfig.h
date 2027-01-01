@@ -6,41 +6,72 @@
 /// ステージごとに保存されるボスの設定・調整パラメータ
 /// </summary>
 struct BossConfig {
+    // ボスの有効フラグ
     bool enabled = false;
-    int targetRoomIndex = -1; // -1: 全ルームで有効
+    // 出現を許可するルーム番号（-1で全ルーム有効）
+    int targetRoomIndex = -1;
 
-    float dashSpeed = 22.0f;            // 左→右の横突進速度
-    float dashIntervalSeconds = 3.5f;   // 待機開始から突進（予兆）までの時間（秒）
-    float telegraphDuration = 0.75f;    // 突進前の予兆・溜め時間（秒）
-    float cooldownDuration = 1.0f;      // 右画面外へ抜けてから再出現するまでの時間（秒）
-    float trackSpeedY = 6.0f;           // 待機中のプレイヤーY座標追従速度
-    float radius = 0.9f;                // 白色球体の半径
-    float zPos = -4.0f;                 // ボスのZ座標（カメラ側が手前でマイナス）
+    // 左から右への横突進速度（ワールド単位/秒）
+    float dashSpeed = 22.0f;
+    // 待機開始から突進（予兆）までの時間（秒）
+    float dashIntervalSeconds = 3.5f;
+    // 突進前の予兆・溜め時間（秒）
+    float telegraphDuration = 0.75f;
+    // 右画面外へ抜けてから再出現するまでの時間（秒）
+    float cooldownDuration = 1.0f;
+    // 待機中のプレイヤーY座標追従速度（ワールド単位/秒）
+    float trackSpeedY = 6.0f;
+    // 白色球体の半径（ワールド単位）
+    float radius = 0.9f;
+    // ボスのZ座標（カメラ側が手前でマイナス）
+    float zPos = -4.0f;
 
-    float waitOffsetFromLeft = 1.2f;    // 画面左端からの待機Xオフセット
-    float screenExitMargin = 1.5f;      // 画面右外抜け判定／左外退避マージン
-    float telegraphPullback = 0.65f;    // 予兆中の左方向への引き動作距離
+    // 画面左端からの待機Xオフセット（ワールド単位）
+    float waitOffsetFromLeft = 1.2f;
+    // 画面右外抜け判定／左外退避マージン（ワールド単位）
+    float screenExitMargin = 1.5f;
+    // 予兆中の左方向への引き動作距離（ワールド単位）
+    float telegraphPullback = 0.65f;
 
-    bool allowHeadBounce = true;        // 頭上踏みつけキャンセルを有効にするか
-    bool allowStompDuringDash = true;   // 突進中も踏みつけキャンセルを許可するか
-    float stompBounceVelocityY = 14.0f; // 踏みつけ時のプレイヤー上方向バウンド初速
-    bool stompRefillDash = true;        // 踏みつけ時にダッシュを回復するか
-    bool stompRefillStamina = true;     // 踏みつけ時にスタミナを回復するか
-    float stompHitstopDuration = 0.05f; // 踏みつけ時のヒットストップ時間（秒）
-    float stompHeightRatio = 0.15f;     // 踏みつけ判定の下限割合（中心から -radius * ratio 以上）
-    float stompMaxUpwardVel = 2.5f;     // 踏みつけ成立とみなすプレイヤー上昇速度の上限
-    float stunDuration = 0.8f;          // 踏みつけキャンセル時の最低演出時間（秒）
-    float stunFallInitialVelY = -2.0f;  // 踏みつけ後の落下初速
-    float stunFallGravity = -35.0f;     // 踏みつけ後の落下重力加速度
+    // 頭上踏みつけキャンセルを有効にするか
+    bool allowHeadBounce = true;
+    // 突進中も踏みつけキャンセルを許可するか
+    bool allowStompDuringDash = true;
+    // 踏みつけ時のプレイヤー上方向バウンド初速（ワールド単位/秒）
+    float stompBounceVelocityY = 14.0f;
+    // 踏みつけ時にダッシュを回復するか
+    bool stompRefillDash = true;
+    // 踏みつけ時にスタミナを回復するか
+    bool stompRefillStamina = true;
+    // 踏みつけ時のヒットストップ時間（秒）
+    float stompHitstopDuration = 0.05f;
+    // 踏みつけ判定の下限割合（中心から -radius * ratio 以上）
+    float stompHeightRatio = 0.15f;
+    // 踏みつけ成立とみなすプレイヤー上昇速度の上限（ワールド単位/秒）
+    float stompMaxUpwardVel = 2.5f;
+    // 踏みつけキャンセル時の最低演出時間（秒）
+    float stunDuration = 0.8f;
+    // 踏みつけ後の落下初速（ワールド単位/秒）
+    float stunFallInitialVelY = -2.0f;
+    // 踏みつけ後の落下重力加速度（ワールド単位/秒^2）
+    float stunFallGravity = -35.0f;
 
+    // 通常待機・突進時のベースカラー（RGBA）
     Vector4 baseColor = {1.0f, 1.0f, 1.0f, 1.0f};
+    // 予兆中の警告カラー（RGBA）
     Vector4 telegraphColor = {1.0f, 0.45f, 0.45f, 1.0f};
+    // 踏みつけられてダウン中のカラー（RGBA）
     Vector4 stunnedColor = {0.75f, 0.75f, 0.8f, 1.0f};
 
+    // 突進中の残像演出を有効にするか
     bool enableTrail = true;
+    // 突進・踏みつけ時のカメラ揺れを有効にするか
     bool enableCameraShake = true;
 };
 
+/// <summary>
+/// BossConfig をシリアライズ用の JSON オブジェクトへ変換する
+/// </summary>
 inline nlohmann::json BossConfigToJson(const BossConfig& cfg) {
     nlohmann::json j;
     j["enabled"] = cfg.enabled;
@@ -74,6 +105,9 @@ inline nlohmann::json BossConfigToJson(const BossConfig& cfg) {
     return j;
 }
 
+/// <summary>
+/// JSON オブジェクトから BossConfig の各項目を読み込む
+/// </summary>
 inline void BossConfigFromJson(const nlohmann::json& j, BossConfig& cfg) {
     if (!j.is_object()) {
         return;

@@ -7,19 +7,43 @@
 #include <wrl/client.h>
 #include <string>
 
-// GameObjectにアタッチして3Dモデル（Model）を描画するためのコンポーネント
+/// <summary>
+/// GameObjectにアタッチして3Dモデル（Model）を描画するためのコンポーネント
+/// </summary>
 class MeshRendererComponent : public IComponent {
 public:
     MeshRendererComponent();
     ~MeshRendererComponent() override;
 
+    /// <summary>
+    /// 定数バッファを確保し、描画する3Dモデルを設定して初期化する
+    /// </summary>
+    /// <param name="device">D3D12デバイス（非所有）</param>
+    /// <param name="model">描画対象の3Dモデル（非所有、nullptr可）</param>
     void Initialize(ID3D12Device* device, Model* model);
-    
-    // IComponent overrides
+
+    // --- IComponent オーバーライド ---
+    /// <summary>
+    /// 引数なし版の初期化処理
+    /// </summary>
     void Initialize() override;
+
+    /// <summary>
+    /// 現在のマテリアル設定をGPUの定数バッファへ書き込む
+    /// </summary>
     void Update() override;
+
+    /// <summary>
+    /// Rendererの描画キューへ自身を登録する
+    /// </summary>
     void Draw() override;
+
+    /// <summary>
+    /// ImGui上にマテリアル設定UIを表示する
+    /// </summary>
     void DisplayImGui() override;
+
+    // --- マテリアル・描画設定 ---
 
     void SetTextureHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) { textureHandle_ = handle; }
     const Material& GetMaterial() const { return material_; }
@@ -42,7 +66,7 @@ public:
     Model* GetModel() const { return model_; }
     void SetModel(Model* model) { model_ = model; }
 
-    // モデル・テクスチャ情報 (シリアライズ用)
+    // --- モデル・シリアライズ情報 ---
     void SetModelInfo(const std::string& directoryPath, const std::string& fileName) {
         modelDirectory_ = directoryPath;
         modelFileName_ = fileName;
@@ -53,26 +77,37 @@ public:
     const std::string& GetTexturePath() const { return texturePath_; }
 
 private:
+    // 描画対象の3Dモデル（非所有、未設定時はnullptr）
     Model* model_ = nullptr;
+    // シリアライズ用のモデル配置ディレクトリパス
     std::string modelDirectory_;
+    // シリアライズ用のモデルファイル名
     std::string modelFileName_;
+    // シリアライズ用の差し替えテクスチャパス
     std::string texturePath_;
+    // 描画に使用するマテリアルパラメータ
     Material material_;
+    // 描画時のアルファブレンドモード
     BlendMode blendMode_ = BlendMode::kBlendModeNormal;
+    // 差し替えテクスチャのGPUディスクリプタハンドル
     D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
 
     // 定数バッファは ConstantBufferPool から切り出して使う
     // （ブロック 1 個ごとにバッファを作ると、マップを開くたびの生成回数が跳ね上がるため）
     ConstantBufferPool::Allocation materialCB_;
+    // マテリアル用定数バッファのCPU書き込み先ポインタ（未初期化時はnullptr）
     Material* mappedMaterial_ = nullptr;
 
+    // ConstantBufferPoolから割り当てた変換行列用定数バッファ領域
     ConstantBufferPool::Allocation transformCB_;
+    // 変換行列用定数バッファのCPU書き込み先ポインタ（未初期化時はnullptr）
     TransformMatrix* mappedTransform_ = nullptr;
-    
-    // 描画関連フラグ
+
+    // 背面カリングを無効化して両面描画を行うかのフラグ
     bool isDoubleSided_ = false;
 
 public:
+    // --- レンダラ向けGPUリソース取得・両面設定 ---
     void SetIsDoubleSided(bool d) { isDoubleSided_ = d; }
     bool IsDoubleSided() const { return isDoubleSided_; }
     

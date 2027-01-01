@@ -5,20 +5,20 @@
 #include <wrl.h>
 
 /// <summary>
-/// ShaderCompilerクラス
-/// <summary>
+/// HLSLシェーダーのコンパイルおよびキャッシュ管理を行うユーティリティクラス
+/// </summary>
 class ShaderCompiler {
 public:
     /// <summary>
     /// HLSLシェーダーファイルをコンパイルし、GPU実行用バイナリBlobを取得する
-    /// <summary>
+    /// </summary>
     /// <param name="filePath">コンパイル対象のHLSLファイルパス</param>
     /// <param name="profile">シェーダープロファイル (例: L"vs_6_0", L"ps_6_0")</param>
-    /// <param name="dxcUtils">DXCユーティリティポインタ</param>
-    /// <param name="dxcCompiler">DXCコンパイラポインタ</param>
-    /// <param name="includeHandler">インクルードハンドラポインタ</param>
+    /// <param name="dxcUtils">DXCユーティリティポインタ（非所有）</param>
+    /// <param name="dxcCompiler">DXCコンパイラポインタ（非所有）</param>
+    /// <param name="includeHandler">インクルードハンドラポインタ（非所有）</param>
     /// <param name="assertOnFail">失敗時にアサートで停止するか (false の場合は nullptr を返す)</param>
-    /// <returns>コンパイルされたバイナリBlob (IDxcBlob*)</returns>
+    /// <returns>コンパイルされたバイナリBlob (呼び出し側でReleaseまたはComPtr管理、失敗かつassertOnFail=false時はnullptr)</returns>
     static IDxcBlob *CompileShader(
         const std::wstring &filePath,
         const wchar_t *profile,
@@ -29,6 +29,6 @@ public:
 
     /// <summary>
     /// メモリ上のシェーダーキャッシュを解放する
-    /// <summary>
+    /// </summary>
     static void ClearCache();
 };

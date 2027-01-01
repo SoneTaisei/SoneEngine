@@ -7,13 +7,17 @@
 #include "Core/Utility/UtilityFunctions.h"
 #include "Core/Utility/BlendMode.h"
 
-// パーティクルの描画形状タイプ
+/// <summary>
+/// パーティクルの描画形状タイプ
+/// </summary>
 enum class GPUParticleRenderType {
     Sprite = 0, // 板ポリゴン（スプライト）
     Mesh   = 1  // 3Dモデルメッシュ
 };
 
-// ビルボード化の方式
+/// <summary>
+/// ビルボード化の方式
+/// </summary>
 enum class GPUParticleBillboardType {
     None            = 0, // ビルボードなし（3D回転に従う、瓦礫や破片用）
     AllAxis         = 1, // 全方向カメラ追従（標準的な光や煙用）
@@ -21,7 +25,9 @@ enum class GPUParticleBillboardType {
     VelocityStretch = 3  // 進行方向ストレッチ（火花、雨、レーザー用）
 };
 
-// 発生形状
+/// <summary>
+/// パーティクルの発生形状
+/// </summary>
 enum class GPUParticleSpawnShape {
     Point  = 0, // 点
     Sphere = 1, // 球
@@ -30,120 +36,190 @@ enum class GPUParticleSpawnShape {
     Ring   = 4  // リング
 };
 
-// 射出方向モード
+/// <summary>
+/// 射出方向の決定モード
+/// </summary>
 enum class GPUParticleVelocityMode {
-    RandomSpread = 0, // 従来のランダム散開
+    RandomSpread = 0, // ランダム散開
     Radial2D     = 1  // 指定平面上の等角度・固定放射
 };
 
-// 均等放射の基準平面
+/// <summary>
+/// 均等放射の基準平面
+/// </summary>
 enum class GPUParticleRadialPlane {
     XY = 0, // XY平面（画面正面向け）
     XZ = 1, // XZ平面（水平向け）
     YZ = 2  // YZ平面（側面向け）
 };
 
-// バースト設定
+/// <summary>
+/// 指定時刻に一括発生させるバースト設定
+/// </summary>
 struct GPUParticleBurst {
-    float time = 0.0f;       // 発火タイミング（秒）
-    uint32_t count = 10;     // 発生個数
+    // 発火タイミング（秒）
+    float time = 0.0f;
+    // 1回の発生個数
+    uint32_t count = 10;
 };
 
-// カラーキー（Lifetimeグラデーション用）
+/// <summary>
+/// 寿命グラデーション用のカラーキー
+/// </summary>
 struct GPUParticleColorKey {
-    float time = 0.0f;       // 0.0f ~ 1.0f
+    // 正規化寿命時間（0.0〜1.0）
+    float time = 0.0f;
+    // キー位置の色（RGBA 0.0〜1.0）
     Vector4 color = { 1.0f, 1.0f, 1.0f, 1.0f };
 };
 
-// サイズキー（Lifetimeサイズ変化用）
+/// <summary>
+/// 寿命サイズ変化用のサイズキー
+/// </summary>
 struct GPUParticleSizeKey {
-    float time = 0.0f;       // 0.0f ~ 1.0f
+    // 正規化寿命時間（0.0〜1.0）
+    float time = 0.0f;
+    // キー位置のスケール倍率
     float size = 1.0f;
 };
 
-// 単一エミッターの設定データ
+/// <summary>
+/// 単一エミッターの各種設定データ
+/// </summary>
 struct GPUParticleEmitterData {
+    // エミッター識別名
     std::string name = "New Emitter";
+    // エミッターの有効/無効フラグ
     bool enabled = true;
+    // ソロ再生フラグ（いずれかがtrueなら該当エミッターのみ更新・描画）
     bool solo = false;
+    // ミュートフラグ（true時は描画をスキップ）
     bool mute = false;
 
-    // レンダラー設定
+    // --- レンダラー設定 ---
+    // 描画形状タイプ（スプライト/メッシュ）
     GPUParticleRenderType renderType = GPUParticleRenderType::Sprite;
+    // メッシュ描画時に使用するOBJモデルパス
     std::string modelPath = "resources/Object/Original/sphere/sphere.obj";
+    // 使用テクスチャのファイルパス
     std::string texturePath = "resources/Sprite/School/circle.png";
+    // ビルボード方式
     GPUParticleBillboardType billboardType = GPUParticleBillboardType::AllAxis;
+    // ブレンドモード
     BlendMode blendMode = BlendMode::kBlendModeAdd;
+    // 頂点シェーダーのファイルパス
     std::string vsPath = "resources/shaders/Particle.VS.hlsl";
+    // ピクセルシェーダーのファイルパス
     std::string psPath = "resources/shaders/Particle.PS.hlsl";
 
-    // 基本設定
+    // --- 基本設定 ---
+    // 同時生存可能な最大パーティクル数
     uint32_t maxParticles = 500;
-    float duration = 2.0f;          // エミッター稼働時間（秒）
-    float startDelay = 0.0f;        // 発火遅延時間（秒）
-    bool isLoop = true;             // ループ再生
+    // エミッター稼働時間（秒）
+    float duration = 2.0f;
+    // 発火遅延時間（秒）
+    float startDelay = 0.0f;
+    // ループ再生フラグ
+    bool isLoop = true;
 
-    // 発生レート & バースト
-    float spawnRate = 50.0f;        // 1秒あたりの発生数
+    // --- 発生レート & バースト ---
+    // 1秒あたりの発生数（個/秒）
+    float spawnRate = 50.0f;
+    // バースト発生タイミングの配列
     std::vector<GPUParticleBurst> bursts;
 
-    // 発生形状
+    // --- 発生形状 ---
+    // 発生形状タイプ
     GPUParticleSpawnShape shape = GPUParticleSpawnShape::Point;
+    // 球・リング発生時の半径（ワールド単位）
     float shapeRadius = 1.0f;
+    // 直方体発生時の各軸サイズ（ワールド単位）
     Vector3 shapeBoxSize = { 1.0f, 1.0f, 1.0f };
-    float shapeConeAngle = 30.0f;   // 度数法
+    // 円錐発生時の開き角度（度数法）
+    float shapeConeAngle = 30.0f;
+    // 円錐発生時の底面半径（ワールド単位）
     float shapeConeRadius = 0.5f;
 
-    // 寿命
+    // --- 寿命 ---
+    // パーティクル寿命の最小値（秒）
     float lifetimeMin = 1.0f;
+    // パーティクル寿命の最大値（秒）
     float lifetimeMax = 2.0f;
 
-    // 速度・運動
+    // --- 速度・運動 ---
+    // 射出方向の決定モード
     GPUParticleVelocityMode velocityMode = GPUParticleVelocityMode::RandomSpread;
+    // 均等放射時の基準平面
     GPUParticleRadialPlane radialPlane = GPUParticleRadialPlane::XY;
-    int radialCount = 8;            // 均等放射の分割数（0以下でバースト数に自動追従）
-    float radialAngleOffset = 0.0f; // 均等放射の開始角度オフセット（度数法）
+    // 均等放射の分割数（0以下でバースト数に自動追従）
+    int radialCount = 8;
+    // 均等放射の開始角度オフセット（度数法）
+    float radialAngleOffset = 0.0f;
+    // 初速の最小値（単位/秒）
     float initialSpeedMin = 1.0f;
+    // 初速の最大値（単位/秒）
     float initialSpeedMax = 3.0f;
-    Vector3 initialVelocityDir = { 0.0f, 1.0f, 0.0f }; // 主方向
-    float velocitySpread = 45.0f;   // 散開角度（度数法）
-    float gravity = -9.8f;          // 重力加速度 (Y軸)
-    float drag = 0.0f;             // 空気抵抗減速
+    // 射出の基準方向ベクトル
+    Vector3 initialVelocityDir = { 0.0f, 1.0f, 0.0f };
+    // 基準方向からの散開角度（度数法）
+    float velocitySpread = 45.0f;
+    // Y軸方向の重力加速度（単位/秒^2）
+    float gravity = -9.8f;
+    // 空気抵抗による減衰係数
+    float drag = 0.0f;
 
-    // 公転・軌道回転 (Orbital Motion)
-    float orbitalSpeed = 0.0f;      // 中心周りの公転角速度 (度/秒)
-    Vector3 orbitAxis = { 0.0f, 1.0f, 0.0f }; // 公転の回転軸
+    // --- 公転・軌道回転 ---
+    // 中心周りの公転角速度（度/秒）
+    float orbitalSpeed = 0.0f;
+    // 公転の回転軸ベクトル
+    Vector3 orbitAxis = { 0.0f, 1.0f, 0.0f };
 
-    // 回転
+    // --- 回転 ---
+    // 初期回転角の最小値（ラジアン）
     Vector3 initialRotateMin = { 0.0f, 0.0f, 0.0f };
+    // 初期回転角の最大値（ラジアン）
     Vector3 initialRotateMax = { 0.0f, 0.0f, 0.0f };
+    // 回転角速度の最小値（ラジアン/秒）
     Vector3 rotateSpeedMin = { 0.0f, 0.0f, 0.0f };
+    // 回転角速度の最大値（ラジアン/秒）
     Vector3 rotateSpeedMax = { 0.0f, 0.0f, 0.0f };
 
-    // サイズ
+    // --- サイズ ---
+    // 初期スケールの最小値
     Vector3 initialScaleMin = { 0.5f, 0.5f, 0.5f };
+    // 初期スケールの最大値
     Vector3 initialScaleMax = { 0.5f, 0.5f, 0.5f };
-    float endScaleFactor = 0.0f;    // 寿命終了時のサイズ倍率（0で消滅）
-    float stretchFactor = 0.1f;     // VelocityStretch時の長さスケール
+    // 寿命終了時のサイズ倍率（0で消滅）
+    float endScaleFactor = 0.0f;
+    // VelocityStretch時の速度に応じた引き伸ばし係数
+    float stretchFactor = 0.1f;
 
-    // カラー & アルファ
+    // --- カラー & アルファ ---
+    // 発生時の初期色（RGBA 0.0〜1.0）
     Vector4 startColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+    // 寿命終了時の色（RGBA 0.0〜1.0）
     Vector4 endColor = { 1.0f, 1.0f, 1.0f, 0.0f };
+    // グラデーションキーによる色補間を使うか
     bool useColorGradient = false;
+    // 寿命グラデーションのカラーキー配列
     std::vector<GPUParticleColorKey> colorKeys;
 };
 
-// 複合パーティクルシステム全体の設定データ（複数のエミッターを束ねる）
+/// <summary>
+/// 複数のエミッターを束ねる複合パーティクルシステム全体の設定データ
+/// </summary>
 struct GPUParticleSystemData {
+    // システム識別名
     std::string systemName = "CompositeParticle";
-    float duration = 3.0f;          // システム全体の再生時間（秒）
-    bool isLoop = true;             // システム全体のループ
+    // システム全体の再生時間（秒）
+    float duration = 3.0f;
+    // システム全体のループ再生フラグ
+    bool isLoop = true;
+    // 所属するエミッター設定の配列
     std::vector<GPUParticleEmitterData> emitters;
 };
 
-// ==========================================
-// JSON シリアライズ / デシリアライズ実装
-// ==========================================
+// --- JSONシリアライズ / デシリアライズ実装 ---
 
 inline void to_json(nlohmann::json& j, const GPUParticleBurst& b) {
     j = nlohmann::json{ {"time", b.time}, {"count", b.count} };
@@ -313,6 +389,9 @@ inline void from_json(const nlohmann::json& j, GPUParticleSystemData& s) {
     if (j.contains("emitters")) s.emitters = j.at("emitters").get<std::vector<GPUParticleEmitterData>>();
 }
 
+/// <summary>
+/// パーティクルシステム設定をJSONファイルへ保存する
+/// </summary>
 inline bool SaveParticleSystemToJson(const GPUParticleSystemData& data, const std::string& filePath) {
     try {
         nlohmann::json j = data;
@@ -325,6 +404,9 @@ inline bool SaveParticleSystemToJson(const GPUParticleSystemData& data, const st
     }
 }
 
+/// <summary>
+/// JSONファイルからパーティクルシステム設定を読み込む
+/// </summary>
 inline bool LoadParticleSystemFromJson(GPUParticleSystemData& outData, const std::string& filePath) {
     try {
         std::ifstream file(filePath);

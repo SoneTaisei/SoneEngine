@@ -1,4 +1,7 @@
 #pragma once
+/// <summary>
+/// 描画時のカラーブレンドモード
+/// </summary>
 enum BlendMode {
 	// ブレンドモードなし
 	kBlendModeNone,

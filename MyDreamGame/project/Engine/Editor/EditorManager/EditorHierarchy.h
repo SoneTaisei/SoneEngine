@@ -9,11 +9,20 @@ class GameObject;
 class ParticleManager;
 class PrimitiveObject;
 
+/// <summary>
+/// シーン内の配置オブジェクト一覧と選択状態を管理するヒエラルキーウィンドウクラス
+/// </summary>
 class EditorHierarchy {
 public:
     EditorHierarchy() = default;
     ~EditorHierarchy() = default;
 
+    /// <summary>
+    /// ヒエラルキーウィンドウのImGui UIを描画し、オブジェクト選択や追加・削除操作を処理する
+    /// </summary>
+    /// <param name="pOpen">ウィンドウ表示状態フラグへのポインタ（非所有、nullptr時は描画しない）</param>
+    /// <param name="editorManager">EditorManagerへのポインタ（非所有）</param>
+    /// <param name="sceneManager">SceneManagerへのポインタ（非所有）</param>
     void Draw(bool* pOpen, EditorManager* editorManager, SceneManager* sceneManager);
 
     Object3D* GetSelectedObject() const { return selectedObject_; }
@@ -31,6 +40,9 @@ public:
     bool IsPlayerSelected() const { return isPlayerSelected_; }
     void SetPlayerSelected(bool selected) { isPlayerSelected_ = selected; }
 
+    /// <summary>
+    /// すべてのオブジェクト選択状態を解除する
+    /// </summary>
     void ClearSelection() {
         selectedObject_ = nullptr;
         selectedGameObject_ = nullptr;
@@ -40,10 +52,15 @@ public:
     }
 
 private:
+    // 選択中のObject3D（非所有、未選択時はnullptr）
     Object3D* selectedObject_ = nullptr;
+    // 選択中のGameObject（未選択時はnullptr）
     std::shared_ptr<GameObject> selectedGameObject_ = nullptr;
+    // 選択中のパーティクルマネージャ（非所有、未選択時はnullptr）
     ParticleManager* selectedParticle_ = nullptr;
+    // 選択中のプリミティブオブジェクト（非所有、未選択時はnullptr）
     PrimitiveObject* selectedPrimitive_ = nullptr;
+    // 2Dプレイヤーが選択されているかどうかのフラグ
     bool isPlayerSelected_ = false;
 };
-#endif
+#endif // USE_IMGUI

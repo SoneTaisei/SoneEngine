@@ -4,14 +4,22 @@
 #include "Core/Utility/TransformFunctions.h"
 #include "Core/MathConstants.h"
 
+/// <summary>
+/// パーティクルのビルボード行列計算を行うStrategy基底インターフェース
+/// </summary>
 class IBillboardStrategy {
 public:
     virtual ~IBillboardStrategy() = default;
 
-    // 1. ループの前にフレームに1回だけ呼ぶ準備処理（AllAxis / YAxis などでビルボード行列を作る用）
+    /// <summary>
+    /// パーティクルループ前にフレーム単位のビルボード基準行列を準備する
+    /// </summary>
+    /// <param name="cameraMatrix">カメラのワールド行列</param>
     virtual void Prepare(const Matrix4x4 &cameraMatrix) {}
 
-    // 2. パーティクル1粒ごとの行列を計算して返す
+    /// <summary>
+    /// 1パーティクルのスケール・回転・ビルボード変換を合成した姿勢行列を返す
+    /// </summary>
     virtual Matrix4x4 CalculateStateMatrix(
         const Matrix4x4 &localMat,
         const Vector3 &scale,
@@ -19,8 +27,14 @@ public:
         float stretchFactor) const = 0;
 };
 
+/// <summary>
+/// ビルボード化を行わずローカル姿勢をそのまま使うStrategy
+/// </summary>
 class NoneBillboard : public IBillboardStrategy {
 public:
+    /// <summary>
+    /// ローカル行列をそのまま返す
+    /// </summary>
     Matrix4x4 CalculateStateMatrix(
         const Matrix4x4 &localMat,
         const Vector3 &scale,
@@ -31,8 +45,14 @@ public:
     }
 };
 
+/// <summary>
+/// カメラの向きに全軸で正対するビルボードStrategy
+/// </summary>
 class AllAxisBillboard : public IBillboardStrategy {
 public:
+    /// <summary>
+    /// カメラ回転から平行移動成分を除いた全軸ビルボード行列を作成する
+    /// </summary>
     void Prepare(const Matrix4x4 &cameraMatrix) override {
         // カメラの向きに完全追従 (Y180度反転 + カメラ回転)
         Matrix4x4 backToFrontMatrix = TransformFunctions::MakeRoteYMatrix(MathConstants::kPi);
@@ -43,6 +63,9 @@ public:
         billboardMatrix_.m[3][2] = 0.0f;
     }
 
+    /// <summary>
+    /// ローカル行列に全軸ビルボード回転を合成する
+    /// </summary>
     Matrix4x4 CalculateStateMatrix(
         const Matrix4x4 &localMat,
         const Vector3 &scale,
@@ -53,11 +76,18 @@ public:
     }
 
 private:
+    // フレーム内で使い回す全軸ビルボード回転行列
     Matrix4x4 billboardMatrix_ = TransformFunctions::MakeIdentity4x4();
 };
 
+/// <summary>
+/// Y軸回りのみカメラ方向へ追従するビルボードStrategy
+/// </summary>
 class YAxisBillboard : public IBillboardStrategy {
 public:
+    /// <summary>
+    /// カメラの前方ベクトルからY軸回転のみのビルボード行列を作成する
+    /// </summary>
     void Prepare(const Matrix4x4 &cameraMatrix) override {
         // Y軸のみ回転
         float camForwardX = cameraMatrix.m[2][0];
@@ -66,6 +96,9 @@ public:
         billboardMatrix_ = TransformFunctions::MakeRoteYMatrix(angleY + MathConstants::kPi);
     }
 
+    /// <summary>
+    /// ローカル行列にY軸ビルボード回転を合成する
+    /// </summary>
     Matrix4x4 CalculateStateMatrix(
         const Matrix4x4 &localMat,
         const Vector3 &scale,
@@ -76,11 +109,18 @@ public:
     }
 
 private:
+    // フレーム内で使い回すY軸ビルボード回転行列
     Matrix4x4 billboardMatrix_ = TransformFunctions::MakeIdentity4x4();
 };
 
+/// <summary>
+/// 進行速度ベクトルの向きへパーティクルを引き伸ばして整列させるStrategy
+/// </summary>
 class VelocityStretchBillboard : public IBillboardStrategy {
 public:
+    /// <summary>
+    /// 速度方向へY軸を揃え、速度に応じた引き伸ばしスケールを適用する
+    /// </summary>
     Matrix4x4 CalculateStateMatrix(
         const Matrix4x4 &localMat,
         const Vector3 &scale,

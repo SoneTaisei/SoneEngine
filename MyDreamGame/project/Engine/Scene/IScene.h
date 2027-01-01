@@ -16,50 +16,102 @@ class PrimitiveObject;
 class GameCamera;
 class MapChip2D;
 
+/// <summary>
+/// 各ゲームシーンが継承するシーン基底インターフェース
+/// </summary>
 class IScene {
 public:
     virtual ~IScene() = default;
 
-    // 初期化 (シーン生成時に一度だけ呼ばれる)
+    /// <summary>
+    /// シーンの初期化処理を行う（シーン生成時に一度だけ呼ばれる）
+    /// </summary>
     virtual void Initialize() = 0;
 
-    // シーンがアクティブになった時に呼ばれる (遷移後)
+    /// <summary>
+    /// シーンがアクティブになった直後に呼ばれる
+    /// </summary>
+    /// <param name="sceneManager">呼び出し元のSceneManager（非所有）</param>
     virtual void OnEnter(SceneManager* sceneManager) {}
 
-    // シーンから他のシーンへ遷移する直前に呼ばれる
+    /// <summary>
+    /// 他のシーンへ遷移する直前に呼ばれる
+    /// </summary>
+    /// <param name="sceneManager">呼び出し元のSceneManager（非所有）</param>
     virtual void OnExit(SceneManager* sceneManager) {}
 
-    // 更新
+    /// <summary>
+    /// シーンの毎フレーム更新処理を行う
+    /// </summary>
+    /// <param name="sceneManager">遷移要求などに使用するSceneManager（非所有）</param>
     virtual void Update(SceneManager *sceneManager) = 0;
 
-    // エディター停止中のトランスフォーム行列等の再計算用
+    /// <summary>
+    /// エディター停止中のトランスフォーム行列等の再計算を行う
+    /// </summary>
     virtual void UpdateEditor() {}
 
-    // 描画
+    /// <summary>
+    /// 3Dシーンの描画処理を行う
+    /// </summary>
+    /// <param name="viewProjectionMatrix">カメラのビュー射影行列</param>
     virtual void Draw(const Matrix4x4 &viewProjectionMatrix) = 0;
 
-    // 2Dスプライト・UIの最前面描画 (3Dモデルや配置オブジェクトの後に呼ばれる)
+    /// <summary>
+    /// 2DスプライトおよびUIの最前面描画を行う（3D描画の後に呼ばれる）
+    /// </summary>
     virtual void Draw2D() {}
 
-    // エディター上のウィンドウ前面オーバーレイに2D描画する用 (ImGuiのWindowDrawListを使用)
+    /// <summary>
+    /// エディター上のウィンドウ前面オーバーレイに2D描画を行う（ImGuiのWindowDrawListを使用）
+    /// </summary>
+    /// <param name="viewProjectionMatrix">カメラのビュー射影行列</param>
     virtual void DrawEditorOverlay(const Matrix4x4 &viewProjectionMatrix) {}
 
-    // シーン固有のImGui表示（インスペクター用など）
+    /// <summary>
+    /// シーン固有のImGuiデバッグ・インスペクター表示を行う
+    /// </summary>
+    /// <param name="selectedPrimitive">エディターで選択中のプリミティブ（未選択時はnullptr）</param>
     virtual void DisplayImGui(PrimitiveObject* selectedPrimitive = nullptr) {}
 
-    // ヒエラルキー用: オブジェクトリストの取得 (デフォルトは空)
+    /// <summary>
+    /// ヒエラルキー表示用のObject3Dリストを取得する
+    /// </summary>
+    /// <returns>非所有ポインタの配列（デフォルトは空）</returns>
     virtual std::vector<Object3D *> GetObjects() { return {}; }
+
+    /// <summary>
+    /// ヒエラルキー表示用のGameObjectリストを取得する
+    /// </summary>
     virtual std::vector<std::shared_ptr<GameObject>> GetGameObjects() { return {}; }
+
+    /// <summary>
+    /// ヒエラルキー表示用のParticleManagerリストを取得する
+    /// </summary>
+    /// <returns>非所有ポインタの配列（デフォルトは空）</returns>
     virtual std::vector<ParticleManager *> GetParticles() { return {}; }
+
+    /// <summary>
+    /// ヒエラルキー表示用のPrimitiveObjectリストを取得する
+    /// </summary>
+    /// <returns>非所有ポインタの配列（デフォルトは空）</returns>
     virtual std::vector<PrimitiveObject *> GetPrimitives() { return {}; }
 
-    // マップチップの取得 (デフォルトはnullptr)
+    /// <summary>
+    /// シーンが保持する2Dマップチップを取得する
+    /// </summary>
+    /// <returns>マップチップへの非所有ポインタ（未使用時はnullptr）</returns>
     virtual MapChip2D* GetMapChip() { return nullptr; }
 
-    // プレイヤーの取得 (デフォルトはnullptr)
+    /// <summary>
+    /// シーンが保持する2Dプレイヤーを取得する
+    /// </summary>
+    /// <returns>プレイヤーへの非所有ポインタ（未使用時はnullptr）</returns>
     virtual class Player2D* GetPlayer() { return nullptr; }
 
-    // 3Dモデル配置JSONファイルパス（デフォルトは placed_models.json）
+    /// <summary>
+    /// シーンに対応する3Dモデル配置JSONのファイルパスを取得する
+    /// </summary>
     virtual std::string GetLevelDataJsonPath() const {
         return "resources/json/shared/LevelData/placed_models.json";
     }
@@ -75,7 +127,6 @@ public:
         particleCommon_ = particleCommon;
     }
 
-    // GameCameraのセッター（2Dシーンなどでカメラモードを切り替える用）
     virtual void SetGameCamera(GameCamera* gameCamera) {
         gameCamera_ = gameCamera;
     }
@@ -89,10 +140,13 @@ public:
     GameCamera *GetGameCamera() const { return gameCamera_; }
 
 private:
-    // 継承先(TitleSceneなど)で使えるようにする
+    // 2Dスプライト共通管理クラスへのポインタ（非所有、未設定時はnullptr）
     SpriteCommon *spriteCommon_ = nullptr;
+    // 3Dモデル共通管理クラスへのポインタ（非所有、未設定時はnullptr）
     ModelCommon* modelCommon_ = nullptr;
+    // パーティクル共通管理クラスへのポインタ（非所有、未設定時はnullptr）
     ParticleCommon *particleCommon_ = nullptr;
+    // ゲームカメラへのポインタ（非所有、未設定時はnullptr）
     GameCamera *gameCamera_ = nullptr;
     
 };

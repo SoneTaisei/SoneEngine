@@ -4,26 +4,40 @@
 #include "GPUParticleData.h"
 #include "Core/MathConstants.h"
 
-// 発生形状の計算用インターフェース(Strategyの親)
+/// <summary>
+/// パーティクルの発生位置オフセットを計算するStrategy基底インターフェース
+/// </summary>
 class ISpawnShapeStrategy {
 public:
     virtual ~ISpawnShapeStrategy() = default;
 
-    // エミッター中心からのオフセット座標を計算して返す
+    /// <summary>
+    /// エミッター中心からのローカル発生オフセット座標を計算して返す
+    /// </summary>
     virtual Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const = 0;
 };
 
-// 発生形状：点
+/// <summary>
+/// 発生形状：点（原点に発生）
+/// </summary>
 class PointSpawnShape : public ISpawnShapeStrategy {
 public:
+    /// <summary>
+    /// ゼロベクトルを返す
+    /// </summary>
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         return {0.0f, 0.0f, 0.0f};
     }
 };
 
-// 発生形状：球
+/// <summary>
+/// 発生形状：球（半径 shapeRadius の球体内部に一様分布）
+/// </summary>
 class SphereSpawnShape : public ISpawnShapeStrategy {
 public:
+    /// <summary>
+    /// 球体内部のランダムなオフセット座標を返す
+    /// </summary>
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
         std::uniform_real_distribution<float> distMinus1To1(-1.0f, 1.0f);
@@ -43,9 +57,14 @@ public:
     }
 };
 
-// 発生形状：直方体
+/// <summary>
+/// 発生形状：直方体（shapeBoxSize の範囲内に一様分布）
+/// </summary>
 class BoxSpawnShape : public ISpawnShapeStrategy {
 public:
+    /// <summary>
+    /// 直方体内部のランダムなオフセット座標を返す
+    /// </summary>
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         std::uniform_real_distribution<float> distMinus1To1(-1.0f, 1.0f);
         // 直方体の各軸方向のランダムなオフセットを計算
@@ -56,9 +75,14 @@ public:
     }
 };
 
-// 発生形状：円錐
+/// <summary>
+/// 発生形状：円錐底面（XZ平面上の円内に分布）
+/// </summary>
 class ConeSpawnShape : public ISpawnShapeStrategy {
 public:
+    /// <summary>
+    /// 円錐底面内のランダムなオフセット座標を返す
+    /// </summary>
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
         float theta = dist01(rng) * MathConstants::kTwoPi;
@@ -68,9 +92,14 @@ public:
     }
 };
 
-// 発生形状：リング
+/// <summary>
+/// 発生形状：リング（XZ平面上の円周上に分布）
+/// </summary>
 class RingSpawnShape : public ISpawnShapeStrategy {
 public:
+    /// <summary>
+    /// リング円周上のランダムなオフセット座標を返す
+    /// </summary>
     Vector3 CalculateOffset(const GPUParticleEmitterData &data, std::mt19937 &rng) const override {
         std::uniform_real_distribution<float> dist01(0.0f, 1.0f);
         float theta = dist01(rng) * MathConstants::kTwoPi;

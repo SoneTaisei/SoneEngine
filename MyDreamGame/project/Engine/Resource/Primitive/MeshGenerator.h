@@ -3,6 +3,9 @@
 #include <cstdint>
 #include "Core/Utility/Structs.h"
 
+/// <summary>
+/// 球体やスカイボックス用立方体などの基本メッシュデータを生成する静的ユーティリティクラス
+/// </summary>
 class MeshGenerator {
 public:
     /// <summary>

@@ -4,94 +4,154 @@
 #include <memory>
 
 /// <summary>
-/// BreakableBlock - 通常時は普通のブロックとして機能し、
-/// ダッシュで激突した時のみ破壊されるブロッククラス
+/// 通常時は足場・壁として機能し、ダッシュで激突した時のみ破壊されるブロッククラス
 /// </summary>
 class BreakableBlock : public BaseMapObject {
 public:
     using BaseMapObject::BaseMapObject;
 
-    // 初期化処理（モデル・マテリアル・コライダー・破片演出のセットアップ）
+    /// <summary>
+    /// モデル・マテリアル・コライダー・破片演出を初期化する
+    /// </summary>
     void Initialize(ID3D12Device* device, Primitive* boxPrimitive, float worldX, float worldY, float width, float height) override;
 
-    // 毎フレームの更新処理（破片アニメーション・復活タイマーなど）
+    /// <summary>
+    /// 毎フレームの更新処理（破片アニメーション・復活タイマーなど）
+    /// </summary>
     void Update() override;
 
-    // 描画処理（壊れていない時は本体、壊れている時は破片を描画）
+    /// <summary>
+    /// 描画処理（壊れていない時は本体、壊れている時は破片を描画）
+    /// </summary>
     void Draw() override;
 
-    // 当たり判定の性質（壊れていない時は通常ブロックと同じSolid）
+    /// <summary>
+    /// 当たり判定が有効かどうか（壊れていない時は通常ブロックと同じソリッド）
+    /// </summary>
     bool IsSolid() const override { return !isBroken_; }
     bool IsOneWay() const override { return false; }
 
-    // プレイヤーが接触した瞬間の処理（ダッシュ中なら破壊）
+    /// <summary>
+    /// プレイヤーが接触した瞬間の処理（ダッシュ中なら破壊する）
+    /// </summary>
+    /// <param name="player">接触したプレイヤー（非所有、nullptrの可能性あり）</param>
     void OnCollision(Player2D* player) override;
 
-    // プレイヤーがブロックの上に乗っている時の毎フレーム処理
+    /// <summary>
+    /// プレイヤーがブロックの上に乗っている時の毎フレーム処理
+    /// </summary>
     void OnPlayerStand() override;
 
-    // プレイヤーが横や下から触れた時の処理
+    /// <summary>
+    /// プレイヤーが横や下から触れた時の処理
+    /// </summary>
     void OnPlayerTouch() override;
 
-    // ブロックの破壊処理
+    /// <summary>
+    /// ブロックの破壊処理を実行する
+    /// </summary>
+    /// <param name="player">破壊のきっかけとなったプレイヤー（非所有、nullptr許容）</param>
+    /// <param name="triggerChain">隣接する破壊可能ブロックも連鎖破壊するか</param>
     void Break(Player2D* player = nullptr, bool triggerChain = true);
 
-    // 単体ブロックの内部破壊処理
+    /// <summary>
+    /// 単体ブロックの内部破壊処理（破片の飛散演出など）
+    /// </summary>
+    /// <param name="player">破壊のきっかけとなったプレイヤー（非所有、nullptr許容）</param>
+    /// <param name="inheritedDashDir">破片に引き継ぐダッシュ方向ベクトル</param>
     void BreakInternal(Player2D* player, const Vector3& inheritedDashDir = { 1.0f, 0.0f, 0.0f });
 
-    // ブロックの復活処理
+    /// <summary>
+    /// 破壊されたブロックを元の状態へ復活させる
+    /// </summary>
     void Respawn();
 
-    // JSONプロパティの読み込み（エディタのインスペクターからのパラメータ設定）
+    /// <summary>
+    /// JSONプロパティからパラメータを読み込む
+    /// </summary>
     void SetProperties(const nlohmann::json& properties) override;
+
+    /// <summary>
+    /// 現在のパラメータをJSONプロパティへ書き出す
+    /// </summary>
     void GetProperties(nlohmann::json& properties) const override;
 
-    // JSON/エディタ定義のベースカラー・スケール反映（本体と破片の色を同期）
+    /// <summary>
+    /// ベースカラーを設定し、本体と破片の色を同期する
+    /// </summary>
     void SetBaseColor(const Vector4& color) override;
     void SetBaseScale(const Vector3& scale) override { baseScale_ = scale; }
     const Vector4& GetBlockColor() const { return blockColor_; }
 
-    // ステージ再開時・リトライ時の状態リセット処理
+    /// <summary>
+    /// ステージ再開時・リトライ時の状態リセット処理
+    /// </summary>
     void Reset() override;
 
-    // 状態取得
     bool IsBroken() const { return isBroken_; }
     bool IsBreakConnected() const { return breakConnected_; }
     void SetBreakConnected(bool enable) { breakConnected_ = enable; }
 
-    // 接触面とダッシュ方向から破壊すべきかを判定するヘルパー関数
+    /// <summary>
+    /// 接触面とダッシュ方向から破壊すべきかを判定する
+    /// </summary>
+    /// <param name="player">判定対象のプレイヤー（非所有、nullptr時はfalse）</param>
     bool ShouldBreakFromContact(Player2D* player) const;
 
 #ifdef USE_IMGUI
-    // ImGuiによるリアルタイムパラメータ調整・デバッグ用UI関数
+    /// <summary>
+    /// ImGuiによるリアルタイムパラメータ調整・デバッグ用UIを描画する
+    /// </summary>
     void DrawImGui() override;
-#endif
+#endif // USE_IMGUI
 
 private:
+    /// <summary>
+    /// 破壊時に飛散する破片パーティクル1片のデータ
+    /// </summary>
     struct Debris {
+        // 破片のGameObject
         std::unique_ptr<GameObject> gameObject;
+        // 初期スケール
         Vector3 initialScale{ 0.3f, 0.3f, 0.3f };
+        // ワールド速度ベクトル
         Vector3 velocity{ 0.0f, 0.0f, 0.0f };
+        // 各軸の回転角速度（rad/s）
         Vector3 rotationVelocity{ 0.0f, 0.0f, 0.0f };
+        // 経過時間（秒）
         float timer = 0.0f;
+        // 生存時間（秒）
         float lifetime = 0.6f;
+        // 表示・更新中フラグ
         bool active = false;
     };
 
-    bool isBroken_ = false;               // 破壊状態フラグ
-    bool requireDirectionalDash_ = true;  // 接触面に応じた方向のダッシュのみで壊れるか
-    bool breakConnected_ = true;          // 連結しているブロックをまとめて破壊するか
-    float respawnTimer_ = 0.0f;           // 自動復活カウントタイマー
-    float respawnTime_ = 0.0f;            // 自動復活までの秒数（0以下なら復活しない）
+    // --- 破壊・復活状態 ---
+    // 破壊状態フラグ
+    bool isBroken_ = false;
+    // 接触面に応じた方向のダッシュのみで壊れるか
+    bool requireDirectionalDash_ = true;
+    // 連結しているブロックをまとめて破壊するか
+    bool breakConnected_ = true;
+    // 自動復活カウントタイマー（秒）
+    float respawnTimer_ = 0.0f;
+    // 自動復活までの秒数（0以下なら復活しない）
+    float respawnTime_ = 0.0f;
     
-    // 演出パラメータ
-    Vector4 blockColor_ = { 0.72f, 0.48f, 0.34f, 1.0f }; // ブロックの色（壊れやすい岩/レンガ調）
-    float hitstopDuration_ = 0.06f;       // 破壊時のヒットストップ時間（秒）
-    float cameraShakePower_ = 0.25f;      // 破壊時のカメラ揺れの強さ
-    float cameraShakeDuration_ = 0.15f;   // 破壊時のカメラ揺れ時間（秒）
+    // --- 演出パラメータ ---
+    // ブロックの色（壊れやすい岩・レンガ調）
+    Vector4 blockColor_ = { 0.72f, 0.48f, 0.34f, 1.0f };
+    // 破壊時のヒットストップ時間（秒）
+    float hitstopDuration_ = 0.06f;
+    // 破壊時のカメラ揺れの強さ
+    float cameraShakePower_ = 0.25f;
+    // 破壊時のカメラ揺れ時間（秒）
+    float cameraShakeDuration_ = 0.15f;
 
-    // 初期配置情報
+    // --- 初期配置情報 ---
+    // 配置基準のワールド座標
     Vector3 basePosition_{ 0.0f, 0.0f, 0.0f };
+    // 配置基準のスケール
     Vector3 baseScale_{ 1.0f, 1.0f, 1.0f };
 
     // 破片パーティクルリスト

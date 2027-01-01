@@ -7,7 +7,7 @@
 /// </summary>
 class ModelLoader {
 public:
-    ///< summary>
+    /// <summary>
     /// 3Dモデルファイルを読み込み、解析してModelData構造体に格納する
     /// </summary>
     /// <param name="directoryPath">モデルファイルのディレクトリパス</param>

@@ -5,33 +5,55 @@
 #include <wrl/client.h>
 #include <d3d12.h>
 
-// 定数バッファ用のちいさな置き場（サブアロケータ）
-//
-// ブロック 1 個ごとに CreateCommittedResource で 256 バイトのバッファを作ると、
-// マップを開くたびに数百〜数千回の生成が走って読み込みが目に見えて重くなる。
-// そこで大きめのアップロードバッファ（ページ）をまとめて作り、そこから 256 バイト単位で
-// 切り出して配る。解放されたぶんは空きリストに戻して使い回すので、
-// マップの作り直しを何度繰り返してもページは増えない。
+/// <summary>
+/// 定数バッファ用のサブアロケータ（シングルトン）
+/// 大きめのアップロードバッファ（ページ）をまとめて確保し、256バイト単位で区画を切り出して配布・再利用する。
+/// </summary>
 class ConstantBufferPool {
 public:
-    // 切り出した 1 区画。cpu へ書き込み、gpuAddress をそのまま定数バッファビューに渡す
+    /// <summary>
+    /// 切り出された定数バッファの1区画を表すハンドル構造体
+    /// cpuへ書き込み、gpuAddressをそのままCBVに渡す。
+    /// </summary>
     struct Allocation {
+        // マップ済みCPU側書き込み先アドレス（未確保・解放済み時はnullptr）
         uint8_t* cpu = nullptr;
+        // GPU仮想アドレス（CBV設定用）
         D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = 0;
-        uint32_t size = 0;   // 256 バイト単位に切り上げ済み
+        // 256バイト単位に切り上げ済みの確保サイズ（バイト）
+        uint32_t size = 0;
+        // 所属するページのインデックス（未割り当て時は-1）
         int pageIndex = -1;
+        // ページ先頭からのオフセット（バイト）
         uint32_t offset = 0;
-        uint32_t generation = 0; // Shutdown をまたいだ区画を取り違えないための世代番号
+        // Shutdownをまたいだ古い区画の解放を無視するための世代番号
+        uint32_t generation = 0;
+
         bool IsValid() const { return cpu != nullptr; }
     };
 
+    /// <summary>
+    /// シングルトンインスタンスを取得する
+    /// </summary>
     static ConstantBufferPool* GetInstance();
 
-    // 定数バッファ 1 個ぶんを確保する（256 バイト単位に切り上げられる）
+    /// <summary>
+    /// 定数バッファ1個分の区画を確保する（サイズは256バイト単位に切り上げられる）
+    /// </summary>
+    /// <param name="device">新規ページ確保に使用するDirectX12デバイス（非所有）</param>
+    /// <param name="sizeInBytes">要求サイズ（バイト、1〜kPageSize）</param>
+    /// <returns>確保された区画情報（失敗時はIsValid()がfalse）</returns>
     Allocation Allocate(ID3D12Device* device, uint32_t sizeInBytes);
-    // 確保した区画を返す（空きリストに戻り、次の確保で使い回される）
+
+    /// <summary>
+    /// 確保した区画を返却する（空きリストへ戻され、次回の同サイズ確保で再利用される）
+    /// </summary>
+    /// <param name="allocation">返却対象の区画情報（呼び出し後は無効値にリセットされる）</param>
     void Free(Allocation& allocation);
-    // 全ページを解放する。デバイスを破棄する前に一度だけ呼ぶ
+
+    /// <summary>
+    /// すべてのページと空きリストを解放する（DirectXデバイス破棄前に一度だけ呼ぶ）
+    /// </summary>
     void Shutdown();
 
 private:
@@ -40,19 +62,31 @@ private:
     ConstantBufferPool(const ConstantBufferPool&) = delete;
     ConstantBufferPool& operator=(const ConstantBufferPool&) = delete;
 
+    /// <summary>
+    /// まとめて確保するアップロードバッファの1ページ情報
+    /// </summary>
     struct Page {
+        // GPUアップロードヒープ上のバッファリソース
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+        // マップ済みCPUポインタ
         uint8_t* cpu = nullptr;
+        // ページ先頭のGPU仮想アドレス
         D3D12_GPU_VIRTUAL_ADDRESS gpuAddress = 0;
+        // ページの総容量（バイト）
         uint32_t capacity = 0;
+        // 先頭から切り出し済みの使用量（バイト）
         uint32_t used = 0;
     };
 
+    // D3D12定数バッファの最小アライメント（バイト）
     static const uint32_t kAlignment = 256;
-    static const uint32_t kPageSize = 1024 * 1024; // 1MB（256 バイト区画 4096 個ぶん）
+    // 1ページあたりの確保サイズ（1MB＝256バイト区画4096個分）
+    static const uint32_t kPageSize = 1024 * 1024;
 
+    // 現在のプール世代番号（Shutdownのたびにインクリメント）
     uint32_t generation_ = 1;
+    // 確保済みアップロードページのリスト
     std::vector<Page> pages_;
-    // 区画の大きさごとの空きリスト（使い回し用）
+    // 区画サイズごとの再利用用空きリスト
     std::unordered_map<uint32_t, std::vector<Allocation>> freeLists_;
 };

@@ -8,11 +8,31 @@
 class AnimatorComponent;
 class Renderer;
 
+/// <summary>
+/// 3Dモデル・マテリアル・座標変換・残像(Trail)描画データを保持する3Dオブジェクトクラス
+/// </summary>
 class Object3D {
 public:
+    /// <summary>
+    /// モデルとGPU用定数バッファ・残像用リソースを初期化する
+    /// </summary>
+    /// <param name="device">D3D12デバイス（非所有）</param>
+    /// <param name="model">描画に使用する共有モデル（非所有）</param>
     void Initialize(ID3D12Device *device, Model *model);
+
+    /// <summary>
+    /// マテリアル定数・WVP行列・法線行列を更新し、残像履歴を記録する
+    /// </summary>
     void Update();
+
+    /// <summary>
+    /// Renderer 経由でこの3Dオブジェクトを描画する
+    /// </summary>
     void Draw();
+
+    /// <summary>
+    /// ImGui上にTransform・マテリアル・残像設定のデバッグUIを描画する
+    /// </summary>
     void DisplayImGui(const std::string &label);
 
     static void SetEnvironmentMapHandle(D3D12_GPU_DESCRIPTOR_HANDLE handle) {
@@ -82,67 +102,103 @@ public:
     ID3D12Resource *GetTrailTransformResource() const { return trailTransformResource_.Get(); }
     ID3D12Resource *GetTrailMaterialResource() const { return trailMaterialResource_.Get(); }
 
-    // 最後に Update() で計算したワールド行列（Renderer::DrawObject3D が描画に使うSRT行列と同じ構成）
+    /// <summary>
+    /// 最後に Update() で計算したワールド行列を返す（Renderer::DrawObject3D と同じSRT構成）
+    /// </summary>
     const Matrix4x4 &GetWorldMatrix() const { return worldMatrix_; }
-    // ジョイント名からワールド座標を取得（スケルトンが無い／名前が見つからなければ nullopt）
+
+    /// <summary>
+    /// ジョイント名からワールド座標を取得する
+    /// </summary>
+    /// <returns>該当ジョイントのワールド座標（スケルトン無し、または名前が見つからない場合は std::nullopt）</returns>
     std::optional<Vector3> GetJointWorldPosition(const std::string &jointName)const;
 
 private:
-    std::string name_ = "GameObject"; // ヒエラルキー表示用の名前
+    // ヒエラルキー表示用のオブジェクト名
+    std::string name_ = "GameObject";
+    // 描画時のブレンドモード
     BlendMode blendMode_ = BlendMode::kBlendModeNormal;
+    // 両面描画（カリング無効）フラグ
     bool isDoubleSided_ = false;
-    // マテリアル
+    // マテリアル用定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+    // マテリアル定数バッファへのマップ済みポインタ
     Material *mappedMaterial_ = nullptr;
 
-    // 平行光源 (Directional Light)
+    // 平行光源用定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> lightResource_;
+    // 平行光源バッファへのマップ済みポインタ
     DirectionalLight *mappedLight_ = nullptr;
 
-    // 座標変換 (World, WVP)
+    // 座標変換用定数バッファ（World, WVP, WorldInverseTranspose）
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource_;
+    // 座標変換バッファへのマップ済みポインタ
     TransformMatrix *mappedTransform_ = nullptr;
 
-    // ポイントライト (Point Light)
+    // ポイントライト用定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource_;
-    PointLight *mappedPointLight_ = nullptr; // 名前を統一感あるものに変更
+    // ポイントライトバッファへのマップ済みポインタ
+    PointLight *mappedPointLight_ = nullptr;
 
+    // 描画に使用する共有モデル（非所有、未設定時はnullptr）
     Model *model_ = nullptr;
+    // スキニングアニメーション用コンポーネント（非所有、未設定時はnullptr）
     AnimatorComponent* animator_ = nullptr;
 
-    // CPU側データ
+    // ローカル座標変換（scale, rotate[rad], translate）
     EulerTransform transform_;
-    Matrix4x4 worldMatrix_ = TransformFunctions::MakeIdentity4x4(); // Update()で更新（ジョイント座標計算用）
+    // Update() で計算したワールドSRT行列（ジョイント座標計算用）
+    Matrix4x4 worldMatrix_ = TransformFunctions::MakeIdentity4x4();
+    // CPU側で編集・保持するマテリアル設定
     Material material_;
+    // CPU側で保持する平行光源設定
     DirectionalLight light_;
-    PointLight pointLight_; // CPU側でも値を保持しておくと便利
+    // CPU側で保持するポイントライト設定
+    PointLight pointLight_;
 
+    // 全Object3Dで共有する環境マップSRVのGPUハンドル
     static D3D12_GPU_DESCRIPTOR_HANDLE sEnvironmentMapHandle;
 
-    // テクスチャ関連
+    // 上書きテクスチャ用リソース
     Microsoft::WRL::ComPtr<ID3D12Resource> textureResource_;
+    // 上書きテクスチャ用SRVインデックス
     uint32_t textureSrvHandle_ = 0;
+    // モデルの既定テクスチャを上書きするSRVのGPUハンドル
     D3D12_GPU_DESCRIPTOR_HANDLE overrideTextureHandle_{};
 
-    // 環境マップ用
+    // 個別環境マップSRVのGPUハンドル
     D3D12_GPU_DESCRIPTOR_HANDLE environmentMapSrvHandle_{};
 
+    // 参照中のモデルデータ（非所有、未設定時はnullptr）
     ModelData *modelData_ = nullptr;
 
     // --- 残像 (Trail) 設定 ---
+    // 残像描画を有効にするか
     bool showTrail_ = false;
+    // 残像を何フレーム間隔でサンプリングするか（フレーム数）
     int trailStep_ = 5;
-    int trailLength_ = 600; // デフォルトで10秒分表示
-    bool trailFadeOut_ = true; // 過去になるほど透明にするか
+    // 残像として遡る最大履歴数（フレーム数）
+    int trailLength_ = 600;
+    // 過去の残像ほどアルファを減衰させるか
+    bool trailFadeOut_ = true;
+    // 残像描画時のブレンドモード
     BlendMode trailBlendMode_ = BlendMode::kBlendModeAdd;
+    // 先頭残像の開始アルファ値（0.0〜1.0）
     float trailStartAlpha_ = 0.5f;
 
+    // 毎フレーム記録する過去Transform履歴（先頭が最新）
     std::deque<EulerTransform> trailHistory_;
-    static const int kMaxHistory = 10000; // 裏で記録しておく最大フレーム数
+    // 履歴バッファに保持する最大フレーム数
+    static const int kMaxHistory = 10000;
 
+    // 同時にGPU転送・描画できる残像の最大数
     static const int kMaxTrails = 1024;
+    // 残像用の座標変換定数バッファ配列リソース
     Microsoft::WRL::ComPtr<ID3D12Resource> trailTransformResource_;
+    // 残像用のマテリアル定数バッファ配列リソース
     Microsoft::WRL::ComPtr<ID3D12Resource> trailMaterialResource_;
+    // 残像座標変換バッファへのマップ済み先頭ポインタ
     uint8_t* mappedTrailTransform_ = nullptr;
+    // 残像マテリアルバッファへのマップ済み先頭ポインタ
     uint8_t* mappedTrailMaterial_ = nullptr;
 };

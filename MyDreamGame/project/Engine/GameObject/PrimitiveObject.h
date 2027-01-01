@@ -6,11 +6,31 @@
 
 class Renderer;
 
+/// <summary>
+/// プリミティブ形状（板ポリ・立方体など）の描画・親子関係・ビルボード・ゴースト残像を管理するオブジェクトクラス
+/// </summary>
 class PrimitiveObject {
 public:
+    /// <summary>
+    /// プリミティブ形状と定数バッファ・ゴースト残像用リソースを初期化する
+    /// </summary>
+    /// <param name="device">D3D12デバイス（非所有）</param>
+    /// <param name="primitive">描画する共有プリミティブ形状（非所有）</param>
     void Initialize(ID3D12Device* device, Primitive* primitive);
+
+    /// <summary>
+    /// ビルボード・親子関係・行列上書きを反映してワールド行列とWVP定数を更新する
+    /// </summary>
     void Update();
+
+    /// <summary>
+    /// Renderer 経由でこのプリミティブオブジェクトを描画する
+    /// </summary>
     void Draw();
+
+    /// <summary>
+    /// ImGui上にTransform・マテリアル・残像設定のデバッグUIを描画する
+    /// </summary>
     void DisplayImGui(const std::string& label);
 
     const Vector3& GetTranslation() const { return transform_.translate; }
@@ -20,7 +40,9 @@ public:
     const Vector3& GetScale() const { return transform_.scale; }
     void SetScale(const Vector3& scale) { transform_.scale = scale; }
 
-    // 直接WorldMatrixを設定するフラグと行列
+    /// <summary>
+    /// SRT計算の代わりに外部ワールド行列を直接使用する設定を切り替える
+    /// </summary>
     void SetOverrideMatrix(bool enable, const Matrix4x4& matrix = {}) { 
         overrideMatrix_ = enable; 
         overriddenWorldMatrix_ = matrix; 
@@ -75,42 +97,63 @@ public:
     ID3D12Resource *GetGhostMaterialResource() const { return ghostMaterialResource_.Get(); }
 
 private:
+    // オブジェクト識別名
     std::string name_ = "PrimitiveObject";
+    // 描画に使用する共有プリミティブ形状（非所有、未初期化時はnullptr）
     Primitive* primitive_ = nullptr;
 
-    // マテリアル
+    // マテリアル用定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource_;
+    // マテリアル定数バッファへのマップ済みポインタ
     Material* mappedMaterial_ = nullptr;
 
-    // 座標変換
+    // 座標変換用定数バッファ
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource_;
+    // 座標変換定数バッファへのマップ済みポインタ
     TransformMatrix* mappedTransform_ = nullptr;
 
-    // CPU側データ
+    // ローカル座標変換（scale, rotate[rad], translate）
     EulerTransform transform_;
+    // CPU側で編集・保持するマテリアル設定
     Material material_;
+    // Update() で算出されたワールド行列
     Matrix4x4 worldMatrix_;
 
+    // 親プリミティブオブジェクト（非所有、ルート時はnullptr）
     PrimitiveObject* parent_ = nullptr;
+    // カメラ方向へのビルボード回転有効フラグ
     bool isBillboard_ = false;
+    // 両面描画（カリング無効）フラグ
     bool isDoubleSided_ = false;
+    // 描画時のブレンドモード
     BlendMode blendMode_ = BlendMode::kBlendModeNormal;
 
+    // 使用テクスチャSRVのGPUハンドル
     D3D12_GPU_DESCRIPTOR_HANDLE textureHandle_{};
+    // テクスチャ未指定時に使用するデフォルトSRVのGPUハンドル
     static D3D12_GPU_DESCRIPTOR_HANDLE sDefaultTextureHandle_;
 
+    // ワールド行列を外部指定値で上書きするか
     bool overrideMatrix_ = false;
+    // overrideMatrix_ 有効時に使用するワールド行列
     Matrix4x4 overriddenWorldMatrix_ = {};
 
     // --- 残像 (Trail) 設定 ---
+    // 残像描画の有効フラグ
     bool showTrail_ = false;
 
     // --- 外部からの残像(ゴースト)描画用 ---
+    // 1フレーム内に描画できるゴーストの最大数
     static const int kMaxGhosts = 10000;
+    // ゴースト描画用の座標変換定数バッファ配列リソース
     Microsoft::WRL::ComPtr<ID3D12Resource> ghostTransformResource_;
+    // ゴースト描画用のマテリアル定数バッファ配列リソース
     Microsoft::WRL::ComPtr<ID3D12Resource> ghostMaterialResource_;
+    // ゴースト座標変換バッファへのマップ済み先頭ポインタ
     uint8_t* mappedGhostTransform_ = nullptr;
+    // ゴーストマテリアルバッファへのマップ済み先頭ポインタ
     uint8_t* mappedGhostMaterial_ = nullptr;
+    // 今フレームで確保済みのゴーストスロット番号
     int currentGhostIndex_ = 0;
 
 public:
@@ -119,6 +162,13 @@ public:
 
     const  EulerTransform &GetTransform() const { return transform_; }
 
+    /// <summary>
+    /// フレーム開始時にゴースト描画用スロットカウンタを0にリセットする
+    /// </summary>
     void ResetGhostIndex() { currentGhostIndex_ = 0; }
+
+    /// <summary>
+    /// 指定されたTransformとMaterialでゴースト残像を1体描画する
+    /// </summary>
     void DrawGhost(const EulerTransform& transform, const Material& material);
 };

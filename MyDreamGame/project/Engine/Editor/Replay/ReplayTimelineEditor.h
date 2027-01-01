@@ -5,8 +5,13 @@
 struct ReplayData;
 struct ReplayMacro;
 
+/// <summary>
+/// タイムライン上の1トラックに対応するキー配列位置と表示文字の組
+/// </summary>
 struct ReplayTrackKeyInfo {
+    // FrameData::keys 配列内のインデックス
     int keyPos;
+    // 入力ON時に記録する識別文字
     char keyChar;
 };
 

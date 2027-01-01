@@ -1,9 +1,13 @@
 #pragma once
 #include "Effect/ParticleManager.h"
 
-// ParticleManagerを継承
+/// <summary>
+/// 加速度フィールドの影響を受けて流れる風パーティクルを管理するクラス
+/// </summary>
 class WindParticle : public ParticleManager {
 public:
-    // 親クラスのUpdateをオーバーライド（上書き）して、独自の動きを作る
+    /// <summary>
+    /// 風パーティクルの発生と加速度フィールドによる移動を更新する
+    /// </summary>
     void Update() override;
 };

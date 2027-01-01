@@ -11,10 +11,10 @@
 class TextureLoader {
 public:
     /// <summary>
-    /// 画像ファイル（PNG, JPG, DDS）を読み込み、ミップマップ付きの画像データを生成する
+    /// DDSテクスチャファイルを読み込み、画像データを生成する（PNG/JPG等も対応する.ddsパスへ解決して読み込む）
     /// </summary>
     /// <param name="filePath">テクスチャファイルのパス</param>
-    /// <returns>読み込まれた画像データ（ファイルが存在しない場合は1x1の白テクスチャを返す安全設計）</returns>
+    /// <returns>読み込まれた画像データ（DDSファイルが存在しない場合や読み込み失敗時は1x1の白テクスチャを返す）</returns>
     static DirectX::ScratchImage LoadTexture(const std::string &filePath);
 
     /// <summary>

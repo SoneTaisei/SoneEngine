@@ -32,6 +32,7 @@ enum class EasingType {
 
 namespace Easing {
 
+// 円周率（π）
 constexpr float kPi = 3.14159265358979323846f;
 
 /// <summary>

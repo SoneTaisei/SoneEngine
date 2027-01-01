@@ -10,12 +10,34 @@ class IFallBlockState : public IState<FallBlock> {
 public:
     virtual ~IFallBlockState() = default;
 
-    // 状態ごとの振る舞い・性質
+    /// <summary>
+    /// このステートでブロックのソリッド当たり判定を有効にするか
+    /// </summary>
     virtual bool IsSolid() const { return true; }
+
+    /// <summary>
+    /// プレイヤー接触によって落下をトリガーできるステートか
+    /// </summary>
     virtual bool CanTriggerFall() const { return false; }
+
+    /// <summary>
+    /// 待機状態かどうか
+    /// </summary>
     virtual bool IsIdle() const { return false; }
+
+    /// <summary>
+    /// 予兆揺れ状態かどうか
+    /// </summary>
     virtual bool IsShaking() const { return false; }
+
+    /// <summary>
+    /// 着地停止状態かどうか
+    /// </summary>
     virtual bool IsLanded() const { return false; }
+
+    /// <summary>
+    /// デバッグ表示用のステート名を取得する
+    /// </summary>
     virtual const char* GetStateName() const = 0;
 };
 

@@ -9,6 +9,10 @@ class LiftBlock;
 class ILiftBlockState : public IState<LiftBlock> {
 public:
     virtual ~ILiftBlockState() = default;
+
+    /// <summary>
+    /// デバッグ表示用のステート名を取得する
+    /// </summary>
     virtual const char* GetStateName() const = 0;
 };
 

@@ -11,36 +11,60 @@
 #include <iterator>
 #include <nlohmann/json.hpp>
 
-// アニメーションエディター専用のスタジオライティング設定
+/// <summary>
+/// アニメーションエディター専用のスタジオライティング設定
+/// </summary>
 struct AnimationLightingConfig {
     // --- モード切替 ---
-    // false: 専用スタジオライティング, true: ゲームシーン本番のライティング設定
+
+    // ゲームシーン本番のライティングを使用するか（false: 専用スタジオライティング, true: ゲーム本番）
     bool useGameLighting = false;
 
     // --- 直感操作パラメータ ---
-    float brightness = 1.0f;           // 全体の明るさスケール (0.2 ~ 3.0)
-    float horizontalAngleDeg = 45.0f;  // 光の水平回転角度 (0 ~ 360°)
-    float elevationDeg = 45.0f;        // 光の仰角・高さ (10 ~ 80°)
-    int currentPresetIndex = 0;        // 現在選択されているプリセット
+
+    // 全体の明るさスケール（0.2〜3.0）
+    float brightness = 1.0f;
+    // キーライトの水平回転角度（度、0〜360）
+    float horizontalAngleDeg = 45.0f;
+    // キーライトの仰角・高さ（度、10〜80）
+    float elevationDeg = 45.0f;
+    // 現在適用中のライティングプリセットインデックス
+    int currentPresetIndex = 0;
 
     // --- 1. キーライト (Directional Light / 平行光源) ---
+
+    // キーライトの有効フラグ
     bool enableKeyLight = true;
+    // キーライトの色（RGBA）
     Vector4 keyLightColor = { 1.0f, 1.0f, 1.0f, 1.0f };
+    // キーライトの照射方向（正規化ベクトル）
     Vector3 keyLightDirection = { 0.45f, -0.75f, 0.48f };
+    // キーライトの輝度
     float keyLightIntensity = 1.2f;
 
     // --- 2. リムライト / フィルライト (Point Light / 点光源) ---
+
+    // リムライトの有効フラグ
     bool enableRimLight = true;
+    // リムライトの色（RGBA）
     Vector4 rimLightColor = { 0.85f, 0.92f, 1.0f, 1.0f };
+    // リムライトのワールド座標
     Vector3 rimLightPos = { -2.0f, 3.5f, -3.0f };
+    // リムライトの輝度
     float rimLightIntensity = 1.0f;
+    // リムライトの届く最大距離
     float rimLightRadius = 15.0f;
+    // リムライトの距離減衰率
     float rimLightDecay = 1.0f;
 
     // --- 3. 環境光 (Ambient Intensity) ---
+
+    // 環境光の強さ（0.0〜1.0）
     float ambientIntensity = 0.55f;
 
-    // 水平角・仰角から方向ベクトルを自動再計算
+    /// <summary>
+    /// 水平角と仰角からキーライトの照射方向ベクトルを再計算する
+    /// </summary>
     void RecalculateDirection() {
         float radH = horizontalAngleDeg * MathConstants::kDegToRad;
         float radE = elevationDeg * MathConstants::kDegToRad;
@@ -57,19 +81,36 @@ struct AnimationLightingConfig {
         keyLightDirection = TransformFunctions::Normalize(dir);
     }
 
-    // プリセット適用
+    /// <summary>
+    /// 指定したIDのスタジオライティングプリセットを適用する
+    /// </summary>
+    /// <param name="presetId">プリセットID（0: 標準, 1: 全体光, 2: クッキリ陰影, 3: 正面, 4: シルエット）</param>
     void ApplyPreset(int presetId) {
+        /// <summary>
+        /// プリセット1件分のライティングパラメータ定義
+        /// </summary>
         struct LightingPreset {
+            // キーライト有効フラグ
             bool enableKeyLight;
+            // キーライト色（RGBA）
             Vector4 keyLightColor;
+            // 水平回転角度（度）
             float horizontalAngleDeg;
+            // 仰角（度）
             float elevationDeg;
+            // キーライト輝度
             float keyLightIntensity;
+            // リムライト有効フラグ
             bool enableRimLight;
+            // リムライト色（RGBA）
             Vector4 rimLightColor;
+            // リムライト座標
             Vector3 rimLightPos;
+            // リムライト輝度
             float rimLightIntensity;
+            // リムライト有効半径
             float rimLightRadius;
+            // 環境光強度
             float ambientIntensity;
         };
 
@@ -106,18 +147,27 @@ struct AnimationLightingConfig {
         RecalculateDirection();
     }
 
+    /// <summary>
+    /// ライティング設定を初期値（標準プリセット）へリセットする
+    /// </summary>
     void ResetToDefault() {
         useGameLighting = false;
         brightness = 1.0f;
         ApplyPreset(0);
     }
 
-    // ローカル設定パス
+    /// <summary>
+    /// ローカル保存先のJSONファイルパスを取得する
+    /// </summary>
     static const char* GetLocalFilePath() {
         return "resources/json/local/animation_lighting.json";
     }
 
-    // JSONから読み込み（旧sharedファイルからの移行もサポート）
+    /// <summary>
+    /// JSONファイルからライティング設定を読み込む（旧shared設定の移行にも対応）
+    /// </summary>
+    /// <param name="filePath">読み込み元ファイルパス（空文字列時はローカル既定パスを使用）</param>
+    /// <returns>読み込みに成功した場合はtrue</returns>
     bool LoadFromFile(const std::string& filePath = "") {
         std::string targetPath = filePath.empty() ? GetLocalFilePath() : filePath;
         
@@ -180,7 +230,11 @@ struct AnimationLightingConfig {
         }
     }
 
-    // JSONへ保存 (ローカルフォルダへ保存)
+    /// <summary>
+    /// 現在のライティング設定をJSONファイルへ保存する
+    /// </summary>
+    /// <param name="filePath">保存先ファイルパス（空文字列時はローカル既定パスを使用）</param>
+    /// <returns>保存に成功した場合はtrue</returns>
     bool SaveToFile(const std::string& filePath = "") const {
         std::string targetPath = filePath.empty() ? GetLocalFilePath() : filePath;
         try {
@@ -219,4 +273,4 @@ struct AnimationLightingConfig {
         }
     }
 };
-#endif
+#endif // USE_IMGUI
